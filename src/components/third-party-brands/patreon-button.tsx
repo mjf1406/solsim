@@ -1,7 +1,7 @@
 export function PatreonDonation() {
   return (
     <a
-      href="https://www.patreon.com/MichaelFitzgerald"
+      href="https://www.patreon.com/cw/MichaelFitzgerald"
       target="_blank"
       rel="noopener noreferrer"
       className="inline-block transition-transform hover:scale-105 hover:shadow-xl"
