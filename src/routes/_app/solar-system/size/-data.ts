@@ -1,4 +1,9 @@
 import { spokenNumberEnUsMaxOneDecimal } from "@/lib/reading/spoken-number-en-us"
+import {
+  EARTH_CATALOG_ID,
+  massKgFromPhysical,
+  sphereSizeFromPhysical,
+} from "@/lib/solar-system/size/body-size-math"
 
 /** Snapshot served from `public/data/solar_system_data.json`. */
 export const SOLAR_SYSTEM_JSON_URL = "/data/solar_system_data.json"
@@ -9,6 +14,7 @@ export const SCI_FI_SIZE_CATALOG_URL = "/data/sci_fi_size_catalog.json"
 export type Physical = {
   diameter_km?: number | null
   mean_radius_km?: number | null
+  mass_kg?: number | null
 } | null
 
 export type Elements = {
@@ -58,6 +64,10 @@ export type SizeRow = {
   id: string
   name: string
   diameterKm: number | null
+  /** Mean radius, or half the diameter when the snapshot has no mean radius. */
+  radiusKm: number | null
+  /** Kilograms from the snapshot. Null when `mass_kg` is missing. */
+  massKg: number | null
 }
 
 export type PlanetSection = {
@@ -76,19 +86,17 @@ export type SizePageModel = {
 }
 
 export function diameterKm(physical: Physical | undefined): number | null {
-  if (!physical) return null
-  const d = physical.diameter_km
-  if (typeof d === "number" && Number.isFinite(d)) return d
-  const r = physical.mean_radius_km
-  if (typeof r === "number" && Number.isFinite(r)) return 2 * r
-  return null
+  return sphereSizeFromPhysical(physical)?.diameterKm ?? null
 }
 
 function bodyToRow(body: CatalogBody): SizeRow {
+  const size = sphereSizeFromPhysical(body.physical)
   return {
     id: body.id,
     name: body.name,
-    diameterKm: diameterKm(body.physical),
+    diameterKm: size?.diameterKm ?? null,
+    radiusKm: size?.radiusKm ?? null,
+    massKg: massKgFromPhysical(body.physical),
   }
 }
 
@@ -269,7 +277,9 @@ export type SizeCanvasBody = {
 }
 
 /** Bodies shown on the size comparison canvas, in catalog order groups. */
-export function collectSizeCanvasBodies(model: SizePageModel): SizeCanvasBody[] {
+export function collectSizeCanvasBodies(
+  model: SizePageModel
+): SizeCanvasBody[] {
   const out: SizeCanvasBody[] = []
   const seen = new Set<string>()
   const add = (
@@ -327,7 +337,9 @@ export function kindLabel(kind: SizeBodyKind): string {
  * Article + lowercase body-type phrase for sidebar copy ("NAME is …").
  * Moons use host-specific wording instead.
  */
-export function sizeBodyKindPredicationPhrase(kind: SizeBodyKind): string | null {
+export function sizeBodyKindPredicationPhrase(
+  kind: SizeBodyKind
+): string | null {
   switch (kind) {
     case "moon":
       return null
@@ -362,8 +374,7 @@ export function moonReferenceDiameterKm(model: SizePageModel): number {
   for (const c of model.comets) candidates.push(c)
 
   const moon = candidates.find(
-    (r) =>
-      r.name.trim().toLowerCase() === "moon" || r.id === "301"
+    (r) => r.name.trim().toLowerCase() === "moon" || r.id === "301"
   )
   if (moon?.diameterKm != null && Number.isFinite(moon.diameterKm)) {
     return moon.diameterKm
@@ -377,10 +388,30 @@ export type SizeBodyDetail = {
   name: string
   kind: SizeBodyKind
   diameterKm: number
+  radiusKm: number
+  /** Null when the snapshot has no `mass_kg`. */
+  massKg: number | null
   /** Disk diameter in CSS pixels at the given canvas scale (`diameterKm * pxPerKm`). */
   diameterPx: number
   /** Host planet or dwarf name when `kind === "moon"` and known; otherwise null. */
   parentPlanetName: string | null
+}
+
+/** Earth diameter and radius from the loaded size model. */
+export function findEarthSizeReference(
+  model: SizePageModel
+): { diameterKm: number; radiusKm: number } | null {
+  for (const section of model.planets) {
+    const row = section.body
+    if (row.id !== EARTH_CATALOG_ID) continue
+    if (row.diameterKm == null || !Number.isFinite(row.diameterKm)) return null
+    const radiusKm =
+      row.radiusKm != null && Number.isFinite(row.radiusKm)
+        ? row.radiusKm
+        : row.diameterKm / 2
+    return { diameterKm: row.diameterKm, radiusKm }
+  }
+  return null
 }
 
 const ORDINAL_WORDS_EN = [
@@ -469,11 +500,18 @@ export function findSizeBodyDetail(
   ): SizeBodyDetail | null => {
     const d = row.diameterKm
     if (d == null || !Number.isFinite(d)) return null
+    const radiusKm =
+      row.radiusKm != null && Number.isFinite(row.radiusKm)
+        ? row.radiusKm
+        : d / 2
     return {
       catalogId: row.id,
       name: row.name,
       kind,
       diameterKm: d,
+      radiusKm,
+      massKg:
+        row.massKg != null && Number.isFinite(row.massKg) ? row.massKg : null,
       diameterPx: d * pxPerKm,
       parentPlanetName: kind === "moon" ? moonParentName : null,
     }

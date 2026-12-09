@@ -11,9 +11,12 @@ import {
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
+const keywordMark =
+  "underline decoration-dashed underline-offset-4 decoration-1"
+
 const variants = {
-  tip: "font-bold italic",
-  inline: "cursor-pointer font-extrabold italic hover:text-primary/90",
+  tip: `font-bold italic ${keywordMark}`,
+  inline: `cursor-pointer font-extrabold italic hover:text-primary/90 ${keywordMark}`,
 } as const
 
 export type ReadingKeywordVariant = keyof typeof variants
@@ -39,11 +42,7 @@ export const ReadingKeyword = forwardRef<HTMLSpanElement, ReadingKeywordProps>(
     ref
   ) {
     const keyword = (
-      <span
-        ref={ref}
-        className={cn(variants[variant], className)}
-        {...props}
-      />
+      <span ref={ref} className={cn(variants[variant], className)} {...props} />
     )
 
     if (popoverContent == null) {
@@ -53,7 +52,9 @@ export const ReadingKeyword = forwardRef<HTMLSpanElement, ReadingKeywordProps>(
     return (
       <Popover {...popoverProps}>
         <PopoverTrigger asChild>{keyword}</PopoverTrigger>
-        <PopoverContent {...popoverContentProps}>{popoverContent}</PopoverContent>
+        <PopoverContent {...popoverContentProps}>
+          {popoverContent}
+        </PopoverContent>
       </Popover>
     )
   }

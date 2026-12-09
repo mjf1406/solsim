@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import { spokenNumberEnUsFromEnUsDisplay } from "@/lib/reading/spoken-number-en-us"
+import {
+  spokenIntegerDigitsEnUs,
+  spokenNumberEnUsFromEnUsDisplay,
+} from "@/lib/reading/spoken-number-en-us"
 
 describe("spokenNumberEnUsFromEnUsDisplay", () => {
   it("reads each digit after the decimal", () => {
@@ -27,5 +30,19 @@ describe("spokenNumberEnUsFromEnUsDisplay", () => {
 
   it("returns empty for sentinel display", () => {
     expect(spokenNumberEnUsFromEnUsDisplay("—")).toBe("")
+  })
+})
+
+describe("spokenIntegerDigitsEnUs", () => {
+  it("reads groups past a billion from the digit string", () => {
+    expect(spokenIntegerDigitsEnUs("199" + "0".repeat(28))).toBe(
+      "one nonillion nine hundred ninety octillion"
+    )
+  })
+
+  it("reads a normal grouped integer the same way as the display reader", () => {
+    expect(spokenIntegerDigitsEnUs("1234")).toBe(
+      "one thousand two hundred thirty-four"
+    )
   })
 })

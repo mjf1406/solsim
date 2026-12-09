@@ -25,7 +25,7 @@ function moon(
 ): SizeCanvasBody {
   return {
     canvasId: makeSizeCanvasId("moon", id),
-    row: { id, name: id, diameterKm },
+    row: { id, name: id, diameterKm, radiusKm: diameterKm / 2, massKg: null },
     kind: "moon",
     parentPlanetId: parentId,
   }
@@ -34,7 +34,7 @@ function moon(
 function planet(id: string, diameterKm: number): SizeCanvasBody {
   return {
     canvasId: makeSizeCanvasId("planet", id),
-    row: { id, name: id, diameterKm },
+    row: { id, name: id, diameterKm, radiusKm: diameterKm / 2, massKg: null },
     kind: "planet",
     parentPlanetId: null,
   }
@@ -43,7 +43,7 @@ function planet(id: string, diameterKm: number): SizeCanvasBody {
 function dwarf(id: string, diameterKm: number): SizeCanvasBody {
   return {
     canvasId: makeSizeCanvasId("dwarf", id),
-    row: { id, name: id, diameterKm },
+    row: { id, name: id, diameterKm, radiusKm: diameterKm / 2, massKg: null },
     kind: "dwarf",
     parentPlanetId: null,
   }
@@ -52,7 +52,7 @@ function dwarf(id: string, diameterKm: number): SizeCanvasBody {
 function asteroid(id: string, diameterKm: number): SizeCanvasBody {
   return {
     canvasId: makeSizeCanvasId("asteroid", id),
-    row: { id, name: id, diameterKm },
+    row: { id, name: id, diameterKm, radiusKm: diameterKm / 2, massKg: null },
     kind: "asteroid",
     parentPlanetId: null,
   }
@@ -254,14 +254,42 @@ describe("statsByKindForModelUnderFilter", () => {
       sun: null,
       planets: [
         {
-          body: { id: "jup", name: "Jupiter", diameterKm: 140_000 },
-          moons: [{ id: "io", name: "Io", diameterKm: 3600 }],
+          body: {
+            id: "jup",
+            name: "Jupiter",
+            diameterKm: 140_000,
+            radiusKm: 70_000,
+            massKg: null,
+          },
+          moons: [
+            {
+              id: "io",
+              name: "Io",
+              diameterKm: 3600,
+              radiusKm: 1800,
+              massKg: null,
+            },
+          ],
         },
       ],
       dwarfPlanets: [
         {
-          body: { id: "plu", name: "Pluto", diameterKm: 2376.6 },
-          moons: [{ id: "char", name: "Charon", diameterKm: 4000 }],
+          body: {
+            id: "plu",
+            name: "Pluto",
+            diameterKm: 2376.6,
+            radiusKm: 1188.3,
+            massKg: null,
+          },
+          moons: [
+            {
+              id: "char",
+              name: "Charon",
+              diameterKm: 4000,
+              radiusKm: 2000,
+              massKg: null,
+            },
+          ],
         },
       ],
       asteroids: [],

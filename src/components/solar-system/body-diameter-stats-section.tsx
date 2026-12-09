@@ -481,7 +481,7 @@ function PixelWidthReadingExplainerSection({
   )
 }
 
-function DiameterExplainerSection() {
+export function DiameterExplainerSection() {
   return (
     <section
       aria-labelledby="diameter-explainer-heading"
@@ -516,6 +516,81 @@ function DiameterExplainerSection() {
           className="inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/90"
         >
           Mathnasium — Diameter
+          <ExternalLink
+            aria-hidden
+            className="size-3.5 shrink-0 text-primary"
+          />
+          <span className="sr-only">(opens in new tab)</span>
+        </a>
+      </p>
+    </section>
+  )
+}
+
+/** Drop the finished drawing at this path. Until then, the frame stays empty. */
+export const VOLUME_DIAGRAM_SRC = "/assets/education/volume.svg"
+
+function DiagramSpot({ src, alt }: { src: string; alt: string }) {
+  const [ready, setReady] = useState(false)
+  const [missing, setMissing] = useState(false)
+
+  return (
+    <figure className="mt-2">
+      {missing ? (
+        <div
+          className="mx-auto flex h-28 w-full max-w-[200px] items-center justify-center rounded-md border border-dashed border-sidebar-border px-3 text-center text-xs leading-snug text-sidebar-foreground/60"
+          role="img"
+          aria-label={alt}
+        >
+          Volume diagram goes here
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          className={cn(
+            "mx-auto h-auto w-full max-w-[200px] rounded-md",
+            !ready && "h-28"
+          )}
+          onLoad={() => setReady(true)}
+          onError={() => setMissing(true)}
+        />
+      )}
+      <figcaption className="sr-only">
+        Visual explanation of volume as the space inside an object.
+      </figcaption>
+    </figure>
+  )
+}
+
+export function VolumeExplainerSection() {
+  return (
+    <section
+      aria-labelledby="volume-explainer-heading"
+      className="rounded-xl px-0.5 py-0.5"
+    >
+      <h3
+        id="volume-explainer-heading"
+        className="font-heading text-sm font-semibold text-sidebar-foreground"
+      >
+        Volume
+      </h3>
+      <DiagramSpot
+        src={VOLUME_DIAGRAM_SRC}
+        alt="Diagram showing volume as the space inside a sphere"
+      />
+      <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
+        Volume is the space inside an object. A bigger volume means more room
+        inside.
+      </p>
+      <p className="mt-2">
+        <a
+          href="https://www.mathnasium.com/math-terms/volume"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/90"
+        >
+          Mathnasium — Volume
           <ExternalLink
             aria-hidden
             className="size-3.5 shrink-0 text-primary"
