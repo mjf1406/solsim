@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Minus, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -55,26 +55,6 @@ function minMaxPxForReference(refMm: number): { minPx: number; maxPx: number } {
 function clampDraft(px: number, refMm: number): number {
   const { minPx, maxPx } = minMaxPxForReference(refMm)
   return Math.min(maxPx, Math.max(minPx, px))
-}
-
-function draftToUiPercent(
-  draftPx: number,
-  minPx: number,
-  maxPx: number
-): number {
-  const span = maxPx - minPx
-  if (!(span > 0)) return 0
-  const c = Math.min(maxPx, Math.max(minPx, draftPx))
-  return Math.round(((c - minPx) / span) * 100)
-}
-
-function uiPercentToDraft(
-  percent: number,
-  minPx: number,
-  maxPx: number
-): number {
-  const u = Math.min(100, Math.max(0, percent)) / 100
-  return Math.round(minPx + u * (maxPx - minPx))
 }
 
 export function DisplayCalibrationDialog({
@@ -187,7 +167,7 @@ export function DisplayCalibrationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "inset-10 flex max-h-none max-w-none translate-x-0 translate-y-0 flex-col overflow-y-auto overflow-x-hidden",
+          "inset-10 flex max-h-none max-w-none translate-x-0 translate-y-0 flex-col overflow-x-hidden overflow-y-auto",
           "min-h-0 w-auto gap-6 sm:max-w-none"
         )}
       >
@@ -216,7 +196,7 @@ export function DisplayCalibrationDialog({
               htmlFor="cal-ref-ruler"
               className={cn(
                 "flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-muted bg-muted/20 p-2 text-center shadow-sm transition-colors",
-                "hover:bg-muted/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5"
+                "peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover:bg-muted/40"
               )}
             >
               <div className="pointer-events-none flex h-12 w-full items-center justify-center overflow-hidden rounded-md px-2">
@@ -236,7 +216,7 @@ export function DisplayCalibrationDialog({
                   )}
                 </div>
               </div>
-              <span className="text-[11px] font-medium leading-tight sm:text-xs">
+              <span className="text-[11px] leading-tight font-medium sm:text-xs">
                 Ruler
               </span>
             </Label>
@@ -251,7 +231,7 @@ export function DisplayCalibrationDialog({
               htmlFor="cal-ref-card"
               className={cn(
                 "flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-muted bg-muted/20 p-2 text-center shadow-sm transition-colors",
-                "hover:bg-muted/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5"
+                "peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover:bg-muted/40"
               )}
             >
               <img
@@ -259,7 +239,7 @@ export function DisplayCalibrationDialog({
                 alt=""
                 className="pointer-events-none max-h-12 w-full object-contain"
               />
-              <span className="text-[11px] font-medium leading-tight sm:text-xs">
+              <span className="text-[11px] leading-tight font-medium sm:text-xs">
                 Credit card
               </span>
             </Label>
@@ -274,7 +254,7 @@ export function DisplayCalibrationDialog({
               htmlFor="cal-ref-passport"
               className={cn(
                 "flex min-h-[104px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-muted bg-muted/20 p-2 text-center shadow-sm transition-colors",
-                "hover:bg-muted/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5"
+                "peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover:bg-muted/40"
               )}
             >
               <div className="pointer-events-none flex h-12 w-full items-center justify-center overflow-hidden">
@@ -284,7 +264,7 @@ export function DisplayCalibrationDialog({
                   className="max-h-12 w-full -rotate-90 object-contain"
                 />
               </div>
-              <span className="text-[11px] font-medium leading-tight sm:text-xs">
+              <span className="text-[11px] leading-tight font-medium sm:text-xs">
                 Passport
               </span>
             </Label>
@@ -399,7 +379,7 @@ export function DisplayCalibrationDialog({
                 <button
                   type="button"
                   className={cn(
-                    "h-8 rounded-md px-3 text-xs font-medium ring-ring outline-none transition-colors",
+                    "h-8 rounded-md px-3 text-xs font-medium ring-ring transition-colors outline-none",
                     rulerUnit === "cm"
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-muted/40",
@@ -413,7 +393,7 @@ export function DisplayCalibrationDialog({
                 <button
                   type="button"
                   className={cn(
-                    "h-8 rounded-md px-3 text-xs font-medium ring-ring outline-none transition-colors",
+                    "h-8 rounded-md px-3 text-xs font-medium ring-ring transition-colors outline-none",
                     rulerUnit === "in"
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-muted/40",
@@ -457,22 +437,48 @@ export function DisplayCalibrationDialog({
                   rectangle and corner marks below.
                 </li>
                 <li>
-                  Adjust the slider until the on-screen width matches the real
-                  object.
+                  Adjust the slider until the on-screen width is close, then use
+                  the − and + buttons (or the arrow keys) until it matches the
+                  real object.
                 </li>
                 <li>Click the Save button.</li>
               </ol>
             </CollapsibleContent>
           </Collapsible>
           <div className="w-full max-w-none">
-            <Slider
-              value={[draftToUiPercent(draft, minPx, maxPx)]}
-              onValueChange={(v) => {
-                if (typeof v[0] === "number")
-                  setDraft(uiPercentToDraft(v[0], minPx, maxPx))
-              }}
-              aria-label="Reference object width in pixels"
-            />
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label="Narrow by 1 pixel"
+                disabled={draftClamped <= minPx}
+                onClick={() => setDraft(clampDraft(draftClamped - 1, refMm))}
+              >
+                <Minus />
+              </Button>
+              <Slider
+                className="min-w-0 flex-1"
+                min={minPx}
+                max={maxPx}
+                step={1}
+                value={[draftClamped]}
+                onValueChange={(v) => {
+                  if (typeof v[0] === "number") setDraft(v[0])
+                }}
+                aria-label="Reference object width in pixels"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label="Widen by 1 pixel"
+                disabled={draftClamped >= maxPx}
+                onClick={() => setDraft(clampDraft(draftClamped + 1, refMm))}
+              >
+                <Plus />
+              </Button>
+            </div>
             <div className="mt-2 flex justify-between text-xs text-muted-foreground">
               <span>{draftClamped} px</span>
               <span>{draftPxPerMm.toFixed(2)} px / mm</span>
