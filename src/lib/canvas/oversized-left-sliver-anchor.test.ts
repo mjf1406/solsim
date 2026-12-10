@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import {
+  clampAllDiskDragsInViewport,
   clampDragOffsetForLeftAnchoredDisk,
   clampOversizedStarDragsIfAnchored,
   clampStarDiskDragsInViewport,
@@ -110,6 +111,56 @@ describe("clampOversizedStarDragsIfAnchored", () => {
       drag
     )
     expect(drag.get("earth")).toEqual({ x: -999, y: 3 })
+  })
+})
+
+describe("clampAllDiskDragsInViewport", () => {
+  it("keeps a dragged planet intersecting the padded viewport", () => {
+    const d = 40
+    const r = d / 2
+    const w = 800
+    const h = 600
+    const drag = new Map([["earth", { x: -4000, y: 0 }]])
+    const frozen = new Map([["earth", { cx: 200, cy: 300 }]])
+    clampAllDiskDragsInViewport(
+      [{ kind: "planet", id: "earth", diameterPx: d }],
+      w,
+      h,
+      inset,
+      drag,
+      frozen
+    )
+    const out = drag.get("earth")!
+    expect(out.x).toBeGreaterThan(-4000)
+    const cx = 200 + out.x
+    expect(cx + r).toBeGreaterThanOrEqual(inset.left - 1e-9)
+  })
+
+  it("clamps a stacked star against its frozen center, not the left sliver", () => {
+    const d = 5000
+    const r = d / 2
+    const w = 800
+    const frozenCx = 400
+    const drag = new Map([["sun", { x: 4000, y: 0 }]])
+    const frozen = new Map([["sun", { cx: frozenCx, cy: 300 }]])
+    clampAllDiskDragsInViewport(
+      [
+        {
+          kind: "star",
+          id: "sun",
+          diameterPx: d,
+          anchorOversized: false,
+        },
+      ],
+      w,
+      600,
+      inset,
+      drag,
+      frozen
+    )
+    const out = drag.get("sun")!
+    expect(out.x).toBeLessThan(4000)
+    expect(out.x).toBeCloseTo(w - inset.right - frozenCx + r)
   })
 })
 

@@ -53,11 +53,11 @@ function formatLightTimeRemainderSeconds(
 }
 
 /**
- * Human-readable light travel time for a distance in km (time for light to cross it).
+ * Human-readable duration in seconds.
  * Uses yr → d → h → min → s, omitting zero units and shrinking detail for small totals.
  */
-export function formatLightTimeFromKm(km: number): string {
-  const t = km / LIGHT_SPEED_KM_PER_S
+export function formatDurationSeconds(seconds: number): string {
+  const t = seconds
   if (!Number.isFinite(t) || t < 0) return "—"
   if (t === 0) return "0s"
 
@@ -91,6 +91,14 @@ export function formatLightTimeFromKm(km: number): string {
   if (secPart) parts.push(secPart)
 
   return parts.length > 0 ? parts.join(" ") : formatLightTimeSecondsOnly(t)
+}
+
+/**
+ * Human-readable light travel time for a distance in km (time for light to cross it).
+ */
+export function formatLightTimeFromKm(km: number): string {
+  if (!Number.isFinite(km) || km < 0) return "—"
+  return formatDurationSeconds(km / LIGHT_SPEED_KM_PER_S)
 }
 
 export type DistanceUnit =

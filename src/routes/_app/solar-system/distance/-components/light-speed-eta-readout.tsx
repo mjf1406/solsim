@@ -1,11 +1,15 @@
 import { useMemo } from "react"
 
+import { useSidebarHorizontalInsetPx } from "@/hooks/use-sidebar-horizontal-inset-px"
 import {
   filterSizeCanvasBodiesForDisplay,
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
-import { formatLightTimeFromKm } from "@/lib/solar-system/distance/distance-units"
-import type { LightSpeedMultiplier } from "@/lib/solar-system/distance/light-speed"
+import {
+  formatDurationSeconds,
+  formatLightTimeFromKm,
+} from "@/lib/solar-system/distance/distance-units"
+import { findTravelSpeedPreset } from "@/lib/solar-system/distance/light-speed"
 
 import type { DistanceBody } from "../-data"
 
@@ -14,17 +18,19 @@ export function LightSpeedEtaReadout({
   bodyDisplayFilter,
   pxPerKmSize,
   centerKmFromSun,
-  multiplier,
+  presetId,
   onSelectBody,
 }: {
   distanceBodies: DistanceBody[]
   bodyDisplayFilter: SizeBodyDisplayFilter
   pxPerKmSize: number
   centerKmFromSun: number | null
-  multiplier: LightSpeedMultiplier
+  presetId: string
   /** Selects the ETA target body so the left sidebar shows its details. */
   onSelectBody: (canvasId: string) => void
 }) {
+  const insets = useSidebarHorizontalInsetPx()
+  const preset = findTravelSpeedPreset(presetId)
   const targets = useMemo(() => {
     const filtered = filterSizeCanvasBodiesForDisplay(
       distanceBodies,
@@ -34,10 +40,10 @@ export function LightSpeedEtaReadout({
     ) as DistanceBody[]
     return filtered
       .filter(
-        (b) =>
-          b.kind !== "star" &&
-          b.kind !== "moon" &&
-          Number.isFinite(b.distanceFromSunKm)
+        (body) =>
+          body.kind !== "star" &&
+          body.kind !== "moon" &&
+          Number.isFinite(body.distanceFromSunKm)
       )
       .sort((a, b) => a.distanceFromSunKm - b.distanceFromSunKm)
   }, [distanceBodies, bodyDisplayFilter, pxPerKmSize])
@@ -45,7 +51,9 @@ export function LightSpeedEtaReadout({
   const next = useMemo(() => {
     if (centerKmFromSun == null) return null
     return (
-      targets.find((t) => t.distanceFromSunKm > centerKmFromSun + 1) ?? null
+      targets.find(
+        (target) => target.distanceFromSunKm > centerKmFromSun + 1
+      ) ?? null
     )
   }, [targets, centerKmFromSun])
 
@@ -54,58 +62,57 @@ export function LightSpeedEtaReadout({
   const remainingKm = next.distanceFromSunKm - (centerKmFromSun ?? 0)
   if (!(remainingKm > 0)) return null
 
-  /** Time for light (1× c) to travel from the Sun to the viewport center. */
   const kmFromSun = Math.max(0, centerKmFromSun ?? 0)
   const totalLightFromSun = formatLightTimeFromKm(kmFromSun)
-
-  /** Time for light alone (1× c) to cross the remaining gap — physics, independent of multiplier. */
   const lightTravelTime = formatLightTimeFromKm(remainingKm)
-  /** Wall-clock time until the viewport reaches the body at the chosen simulated speed. */
-  const realTimeEta = formatLightTimeFromKm(remainingKm / multiplier)
+  const kmPerSecond = Math.max(preset.kmPerSecond, Number.EPSILON)
+  const realTimeEta = formatDurationSeconds(remainingKm / kmPerSecond)
+  const atLight = preset.id === "c1"
 
   return (
     <div
-      className="pointer-events-none fixed top-1/2 right-0 z-[24] -translate-y-1/2 px-3"
+      className="pointer-events-none fixed top-1/2 z-[24] -translate-y-1/2 pr-3"
+      style={{ right: insets.right }}
       aria-live="polite"
     >
-      <div className="pointer-events-auto rounded-2xl border border-border/60 bg-background/80 px-3 py-2 text-right shadow-lg backdrop-blur-md md:mr-[calc(var(--sidebar-width,15rem)+0.5rem)]">
-        <p className="font-jetbrains-mono text-base leading-tight tabular-nums text-foreground sm:text-lg">
+      <div className="pointer-events-auto rounded-2xl border border-border/60 bg-background/80 px-3 py-2 text-right shadow-lg backdrop-blur-md">
+        <p className="font-jetbrains-mono text-base leading-tight text-foreground tabular-nums sm:text-lg">
           {totalLightFromSun}
         </p>
-        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
           total light travel from Sun
         </p>
         <div className="my-2 border-b border-border/50" aria-hidden />
 
-        {multiplier === 1 ? (
+        {atLight ? (
           <>
-            <p className="font-jetbrains-mono text-base leading-tight tabular-nums text-foreground sm:text-lg">
+            <p className="font-jetbrains-mono text-base leading-tight text-foreground tabular-nums sm:text-lg">
               {lightTravelTime}
             </p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
               light travel & real time
             </p>
           </>
         ) : (
           <>
-            <p className="font-jetbrains-mono text-base leading-tight tabular-nums text-foreground sm:text-lg">
+            <p className="font-jetbrains-mono text-base leading-tight text-foreground tabular-nums sm:text-lg">
               {lightTravelTime}
             </p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
               light travel left
             </p>
-            <p className="mt-2 font-jetbrains-mono text-base leading-tight tabular-nums text-foreground sm:text-lg">
+            <p className="mt-2 font-jetbrains-mono text-base leading-tight text-foreground tabular-nums sm:text-lg">
               {realTimeEta}
             </p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
               real time{" "}
-              <span className="normal-case">({multiplier}× speed)</span>
+              <span className="normal-case">({preset.shortLabel})</span>
             </p>
           </>
         )}
         <button
           type="button"
-          className="mt-2 w-full rounded-md text-end text-[11px] uppercase tracking-wide text-muted-foreground transition-colors hover:text-sky-400 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="mt-2 w-full rounded-md text-end text-[11px] tracking-wide text-muted-foreground uppercase transition-colors hover:text-sky-400 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={() => onSelectBody(next.canvasId)}
           aria-label={`Select ${next.row.name} in the sidebar`}
         >

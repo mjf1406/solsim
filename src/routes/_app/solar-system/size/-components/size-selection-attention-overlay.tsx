@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from "react"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 type SizeSelectionAttentionOverlayProps = {
@@ -42,22 +37,20 @@ export function SizeSelectionAttentionOverlay({
   )
 
   const lengths = useMemo(
-    () =>
-      edges.map((e) =>
-        Math.hypot(e.x2 - e.x1, e.y2 - e.y1)
-      ),
+    () => edges.map((e) => Math.hypot(e.x2 - e.x1, e.y2 - e.y1)),
     [edges]
   )
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
     const ms = reduced ? 280 : 880
     const id = window.setTimeout(onDone, ms)
     return () => window.clearTimeout(id)
   }, [playId, onDone])
 
-  const portalTarget =
-    typeof document !== "undefined" ? document.body : null
+  const portalTarget = typeof document !== "undefined" ? document.body : null
   if (!portalTarget) return null
 
   return createPortal(

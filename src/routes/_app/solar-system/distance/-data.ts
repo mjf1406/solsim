@@ -165,7 +165,8 @@ export function collectDistanceBodies(
     }
     const parent = all.find(
       (p) =>
-        (p.kind === "planet" || p.kind === "dwarf") && p.row.id === parentCatalogId
+        (p.kind === "planet" || p.kind === "dwarf") &&
+        p.row.id === parentCatalogId
     )
     const parentDist = parent
       ? distanceFromSunByCanvasId.get(parent.canvasId)
@@ -220,7 +221,7 @@ export function collectDistanceBodies(
 
     const moonOrbitKm =
       b.kind === "moon"
-        ? semiMajorAxisKm ?? moonOrbitFallbackKmById[b.row.id] ?? null
+        ? (semiMajorAxisKm ?? moonOrbitFallbackKmById[b.row.id] ?? null)
         : null
 
     return {
@@ -294,7 +295,8 @@ export function findDistanceBodyDetail(
     ? sunOrbiters.findIndex((b) => b.canvasId === canonical)
     : -1
   const prev = i > 0 ? sunOrbiters[i - 1]!.canvasId : null
-  const next = i >= 0 && i < sunOrbiters.length - 1 ? sunOrbiters[i + 1]!.canvasId : null
+  const next =
+    i >= 0 && i < sunOrbiters.length - 1 ? sunOrbiters[i + 1]!.canvasId : null
 
   return {
     name: body.row.name,
@@ -346,4 +348,3 @@ export function spokenDistanceSentence(km: number, unit: "km" | "mi"): string {
   const sentence = `${words} ${unitWords}`
   return sentence.charAt(0).toUpperCase() + sentence.slice(1) + "."
 }
-

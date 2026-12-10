@@ -13,7 +13,11 @@ import {
   fitSunToShortEdgeMm,
   PrintControls,
 } from "./-components/print-controls"
-import { PrintPreview, PrintRoot, triggerPrint } from "./-components/print-preview"
+import {
+  PrintPreview,
+  PrintRoot,
+  triggerPrint,
+} from "./-components/print-preview"
 import { computePrintLayout } from "./-print-layout"
 import type { PrintConfig } from "./-print-types"
 import {
@@ -56,8 +60,9 @@ function SolarSystemScalePage() {
       ...config,
       sunMm,
       marginMm: PAPER_PRINT_MARGIN_MM,
+      unit,
     }),
-    [config, sunMm]
+    [config, sunMm, unit]
   )
 
   const layout = useMemo(

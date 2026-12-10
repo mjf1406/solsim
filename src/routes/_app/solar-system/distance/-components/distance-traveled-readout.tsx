@@ -82,92 +82,92 @@ export function DistanceTraveledReadout({
       )}
       aria-live="polite"
     >
-        {isAll ? (
-          <>
-            <p className="text-[11px] leading-tight text-foreground">
-              <span className="font-semibold">From Sun</span>
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                · viewport center
-              </span>
-            </p>
-
-            <ul className="grid w-full grid-cols-1 gap-x-6 gap-y-0.5 border-t border-border/50 pt-2 sm:grid-cols-2">
-              {DISTANCE_UNITS.map((u) => (
-                <li
-                  key={u}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 text-[11px] leading-tight"
-                >
-                  <span className="min-w-0 text-end font-jetbrains-mono text-[12px] tabular-nums tracking-tight text-foreground">
-                    {formatDistance(km, u, pxPerKmDistance, {
-                      omitUnitSuffix: true,
-                    })}
-                  </span>
-                  <span className="shrink-0 text-muted-foreground">
-                    {DISTANCE_UNIT_LABELS[u]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/40 pt-2">
-              {trailingControl}
-              <Select
-                value={selectValue}
-                disabled={disableUnitSelect}
-                onValueChange={(v) => {
-                  if (v === SELECT_ALL) {
-                    onUnitChange("all")
-                    return
-                  }
-                  if (DISTANCE_UNITS.includes(v as DistanceUnit)) {
-                    onUnitChange(v as DistanceUnit)
-                  }
-                }}
-              >
-                <SelectTrigger
-                  size="sm"
-                  className="h-7 min-w-[6.5rem] shrink-0 rounded-full px-2.5 text-[11px]"
-                >
-                  <SelectValue aria-label="Distance unit" />
-                </SelectTrigger>
-                <SelectContent position="popper" align="end">
-                  {DISTANCE_UNITS.map((u) => (
-                    <SelectItem key={u} value={u}>
-                      {DISTANCE_UNIT_LABELS[u]}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value={SELECT_ALL}>All</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="text-xs font-medium text-muted-foreground">
-              From Sun:
+      {isAll ? (
+        <>
+          <p className="text-[11px] leading-tight text-foreground">
+            <span className="font-semibold">From Sun</span>
+            <span className="font-normal text-muted-foreground">
+              {" "}
+              · map center
             </span>
+          </p>
 
-            <div className="min-w-0 flex-1 basis-0 text-xs text-foreground">
-              <span className="inline-block max-w-full truncate font-jetbrains-mono tabular-nums">
-                {formatDistance(km, unit, pxPerKmDistance)}
-              </span>
-            </div>
+          <ul className="grid w-full grid-cols-1 gap-x-6 gap-y-0.5 border-t border-border/50 pt-2 sm:grid-cols-2">
+            {DISTANCE_UNITS.map((u) => (
+              <li
+                key={u}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 text-[11px] leading-tight"
+              >
+                <span className="min-w-0 text-end font-jetbrains-mono text-[12px] tracking-tight text-foreground tabular-nums">
+                  {formatDistance(km, u, pxPerKmDistance, {
+                    omitUnitSuffix: true,
+                  })}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  {DISTANCE_UNIT_LABELS[u]}
+                </span>
+              </li>
+            ))}
+          </ul>
 
-            {trailingControl ? (
-              <>
-                <div className="flex shrink-0 items-center border-l border-border/50 pl-2 sm:pl-3">
-                  {trailingControl}
-                </div>
-                <div className="shrink-0 border-l border-border/50 pl-2 sm:pl-3">
-                  {compactUnitSelect}
-                </div>
-              </>
-            ) : (
-              compactUnitSelect
-            )}
-          </>
-        )}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/40 pt-2">
+            {trailingControl}
+            <Select
+              value={selectValue}
+              disabled={disableUnitSelect}
+              onValueChange={(v) => {
+                if (v === SELECT_ALL) {
+                  onUnitChange("all")
+                  return
+                }
+                if (DISTANCE_UNITS.includes(v as DistanceUnit)) {
+                  onUnitChange(v as DistanceUnit)
+                }
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="h-7 min-w-[6.5rem] shrink-0 rounded-full px-2.5 text-[11px]"
+              >
+                <SelectValue aria-label="Distance unit" />
+              </SelectTrigger>
+              <SelectContent position="popper" align="end">
+                {DISTANCE_UNITS.map((u) => (
+                  <SelectItem key={u} value={u}>
+                    {DISTANCE_UNIT_LABELS[u]}
+                  </SelectItem>
+                ))}
+                <SelectItem value={SELECT_ALL}>All</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </>
+      ) : (
+        <>
+          <span className="text-xs font-medium text-muted-foreground">
+            From Sun:
+          </span>
+
+          <div className="min-w-0 flex-1 basis-0 text-xs text-foreground">
+            <span className="inline-block max-w-full truncate font-jetbrains-mono tabular-nums">
+              {formatDistance(km, unit, pxPerKmDistance)}
+            </span>
+          </div>
+
+          {trailingControl ? (
+            <>
+              <div className="flex shrink-0 items-center border-l border-border/50 pl-2 sm:pl-3">
+                {trailingControl}
+              </div>
+              <div className="shrink-0 border-l border-border/50 pl-2 sm:pl-3">
+                {compactUnitSelect}
+              </div>
+            </>
+          ) : (
+            compactUnitSelect
+          )}
+        </>
+      )}
     </div>
   )
 }

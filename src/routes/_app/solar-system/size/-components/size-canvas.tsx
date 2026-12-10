@@ -1,4 +1,6 @@
 import {
+  memo,
+  startTransition,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -7,34 +9,47 @@ import {
 
 import {
   bodyCircleLabelRect,
-  CANVAS_BODY_LABEL_AVOIDANCE_PAD,
-  CANVAS_BODY_LABEL_FONT,
+  CanvasLabelSpriteCache,
   CANVAS_BODY_LABEL_OUTSIDE_GAP_PX,
   type CanvasBodyLabelRect,
-  canvasLabelFitsInsideDisk,
-  canvasLabelRectsOverlap,
-  clampStarDiskDragsInViewport,
-  drawCanvasBodyLabel,
+  clampAllDiskDragsInViewport,
+  clampDragOffsetForLeftAnchoredDisk,
+  computeOversizedDiskSlice,
+  computeVisibleDiskBlit,
+  type DiskDragClampEntry,
+  diskSlicePixelSize,
+  DiskSpriteCache,
+  drawCachedCanvasBodyLabel,
   inflateCanvasLabelRect,
   leftSliverAnchorCenter,
+  MAX_DISK_SPRITE_PX,
   measureCanvasLabelBox,
   OVERSIZED_DISK_VISIBLE_ARC_PX,
+  pickSpriteBucketSize,
   shouldAnchorDiskOnLeft,
+  sliceBlitRect,
+  subscribeCanvasLabelFonts,
 } from "@/lib/canvas"
+import {
+  computeSizeLayout,
+  type SizeLayoutMode,
+} from "@/lib/solar-system/size/size-layout"
+import { Button } from "@/components/ui/button"
 import { usePinchZoom } from "@/hooks/use-pinch-zoom"
 import { usePointerDragDelta } from "@/hooks/use-pointer-drag-delta"
-import { getCanvasLocalCssPoint } from "@/lib/pointer/canvas-client-xy"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   defaultSizeBodyDisplayFilter,
   filterSizeCanvasBodiesForDisplay,
+  SIZE_BODY_KIND_ORDER,
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
 import { cn } from "@/lib/utils"
 
 import {
-  diskCentersAlongTargetDiameter,
   formatMeasureRatioForLabel,
+  measureRatioLabelPosition,
+  visibleDiskCentersAlongTargetDiameter,
 } from "./measure/measure-body-math"
 import type {
   BodyMeasureOverlay,
@@ -51,23 +66,29 @@ import {
 /**
  * Scale: parent supplies `pxPerKm`. The default (when no prop is provided) keeps
  * the legacy "Moon = 1 CSS px" behavior using `moonReferenceDiameterKm(model)`.
- * Body pixel centers are frozen on first layout for each canvasId and reused for every
- * subsequent redraw at any scale; only the radius changes around that fixed point.
- * The Sun is special-cased: when its diameter exceeds a fraction of the viewport
- * it is anchored off the left edge so only a sliver remains visible, leaving
- * room for the other bodies. Drag offsets are clamped each frame so the disk
- * cannot be dragged fully off-screen.
+ * Body centers come from the layout preset and stay put while the scale changes;
+ * only the radius changes around that point. A new layout runs when the preset,
+ * viewport, or visible set changes, and when layoutEpoch bumps (Reset).
+ * The Sun is special-cased outside Stack: when its diameter exceeds a fraction
+ * of the viewport it is anchored off the left edge so only a sliver remains
+ * visible. Drag offsets are clamped so a disk cannot be lost off-screen.
+ *
+ * Disks and labels are baked into bitmaps. Pointer moves coalesce to one paint
+ * per frame. The selection pulse blits that static frame and redraws only the ring.
  */
 
 /** Matches page backdrop `#020617`; canvas clears each frame to this flat fill. */
 const SPACE_FLAT_FILL = "#020617"
 
+/** Caps backing-store pixels. Above this, disks are soft rather than 3x canvases. */
+const MAX_CANVAS_DPR = 2
+
 const imageCache = new Map<string, Promise<HTMLImageElement>>()
 
 function loadImage(src: string): Promise<HTMLImageElement> {
-  let p = imageCache.get(src)
-  if (!p) {
-    p = new Promise((resolve, reject) => {
+  let pending = imageCache.get(src)
+  if (!pending) {
+    pending = new Promise((resolve, reject) => {
       const img = new Image()
       img.onload = () => resolve(img)
       img.onerror = () => {
@@ -77,64 +98,188 @@ function loadImage(src: string): Promise<HTMLImageElement> {
       img.decoding = "async"
       img.src = src
     })
-    imageCache.set(src, p)
+    imageCache.set(src, pending)
   }
-  return p
+  return pending
+}
+
+function canvasDpr(): number {
+  if (typeof window === "undefined") return 1
+  const dpr = window.devicePixelRatio ?? 1
+  if (!(dpr > 0)) return 1
+  return Math.min(dpr, MAX_CANVAS_DPR)
+}
+
+function diskMeetsViewport(
+  cx: number,
+  cy: number,
+  diameterPx: number,
+  viewportW: number,
+  viewportH: number
+): boolean {
+  const radius = diameterPx / 2
+  return (
+    cx + radius > 0 &&
+    cy + radius > 0 &&
+    cx - radius < viewportW &&
+    cy - radius < viewportH
+  )
 }
 
 function drawBody(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  sprites: DiskSpriteCache,
+  image: HTMLImageElement | null | undefined,
+  src: string,
   cx: number,
   cy: number,
-  diameterPx: number
+  diameterPx: number,
+  dpr: number,
+  viewportW: number,
+  viewportH: number
 ): void {
-  const r = diameterPx / 2
-  if (r <= 0) return
-  ctx.save()
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.clip()
-  ctx.drawImage(img, cx - r, cy - r, diameterPx, diameterPx)
-  ctx.restore()
+  if (!(diameterPx >= 1)) return
+  if (!diskMeetsViewport(cx, cy, diameterPx, viewportW, viewportH)) return
+  if (!image) {
+    const radius = diameterPx / 2
+    ctx.beginPath()
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+    ctx.fillStyle = "rgba(128, 128, 128, 0.45)"
+    ctx.fill()
+    return
+  }
+
+  const physical = diameterPx * dpr
+  if (physical > MAX_DISK_SPRITE_PX) {
+    drawOversizedBody(
+      ctx,
+      sprites,
+      image,
+      src,
+      cx,
+      cy,
+      diameterPx,
+      dpr,
+      viewportW,
+      viewportH
+    )
+    return
+  }
+
+  const bucket = pickSpriteBucketSize(physical)
+  const sprite = sprites.get(src, bucket, image)
+  const blit = computeVisibleDiskBlit(
+    cx,
+    cy,
+    diameterPx,
+    sprite.width,
+    viewportW,
+    viewportH
+  )
+  if (!blit) return
+  ctx.drawImage(
+    sprite,
+    blit.sx,
+    blit.sy,
+    blit.sw,
+    blit.sh,
+    blit.dx,
+    blit.dy,
+    blit.dw,
+    blit.dh
+  )
 }
 
-/** Ring outside the body disk so selection stays visible on the dark backdrop. Pulses size and opacity over time (call from a redraw loop while selected). */
+function drawOversizedBody(
+  ctx: CanvasRenderingContext2D,
+  sprites: DiskSpriteCache,
+  image: CanvasImageSource,
+  src: string,
+  cx: number,
+  cy: number,
+  diameterPx: number,
+  dpr: number,
+  viewportW: number,
+  viewportH: number
+): void {
+  const slice = computeOversizedDiskSlice(
+    cx,
+    cy,
+    diameterPx,
+    viewportW,
+    viewportH,
+    dpr
+  )
+  if (!slice) return
+  const pixels = diskSlicePixelSize(
+    slice.bakeR - slice.bakeL,
+    slice.bakeB - slice.bakeT,
+    dpr
+  )
+  const sliceSprite = sprites.getOversizedSlice(
+    src,
+    image,
+    diameterPx,
+    slice.bakeL,
+    slice.bakeT,
+    slice.bakeR,
+    slice.bakeB,
+    pixels.width,
+    pixels.height,
+    pixels.pixelScale
+  )
+  const sliceBlit = sliceBlitRect(slice, pixels.pixelScale)
+  ctx.drawImage(
+    sliceSprite,
+    sliceBlit.sx,
+    sliceBlit.sy,
+    sliceBlit.sw,
+    sliceBlit.sh,
+    sliceBlit.dx,
+    sliceBlit.dy,
+    sliceBlit.dw,
+    sliceBlit.dh
+  )
+}
+
+/** Ring outside the body disk. Layered strokes stand in for a shadow blur. */
 function drawSelectionIndicator(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  bodyRadiusPx: number
+  bodyRadiusPx: number,
+  reducedMotion: boolean
 ): void {
-  const r = bodyRadiusPx
-  if (!(r > 0)) return
-  const t = performance.now() / 280
-  const pulse = (Math.sin(t) + 1) / 2
+  const radius = bodyRadiusPx
+  if (!(radius > 0)) return
+  const t = reducedMotion ? 0 : performance.now() / 280
+  const pulse = reducedMotion ? 0 : (Math.sin(t) + 1) / 2
 
-  const basePad = Math.max(2.5, Math.min(10, r * 0.14))
+  const basePad = Math.max(2.5, Math.min(10, radius * 0.14))
   const pad = basePad * (1 + 0.2 * pulse)
-  const ringR = r + pad
+  const ringR = radius + pad
   const lineWInner =
-    Math.max(1.5, Math.min(4, r * 0.1 + 1)) * (0.88 + 0.42 * pulse)
+    Math.max(1.5, Math.min(4, radius * 0.1 + 1)) * (0.88 + 0.42 * pulse)
+  const outerR = ringR + (3 + 9 * pulse) * (0.5 + Math.min(radius * 0.02, 0.5))
+  const haloR = outerR + 4 + 6 * pulse
 
-  ctx.save()
-  const outerR = ringR + (3 + 9 * pulse) * (0.5 + Math.min(r * 0.02, 0.5))
+  ctx.beginPath()
+  ctx.arc(cx, cy, haloR, 0, Math.PI * 2)
+  ctx.strokeStyle = `rgba(56, 189, 248, ${0.08 + 0.12 * pulse})`
+  ctx.lineWidth = 6 + 4 * pulse
+  ctx.stroke()
+
   ctx.beginPath()
   ctx.arc(cx, cy, outerR, 0, Math.PI * 2)
-  ctx.strokeStyle = `rgba(56, 189, 248, ${0.12 + 0.28 * pulse})`
+  ctx.strokeStyle = `rgba(56, 189, 248, ${0.16 + 0.24 * pulse})`
   ctx.lineWidth = 2 + 3.5 * pulse
-  ctx.shadowColor = "rgba(56, 189, 248, 0.4)"
-  ctx.shadowBlur = 6 + 14 * pulse
   ctx.stroke()
 
   ctx.beginPath()
   ctx.arc(cx, cy, ringR, 0, Math.PI * 2)
   ctx.strokeStyle = `rgba(56, 189, 248, ${0.72 + 0.23 * pulse})`
   ctx.lineWidth = lineWInner
-  ctx.shadowColor = "rgba(56, 189, 248, 0.55)"
-  ctx.shadowBlur = Math.min(18, ringR * 0.42) * (0.72 + 0.38 * pulse)
   ctx.stroke()
-  ctx.restore()
 }
 
 function shakeOffsetForReject(
@@ -159,18 +304,18 @@ function drawRejectXMark(
   cy: number,
   bodyRadiusPx: number
 ): void {
-  const r = bodyRadiusPx
-  if (!(r > 0)) return
-  const inset = r * 0.38
+  const radius = bodyRadiusPx
+  if (!(radius > 0)) return
+  const inset = radius * 0.38
   ctx.save()
   ctx.strokeStyle = "rgba(248, 113, 113, 0.92)"
-  ctx.lineWidth = Math.max(2, Math.min(5, r * 0.12))
+  ctx.lineWidth = Math.max(2, Math.min(5, radius * 0.12))
   ctx.lineCap = "round"
   ctx.beginPath()
-  ctx.moveTo(cx - r + inset, cy - r + inset)
-  ctx.lineTo(cx + r - inset, cy + r - inset)
-  ctx.moveTo(cx + r - inset, cy - r + inset)
-  ctx.lineTo(cx - r + inset, cy + r - inset)
+  ctx.moveTo(cx - radius + inset, cy - radius + inset)
+  ctx.lineTo(cx + radius - inset, cy + radius - inset)
+  ctx.moveTo(cx + radius - inset, cy - radius + inset)
+  ctx.lineTo(cx - radius + inset, cy + radius - inset)
   ctx.stroke()
   ctx.restore()
 }
@@ -190,6 +335,9 @@ function uniformCanvasInset(all: number): CanvasViewportInset {
   return { top: all, right: all, bottom: all, left: all }
 }
 
+const SIDEBAR_SLOT_SELECTOR =
+  '[data-slot="sidebar-container"], [data-slot="sidebar"][data-mobile="true"]'
+
 /** Horizontal overlap between `canvasRect` and sidebar panels (fixed full-view canvas vs offcanvas sidebars). */
 function measureSidebarOverlapCssPx(canvasRect: DOMRect): {
   left: number
@@ -201,19 +349,17 @@ function measureSidebarOverlapCssPx(canvasRect: DOMRect): {
     return { left: 0, right: 0 }
   }
 
-  const nodes = document.querySelectorAll<HTMLElement>(
-    '[data-slot="sidebar-container"], [data-slot="sidebar"][data-mobile="true"]'
-  )
+  const nodes = document.querySelectorAll<HTMLElement>(SIDEBAR_SLOT_SELECTOR)
   for (const el of nodes) {
-    const pr = el.getBoundingClientRect()
-    if (pr.width < 2 || pr.height < 2) continue
+    const panelRect = el.getBoundingClientRect()
+    if (panelRect.width < 2 || panelRect.height < 2) continue
 
-    const iy0 = Math.max(canvasRect.top, pr.top)
-    const iy1 = Math.min(canvasRect.bottom, pr.bottom)
+    const iy0 = Math.max(canvasRect.top, panelRect.top)
+    const iy1 = Math.min(canvasRect.bottom, panelRect.bottom)
     if (iy1 - iy0 < 24) continue
 
-    const ix0 = Math.max(canvasRect.left, pr.left)
-    const ix1 = Math.min(canvasRect.right, pr.right)
+    const ix0 = Math.max(canvasRect.left, panelRect.left)
+    const ix1 = Math.min(canvasRect.right, panelRect.right)
     if (ix1 <= ix0) continue
 
     const sideAttr = el.getAttribute("data-side")
@@ -222,7 +368,7 @@ function measureSidebarOverlapCssPx(canvasRect: DOMRect): {
     } else if (sideAttr === "right") {
       right = Math.max(right, canvasRect.right - ix0)
     } else {
-      const panelMid = (pr.left + pr.right) / 2
+      const panelMid = (panelRect.left + panelRect.right) / 2
       const canvasMid = (canvasRect.left + canvasRect.right) / 2
       if (panelMid < canvasMid) {
         left = Math.max(left, ix1 - canvasRect.left)
@@ -235,165 +381,10 @@ function measureSidebarOverlapCssPx(canvasRect: DOMRect): {
   return { left, right }
 }
 
-/**
- * Picks (cx,cy) from unit-square (ux,uy) within a valid region where the body disk
- * stays inside the padded viewport on all sides and the label (same rules as
- * {@link drawCanvasBodyLabel}) fits without clipping, including to the right.
- */
-function centerForBodyInViewportWithLabel(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  diameterPx: number,
-  text: string,
-  inset: CanvasViewportInset,
-  ux: number,
-  uy: number
-): { cx: number; cy: number } {
-  const r = diameterPx / 2
-  if (!(r > 0) || w <= 0 || h <= 0) return { cx: w / 2, cy: h / 2 }
-
-  ctx.save()
-  ctx.font = CANVAS_BODY_LABEL_FONT
-  const { w: tw, h: th } = measureCanvasLabelBox(ctx, text)
-  ctx.restore()
-
-  const { top: it, right: ir, bottom: ib, left: il } = inset
-  const inside = canvasLabelFitsInsideDisk(tw, th, r)
-
-  let minCx = r + il
-  let maxCx = w - r - ir
-  let minCy = r + it
-  let maxCy = h - r - ib
-
-  minCy = Math.max(minCy, it + th / 2)
-  maxCy = Math.min(maxCy, h - ib - th / 2)
-
-  if (inside) {
-    minCx = Math.max(minCx, il + tw / 2)
-    maxCx = Math.min(maxCx, w - ir - tw / 2)
-  } else {
-    maxCx = Math.min(
-      maxCx,
-      w - ir - r - CANVAS_BODY_LABEL_OUTSIDE_GAP_PX - tw
-    )
-  }
-
-  if (minCx > maxCx) {
-    const mid = (minCx + maxCx) / 2
-    const fallback = Math.min(w - r - ir, Math.max(r + il, mid))
-    minCx = maxCx = fallback
-  }
-  if (minCy > maxCy) {
-    const mid = (minCy + maxCy) / 2
-    const fallback = Math.min(h - r - ib, Math.max(r + it, mid))
-    minCy = maxCy = fallback
-  }
-
-  const aw = maxCx - minCx
-  const ah = maxCy - minCy
-  const cx = aw > 0 ? minCx + ux * aw : (minCx + maxCx) / 2
-  const cy = ah > 0 ? minCy + uy * ah : (minCy + maxCy) / 2
-  return { cx, cy }
-}
-
-/** Keep a circle of radius `r` fully inside the viewport with a margin from each edge. */
-function clampCircleCenter(
-  cx: number,
-  cy: number,
-  r: number,
-  w: number,
-  h: number,
-  inset: CanvasViewportInset
-): { cx: number; cy: number } {
-  if (!(r > 0) || w <= 0 || h <= 0) return { cx, cy }
-  const { top: it, right: ir, bottom: ib, left: il } = inset
-  const minX = r + il
-  const maxX = w - r - ir
-  const minY = r + it
-  const maxY = h - r - ib
-  if (minX > maxX || minY > maxY) return { cx: w / 2, cy: h / 2 }
-  return {
-    cx: Math.min(maxX, Math.max(minX, cx)),
-    cy: Math.min(maxY, Math.max(minY, cy)),
-  }
-}
-
-function bodyCircleAndLabelFitViewport(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  diameterPx: number,
-  text: string,
-  w: number,
-  h: number,
-  inset: CanvasViewportInset
-): boolean {
-  const r = diameterPx / 2
-  if (!(r > 0)) return true
-  const { top: it, right: ir, bottom: ib, left: il } = inset
-  if (
-    cx - r < il ||
-    cx + r > w - ir ||
-    cy - r < it ||
-    cy + r > h - ib
-  ) {
-    return false
-  }
-  const lr = bodyCircleLabelRect(ctx, text, cx, cy, diameterPx)
-  return (
-    lr.left >= il &&
-    lr.top >= it &&
-    lr.right <= w - ir &&
-    lr.bottom <= h - ib
-  )
-}
-
-/** Shift (cx,cy) minimally so the disk and its label rect both respect viewport `inset`. */
-function nudgeBodyCenterToFitViewport(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  diameterPx: number,
-  text: string,
-  w: number,
-  h: number,
-  inset: CanvasViewportInset
-): { cx: number; cy: number } {
-  const { top: it, right: ir, bottom: ib, left: il } = inset
-  let x = cx
-  let y = cy
-  for (let i = 0; i < 24; i++) {
-    if (bodyCircleAndLabelFitViewport(ctx, x, y, diameterPx, text, w, h, inset)) {
-      return { cx: x, cy: y }
-    }
-    const r = diameterPx / 2
-    const lr = bodyCircleLabelRect(ctx, text, x, y, diameterPx)
-    let dx = 0
-    let dy = 0
-    if (lr.right > w - ir) dx = w - ir - lr.right
-    if (lr.left < il) dx = Math.max(dx, il - lr.left)
-    if (lr.bottom > h - ib) dy = h - ib - lr.bottom
-    if (lr.top < it) dy = Math.max(dy, it - lr.top)
-    if (x - r < il) dx = Math.max(dx, il + r - x)
-    if (x + r > w - ir) dx = Math.min(dx, w - ir - r - x)
-    if (y - r < it) dy = Math.max(dy, it + r - y)
-    if (y + r > h - ib) dy = Math.min(dy, h - ib - r - y)
-    if (dx === 0 && dy === 0) break
-    x += dx
-    y += dy
-  }
-  return clampCircleCenter(x, y, diameterPx / 2, w, h, inset)
-}
-
-const MOON_ORBIT_GAP_PX = 4
-const MOON_LABEL_SEARCH_STEPS = 32
-const MOON_LABEL_DIST_STEP_PX = 5
-const MOON_LABEL_ANGLE_SLICES = 24
-
 type LayoutEntry = SizeCanvasBody & {
   src: string
   diameterPx: number
+  hostCanvasId: string | null
 }
 
 type HitLayoutSnapshot = {
@@ -408,9 +399,7 @@ function pointInLabelHitRect(
   y: number,
   rect: CanvasBodyLabelRect
 ): boolean {
-  return (
-    x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-  )
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 }
 
 /** Topmost body id under CSS pixel (x,y), or null (same stacking as pointer down). */
@@ -423,22 +412,18 @@ function hitTestBodyIdAt(
 ): string | null {
   for (let i = snap.entries.length - 1; i >= 0; i--) {
     const entry = snap.entries[i]
-    if (entry.diameterPx < 1) continue
+    if (!entry || entry.diameterPx < 1) continue
     const pos = snap.posById.get(entry.canvasId)
     if (!pos) continue
     const id = entry.canvasId
     if (shouldDrawBodyLabel(labelMode, selectedBodyId, id)) {
       const labelRect = snap.labelRectById.get(id)
-      if (labelRect && pointInLabelHitRect(x, y, labelRect)) {
-        return id
-      }
+      if (labelRect && pointInLabelHitRect(x, y, labelRect)) return id
     }
-    const r = entry.diameterPx / 2
+    const radius = entry.diameterPx / 2
     const dx = x - pos.cx
     const dy = y - pos.cy
-    if (dx * dx + dy * dy <= r * r) {
-      return id
-    }
+    if (dx * dx + dy * dy <= radius * radius) return id
   }
   return null
 }
@@ -453,285 +438,242 @@ function shouldDrawBodyLabel(
   return selectedBodyId != null && bodyId === selectedBodyId
 }
 
-/**
- * Computes the natural fresh layout center for a non-dependent body (anything
- * except moons whose parent is also visible). Only used when there is no frozen
- * center yet for this id.
- */
-function freshCenterForNonDependent(
-  ctx: CanvasRenderingContext2D,
-  e: LayoutEntry,
-  wCss: number,
-  hCss: number,
-  inset: CanvasViewportInset,
-  positionFractionById: Map<string, { ux: number; uy: number }>
-): { cx: number; cy: number } {
-  const frac = positionFractionById.get(e.canvasId) ?? { ux: 0.5, uy: 0.5 }
-  let { cx, cy } = centerForBodyInViewportWithLabel(
-    ctx,
-    wCss,
-    hCss,
-    e.diameterPx,
-    e.row.name,
-    inset,
-    frac.ux,
-    frac.uy
-  )
-  ;({ cx, cy } = nudgeBodyCenterToFitViewport(
-    ctx,
-    cx,
-    cy,
-    e.diameterPx,
-    e.row.name,
-    wCss,
-    hCss,
-    inset
-  ))
-  return { cx, cy }
+type LabelExtra = {
+  labelDy: number
+  forceLabelOutside: boolean
+  /** Left edge of a stack-mode label column. Unset for other layouts. */
+  labelX?: number
 }
 
-/**
- * Computes the natural fresh layout center for a dependent moon orbiting its
- * parent. Tries angles around the parent and falls back to clamped + nudged
- * placement.
- */
-function freshCenterForDependentMoon(
-  ctx: CanvasRenderingContext2D,
-  e: LayoutEntry,
-  parentEntry: LayoutEntry,
-  parentPos: { cx: number; cy: number },
-  wCss: number,
-  hCss: number,
-  inset: CanvasViewportInset,
-  baseAng: number,
-  avoid: CanvasBodyLabelRect[]
-): {
-  cx: number
-  cy: number
-  moonRectInfl: CanvasBodyLabelRect
-} {
-  const moonR = e.diameterPx / 2
-  const parentR = parentEntry.diameterPx / 2
-  const minDist0 = parentR + moonR + MOON_ORBIT_GAP_PX
+const MEASURE_RATIO_FONT = "600 14px ui-sans-serif, system-ui, sans-serif"
 
-  for (let k = 0; k < MOON_LABEL_ANGLE_SLICES; k++) {
-    const ang = baseAng + (k * (2 * Math.PI)) / MOON_LABEL_ANGLE_SLICES
-    let dist = minDist0
-    for (let s = 0; s < MOON_LABEL_SEARCH_STEPS; s++) {
-      let cx = parentPos.cx + Math.cos(ang) * dist
-      let cy = parentPos.cy + Math.sin(ang) * dist
-      ;({ cx, cy } = clampCircleCenter(cx, cy, moonR, wCss, hCss, inset))
-
-      const moonRectInfl = inflateCanvasLabelRect(
-        bodyCircleLabelRect(ctx, e.row.name, cx, cy, e.diameterPx),
-        CANVAS_BODY_LABEL_AVOIDANCE_PAD
-      )
-
-      let clear = bodyCircleAndLabelFitViewport(
-        ctx,
-        cx,
-        cy,
-        e.diameterPx,
-        e.row.name,
-        wCss,
-        hCss,
-        inset
-      )
-      if (clear) {
-        for (const a of avoid) {
-          if (canvasLabelRectsOverlap(moonRectInfl, a)) {
-            clear = false
-            break
-          }
-        }
-      }
-      if (clear) {
-        return { cx, cy, moonRectInfl }
-      }
-      dist += MOON_LABEL_DIST_STEP_PX
-    }
-  }
-
-  const ang = baseAng
-  const dist = minDist0
-  let cx = parentPos.cx + Math.cos(ang) * dist
-  let cy = parentPos.cy + Math.sin(ang) * dist
-  ;({ cx, cy } = clampCircleCenter(cx, cy, moonR, wCss, hCss, inset))
-  ;({ cx, cy } = nudgeBodyCenterToFitViewport(
-    ctx,
-    cx,
-    cy,
-    e.diameterPx,
-    e.row.name,
-    wCss,
-    hCss,
-    inset
-  ))
-  const moonRectInfl = inflateCanvasLabelRect(
-    bodyCircleLabelRect(ctx, e.row.name, cx, cy, e.diameterPx),
-    CANVAS_BODY_LABEL_AVOIDANCE_PAD
-  )
-  return { cx, cy, moonRectInfl }
+function measureBottomHudOverlapCssPx(canvasRect: DOMRect): number {
+  const hud = document.querySelector('[data-slot="canvas-bottom-hud"]')
+  if (!(hud instanceof HTMLElement)) return 0
+  const hudRect = hud.getBoundingClientRect()
+  if (hudRect.height < 2 || hudRect.width < 2) return 0
+  const overlapTop = Math.max(canvasRect.top, hudRect.top)
+  const overlapBottom = Math.min(canvasRect.bottom, hudRect.bottom)
+  return Math.max(0, overlapBottom - overlapTop)
 }
 
+const NO_DRAG = { x: 0, y: 0 }
+
 /**
- * Resolves the effective on-screen position of every renderable entry.
- *
- * - Each canvasId has its center frozen on first layout in `frozenCenterById`; later
- *   redraws (including scale changes) reuse it without nudging or clamping.
- * - The Sun is special-cased: when its diameter exceeds the off-screen threshold
- *   its effective center jumps to a fixed left-edge anchor so only a sliver of
- *   its right edge is visible.
- * - User drag offsets are applied last on top of either the frozen or anchored
- *   center; stars clamp those offsets in `redraw` (anchor + frozen) before this runs.
- * - Dragging a planet or dwarf also applies that same offset to dependent moons
- *   (same parent rule as initial moon placement: planet or dwarf parent only).
+ * Places every visible body from the frozen layout, then applies drag.
+ * Oversized stars use the left sliver unless the layout mode says not to.
+ * A moon follows its host's drag. The final center always intersects the viewport.
+ * Reuses `posById` objects so a drag frame does not allocate a point per body.
  */
-function computePositionsById(
-  ctx: CanvasRenderingContext2D,
+function resolveLayoutPositions(
   entries: LayoutEntry[],
   wCss: number,
   hCss: number,
-  positionFractionById: Map<string, { ux: number; uy: number }>,
-  moonOrbitAngleById: Map<string, number>,
   inset: CanvasViewportInset,
   dragOffsetById: Map<string, { x: number; y: number }>,
-  frozenCenterById: Map<string, { cx: number; cy: number }>
+  frozenCenterById: Map<string, { cx: number; cy: number }>,
+  anchorOversizedStars: boolean,
+  posById: Map<string, { cx: number; cy: number }>,
+  seen: Set<string>
 ): Map<string, { cx: number; cy: number }> {
-  const posById = new Map<string, { cx: number; cy: number }>()
-  const hostEntryByCatalogId = new Map<string, LayoutEntry>()
-  for (const e of entries) {
-    if (e.kind === "planet" || e.kind === "dwarf") {
-      hostEntryByCatalogId.set(e.row.id, e)
-    }
-  }
+  seen.clear()
+  for (const entry of entries) {
+    if (entry.diameterPx < 1) continue
 
-  for (const e of entries) {
-    if (e.kind === "moon" && e.parentPlanetId) continue
-    if (e.diameterPx < 1) continue
-    let center = frozenCenterById.get(e.canvasId)
-    if (!center) {
-      center = freshCenterForNonDependent(
-        ctx,
-        e,
-        wCss,
+    let baseCx = wCss / 2
+    let baseCy = hCss / 2
+    const frozen = frozenCenterById.get(entry.canvasId)
+    if (frozen) {
+      baseCx = frozen.cx
+      baseCy = frozen.cy
+    }
+
+    if (
+      anchorOversizedStars &&
+      entry.kind === "star" &&
+      shouldAnchorDiskOnLeft(entry.diameterPx, wCss, hCss)
+    ) {
+      const anchor = leftSliverAnchorCenter(
+        entry.diameterPx,
         hCss,
-        inset,
-        positionFractionById
+        OVERSIZED_DISK_VISIBLE_ARC_PX,
+        inset.left
       )
-      frozenCenterById.set(e.canvasId, center)
+      baseCx = anchor.cx
+      baseCy = anchor.cy
     }
-    posById.set(e.canvasId, { cx: center.cx, cy: center.cy })
-  }
 
-  const moonLabelRectsByParent = new Map<string, CanvasBodyLabelRect[]>()
-
-  for (const e of entries) {
-    if (!(e.kind === "moon" && e.parentPlanetId)) continue
-    if (e.diameterPx < 1) continue
-    const pid = e.parentPlanetId
-    const parentEntry = hostEntryByCatalogId.get(pid)
-    const parentPos = parentEntry
-      ? posById.get(parentEntry.canvasId)
-      : undefined
-
-    let center = frozenCenterById.get(e.canvasId)
-    if (!center) {
-      if (
-        !parentPos ||
-        !parentEntry ||
-        parentEntry.diameterPx < 1 ||
-        !(parentEntry.kind === "planet" || parentEntry.kind === "dwarf")
-      ) {
-        center = freshCenterForNonDependent(
-          ctx,
-          e,
-          wCss,
-          hCss,
-          inset,
-          positionFractionById
-        )
-        frozenCenterById.set(e.canvasId, center)
-      } else {
-        const baseAng = moonOrbitAngleById.get(e.canvasId) ?? 0
-        const parentRectInfl = inflateCanvasLabelRect(
-          bodyCircleLabelRect(
-            ctx,
-            parentEntry.row.name,
-            parentPos.cx,
-            parentPos.cy,
-            parentEntry.diameterPx
-          ),
-          CANVAS_BODY_LABEL_AVOIDANCE_PAD
-        )
-        const siblingRects = moonLabelRectsByParent.get(pid) ?? []
-        const avoid: CanvasBodyLabelRect[] = [parentRectInfl, ...siblingRects]
-        const placed = freshCenterForDependentMoon(
-          ctx,
-          e,
-          parentEntry,
-          parentPos,
-          wCss,
-          hCss,
-          inset,
-          baseAng,
-          avoid
-        )
-        center = { cx: placed.cx, cy: placed.cy }
-        frozenCenterById.set(e.canvasId, center)
-        const nextSiblings = moonLabelRectsByParent.get(pid) ?? []
-        nextSiblings.push(placed.moonRectInfl)
-        moonLabelRectsByParent.set(pid, nextSiblings)
+    const own = dragOffsetById.get(entry.canvasId) ?? NO_DRAG
+    let dx = own.x
+    let dy = own.y
+    if (entry.hostCanvasId) {
+      const parentDrag = dragOffsetById.get(entry.hostCanvasId)
+      if (parentDrag) {
+        dx += parentDrag.x
+        dy += parentDrag.y
       }
     }
-    posById.set(e.canvasId, { cx: center.cx, cy: center.cy })
-  }
 
-  for (const e of entries) {
-    if (e.kind !== "star") continue
-    if (e.diameterPx < 1) continue
-    if (!shouldAnchorDiskOnLeft(e.diameterPx, wCss, hCss)) continue
-    const anchor = leftSliverAnchorCenter(
-      e.diameterPx,
+    const clamped = clampDragOffsetForLeftAnchoredDisk(
+      baseCx,
+      baseCy,
+      entry.diameterPx,
+      dx,
+      dy,
+      wCss,
       hCss,
-      OVERSIZED_DISK_VISIBLE_ARC_PX,
-      inset.left
+      inset
     )
-    posById.set(e.canvasId, anchor)
+
+    seen.add(entry.canvasId)
+    let pos = posById.get(entry.canvasId)
+    if (!pos) {
+      pos = { cx: 0, cy: 0 }
+      posById.set(entry.canvasId, pos)
+    }
+    pos.cx = baseCx + clamped.x
+    pos.cy = baseCy + clamped.y
   }
 
-  for (const e of entries) {
-    if (e.diameterPx < 1) continue
-    const d = dragOffsetById.get(e.canvasId)
-    if (!d || (d.x === 0 && d.y === 0)) continue
-    const pos = posById.get(e.canvasId)
-    if (!pos) continue
-    posById.set(e.canvasId, { cx: pos.cx + d.x, cy: pos.cy + d.y })
-  }
-
-  for (const parent of entries) {
-    if (parent.diameterPx < 1) continue
-    if (!(parent.kind === "planet" || parent.kind === "dwarf")) continue
-    const d = dragOffsetById.get(parent.canvasId)
-    if (!d || (d.x === 0 && d.y === 0)) continue
-    const pid = parent.row.id
-    for (const m of entries) {
-      if (m.diameterPx < 1) continue
-      if (!(m.kind === "moon" && m.parentPlanetId === pid)) continue
-      const pos = posById.get(m.canvasId)
-      if (!pos) continue
-      posById.set(m.canvasId, { cx: pos.cx + d.x, cy: pos.cy + d.y })
+  if (seen.size !== posById.size) {
+    for (const id of posById.keys()) {
+      if (!seen.has(id)) posById.delete(id)
     }
   }
 
   return posById
 }
 
+function labelOptionsForEntry(
+  entry: LayoutEntry,
+  cx: number,
+  radius: number,
+  insetLeft: number,
+  anchorOversizedStars: boolean,
+  wCss: number,
+  hCss: number,
+  extras: Map<string, LabelExtra>,
+  draggedAway: boolean
+): {
+  cyOffset: number
+  draw: {
+    forceOutside?: boolean
+    fixedLeftX?: number
+    sliverClamp?: {
+      visibleLeft: number
+      visibleRight: number
+      outsideGap: number
+      pad: number
+    }
+  }
+} {
+  const extra = extras.get(entry.canvasId)
+  const columnLabel =
+    !draggedAway && extra?.labelX != null && Number.isFinite(extra.labelX)
+  const anchored =
+    !columnLabel &&
+    anchorOversizedStars &&
+    entry.kind === "star" &&
+    shouldAnchorDiskOnLeft(entry.diameterPx, wCss, hCss)
+
+  return {
+    cyOffset: draggedAway ? 0 : (extra?.labelDy ?? 0),
+    draw: {
+      forceOutside: extra?.forceLabelOutside,
+      fixedLeftX: columnLabel ? extra.labelX : undefined,
+      sliverClamp: anchored
+        ? {
+            visibleLeft: insetLeft,
+            visibleRight: cx + radius,
+            outsideGap: CANVAS_BODY_LABEL_OUTSIDE_GAP_PX,
+            pad: 8,
+          }
+        : undefined,
+    },
+  }
+}
+
+function diskWasDragged(
+  dragOffsetById: Map<string, { x: number; y: number }>,
+  canvasId: string
+): boolean {
+  const drag = dragOffsetById.get(canvasId)
+  return drag != null && (drag.x !== 0 || drag.y !== 0)
+}
+
+function drawStackDiskRing(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number
+): void {
+  if (!(radius > 0)) return
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+  ctx.strokeStyle = "rgba(248, 250, 252, 0.35)"
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+}
+
+function drawStackLeader(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  labelX: number,
+  labelY: number
+): void {
+  const endX = labelX - 4
+  const startX = Math.min(fromX, endX - 8)
+  if (!(endX > startX)) return
+  ctx.beginPath()
+  ctx.moveTo(startX, fromY)
+  ctx.lineTo(endX, labelY)
+  ctx.strokeStyle = "rgba(248, 250, 252, 0.45)"
+  ctx.lineWidth = 1
+  ctx.stroke()
+}
+
+function drawMeasureRatioPill(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  labelWidth: number,
+  labelHeight: number
+): void {
+  const padX = 8
+  const padY = 4
+  const left = x - labelWidth / 2 - padX
+  const top = y - labelHeight - padY
+  const width = labelWidth + padX * 2
+  const height = labelHeight + padY * 2
+  ctx.beginPath()
+  ctx.roundRect(left, top, width, height, height / 2)
+  ctx.fillStyle = "rgba(2, 6, 23, 0.82)"
+  ctx.fill()
+  ctx.textAlign = "center"
+  ctx.textBaseline = "bottom"
+  ctx.fillStyle = "rgba(248, 250, 252, 0.96)"
+  ctx.fillText(text, x, y)
+}
+
+function displayFilterKey(filter: SizeBodyDisplayFilter): string {
+  let key = filter.moonParentPolicy === "planetsOnly" ? "p" : "a"
+  for (const kind of SIZE_BODY_KIND_ORDER) {
+    key += filter.kindVisibility[kind] === "visible" ? "1" : "0"
+  }
+  return key
+}
+
+function setCanvasCursor(canvas: HTMLCanvasElement, cursor: string): void {
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
+}
+
 const DRAG_THRESHOLD_CSS_PX = 5
 /** Slightly larger so touch drags start reliably after `touch-none` suppresses scroll. */
 const DRAG_THRESHOLD_TOUCH_CSS_PX = 10
 
-export function SizeComparisonCanvas({
+export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
   model,
   labelMode = "on",
   selectedBodyId = null,
@@ -748,6 +690,11 @@ export function SizeComparisonCanvas({
   onPinchZoomTo,
   onPinchZoomEnd,
   onWheelZoomStep,
+  layoutMode = "orbit",
+  layoutEpoch = 0,
+  onResetAvailableChange,
+  onContentBoxChange,
+  measureBanner = null,
 }: {
   model: SizePageModel
   labelMode?: SizeCanvasLabelMode
@@ -775,29 +722,60 @@ export function SizeComparisonCanvas({
   onPinchZoomTo?: (factor: number) => void
   onPinchZoomEnd?: () => void
   onWheelZoomStep?: (direction: 1 | -1) => void
+  /** Orbit order, size order, or stacked disks. */
+  layoutMode?: SizeLayoutMode
+  /** Bump to clear drags and lay bodies out again. */
+  layoutEpoch?: number
+  /** True when a drag or a scale change since the last layout can be reset. */
+  onResetAvailableChange?: (available: boolean) => void
+  onContentBoxChange?: (box: { width: number; height: number }) => void
+  measureBanner?: {
+    text: string
+    actionLabel: string
+    onAction: () => void
+    secondaryActionLabel?: string
+    onSecondaryAction?: () => void
+  } | null
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const layoutHitRef = useRef<HitLayoutSnapshot | null>(null)
-  const redrawRef = useRef<(() => Promise<void>) | null>(null)
+  const redrawRef = useRef<(() => void) | null>(null)
+  const paintPulseRef = useRef<(() => void) | null>(null)
+  const fullPaintRef = useRef<(() => void) | null>(null)
 
-  const positionFractionByIdRef = useRef<
-    Map<string, { ux: number; uy: number }>
-  >(new Map())
-  const moonOrbitAngleByIdRef = useRef<Map<string, number>>(new Map())
   const bodyDragOffsetByIdRef = useRef<Map<string, { x: number; y: number }>>(
     new Map()
   )
+  const labelExtraByIdRef = useRef<Map<string, LabelExtra>>(new Map())
+  const layoutModeRef = useRef(layoutMode)
+  const layoutEpochRef = useRef(layoutEpoch)
+  const onResetAvailableChangeRef = useRef(onResetAvailableChange)
+  const onContentBoxChangeRef = useRef(onContentBoxChange)
+  const reducedMotionRef = useRef(false)
+  const loadedImagesRef = useRef<Map<string, HTMLImageElement | null>>(
+    new Map()
+  )
+  const loadingImagesRef = useRef(new Set<string>())
+  const backingStoreRef = useRef({ w: 0, h: 0, dpr: 0 })
+  const sidebarOverlapRef = useRef({ left: 0, right: 0 })
+  const contentBoxRef = useRef({ width: 0, height: 0 })
+  const viewportBoxRef = useRef({ w: 0, h: 0, left: 0, top: 0 })
   /** Cached pixel center per canvasId; populated on first layout, reused thereafter. */
   const frozenCenterByIdRef = useRef<Map<string, { cx: number; cy: number }>>(
     new Map()
   )
-  /** Last viewport size; used to detect significant resizes that invalidate frozen centers. */
-  const lastViewportSizeRef = useRef<{ w: number; h: number } | null>(null)
   const isDraggingRef = useRef(false)
+  layoutModeRef.current = layoutMode
+  layoutEpochRef.current = layoutEpoch
+  onResetAvailableChangeRef.current = onResetAvailableChange
+  onContentBoxChangeRef.current = onContentBoxChange
 
   const labelModeRef = useRef(labelMode)
   const selectedBodyIdRef = useRef(selectedBodyId)
+  // Set during render. The attention redraw runs in an earlier layout effect
+  // than the selection effect, and must aim at this commit's body.
+  selectedBodyIdRef.current = selectedBodyId
   const bodyDisplayFilterRef = useRef(bodyDisplayFilter)
   const pxPerKmRef = useRef<number | undefined>(pxPerKm)
   const listSelectionAttentionKeyRef = useRef(listSelectionAttentionKey)
@@ -835,8 +813,8 @@ export function SizeComparisonCanvas({
     onGestureStart: () => {
       endPointerDrag()
       isDraggingRef.current = false
-      const c = canvasRef.current
-      if (c) c.style.cursor = "default"
+      const canvas = canvasRef.current
+      if (canvas) setCanvasCursor(canvas, "default")
       onPinchZoomStartRef.current?.()
     },
     onZoomTo: (factor) => {
@@ -856,7 +834,7 @@ export function SizeComparisonCanvas({
 
   /** Same body re-selected from the list only bumps `listSelectionAttentionKey`; redraw still needed for beams. */
   useLayoutEffect(() => {
-    void redrawRef.current?.()
+    redrawRef.current?.()
   }, [listSelectionAttentionKey])
 
   useLayoutEffect(() => {
@@ -868,23 +846,24 @@ export function SizeComparisonCanvas({
     measureUnitCanvasIdRef.current = measureUnitCanvasId
     bodyMeasureOverlayRef.current = bodyMeasureOverlay ?? null
     onMeasurePickRef.current = onMeasurePick
-    void redrawRef.current?.()
+    redrawRef.current?.()
   }, [measureArmed, measureUnitCanvasId, bodyMeasureOverlay, onMeasurePick])
 
+  const localCssPoint = useCallback((clientX: number, clientY: number) => {
+    const box = viewportBoxRef.current
+    return { x: clientX - box.left, y: clientY - box.top }
+  }, [])
+
   const onCanvasPointerDown = useCallback(
-    (e: PointerEvent<HTMLCanvasElement>) => {
-      if (!e.isPrimary) return
+    (event: PointerEvent<HTMLCanvasElement>) => {
+      if (!event.isPrimary) return
       const canvas = canvasRef.current
       const snap = layoutHitRef.current
       if (!canvas || !snap) return
-      const { x, y } = getCanvasLocalCssPoint(canvas, e.clientX, e.clientY)
+      const { x, y } = localCssPoint(event.clientX, event.clientY)
 
       const pick = onMeasurePickRef.current
-      if (
-        pick &&
-        measureArmedRef.current &&
-        measureUnitCanvasIdRef.current
-      ) {
+      if (pick && measureArmedRef.current && measureUnitCanvasIdRef.current) {
         const hitId = hitTestBodyIdAt(
           snap,
           x,
@@ -904,40 +883,49 @@ export function SizeComparisonCanvas({
         labelModeRef.current,
         selectedBodyIdRef.current
       )
-      onBodySelect(hit)
+      if (hit !== selectedBodyIdRef.current) {
+        selectedBodyIdRef.current = hit
+        redrawRef.current?.()
+        startTransition(() => {
+          onBodySelect(hit)
+        })
+      }
       if (!hit) return
 
       startPointerDrag({
-        event: e.nativeEvent,
+        event: event.nativeEvent,
         captureTarget: canvas,
         dragThresholdPx:
-          e.nativeEvent.pointerType === "touch"
+          event.nativeEvent.pointerType === "touch"
             ? DRAG_THRESHOLD_TOUCH_CSS_PX
             : DRAG_THRESHOLD_CSS_PX,
         onMove: (dx, dy) => {
-          const prev = bodyDragOffsetByIdRef.current.get(hit) ?? { x: 0, y: 0 }
+          const prev = bodyDragOffsetByIdRef.current.get(hit) ?? {
+            x: 0,
+            y: 0,
+          }
           bodyDragOffsetByIdRef.current.set(hit, {
             x: prev.x + dx,
             y: prev.y + dy,
           })
           isDraggingRef.current = true
-          const c = canvasRef.current
-          if (c) c.style.cursor = "grabbing"
-          void redrawRef.current?.()
+          const draggingCanvas = canvasRef.current
+          if (draggingCanvas) setCanvasCursor(draggingCanvas, "grabbing")
+          redrawRef.current?.()
         },
         onEnd: () => {
           isDraggingRef.current = false
-          const c = canvasRef.current
-          if (c) c.style.cursor = "default"
-          void redrawRef.current?.()
+          const ended = canvasRef.current
+          if (ended) setCanvasCursor(ended, "default")
+          redrawRef.current?.()
         },
       })
     },
-    [onBodySelect, startPointerDrag]
+    [localCssPoint, onBodySelect, startPointerDrag]
   )
 
   const onCanvasPointerMove = useCallback(
-    (e: PointerEvent<HTMLCanvasElement>) => {
+    (event: PointerEvent<HTMLCanvasElement>) => {
       const canvas = canvasRef.current
       const snap = layoutHitRef.current
       if (!canvas || !snap) return
@@ -946,15 +934,15 @@ export function SizeComparisonCanvas({
         measureArmedRef.current &&
         measureUnitCanvasIdRef.current
       ) {
-        canvas.style.cursor = "crosshair"
+        setCanvasCursor(canvas, "crosshair")
         return
       }
       if (!onBodySelect) return
       if (isDraggingRef.current) {
-        canvas.style.cursor = "grabbing"
+        setCanvasCursor(canvas, "grabbing")
         return
       }
-      const { x, y } = getCanvasLocalCssPoint(canvas, e.clientX, e.clientY)
+      const { x, y } = localCssPoint(event.clientX, event.clientY)
       const hit = hitTestBodyIdAt(
         snap,
         x,
@@ -962,25 +950,23 @@ export function SizeComparisonCanvas({
         labelModeRef.current,
         selectedBodyIdRef.current
       )
-      canvas.style.cursor = hit ? "grab" : "default"
+      setCanvasCursor(canvas, hit ? "grab" : "default")
     },
-    [onBodySelect]
+    [localCssPoint, onBodySelect]
   )
 
   const onCanvasPointerLeave = useCallback(() => {
     const canvas = canvasRef.current
-    if (!canvas || !isDraggingRef.current) {
-      if (
-        canvas &&
-        onMeasurePickRef.current &&
-        measureArmedRef.current &&
-        measureUnitCanvasIdRef.current
-      ) {
-        canvas.style.cursor = "crosshair"
-      } else if (canvas) {
-        canvas.style.cursor = "default"
-      }
+    if (!canvas || isDraggingRef.current) return
+    if (
+      onMeasurePickRef.current &&
+      measureArmedRef.current &&
+      measureUnitCanvasIdRef.current
+    ) {
+      setCanvasCursor(canvas, "crosshair")
+      return
     }
+    setCanvasCursor(canvas, "default")
   }, [])
 
   useLayoutEffect(() => {
@@ -988,289 +974,498 @@ export function SizeComparisonCanvas({
     const wrapper = wrapperRef.current
     if (!canvas || !wrapper) return
 
-    const bodiesForSeed = collectSizeCanvasBodies(model)
-    positionFractionByIdRef.current = new Map()
-    for (const b of bodiesForSeed) {
-      positionFractionByIdRef.current.set(b.canvasId, {
-        ux: Math.random(),
-        uy: Math.random(),
-      })
+    const diskSprites = new DiskSpriteCache()
+    const labelSprites = new CanvasLabelSpriteCache()
+    const posById = new Map<string, { cx: number; cy: number }>()
+    const seenIds = new Set<string>()
+    const labelRectById = new Map<string, CanvasBodyLabelRect>()
+    const clampEntries: DiskDragClampEntry[] = []
+    const hitEntries: Array<{ canvasId: string; diameterPx: number }> = []
+    const insetScratch: CanvasViewportInset = {
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     }
-    moonOrbitAngleByIdRef.current = new Map()
-    for (const b of bodiesForSeed) {
-      if (b.kind === "moon" && b.parentPlanetId) {
-        moonOrbitAngleByIdRef.current.set(
-          b.canvasId,
-          Math.random() * Math.PI * 2
-        )
-      }
-    }
+    let cachedEntries: LayoutEntry[] = []
+    let entriesKey = ""
+    let entriesReady = false
+    let layoutKey = ""
+    let layoutScale: number | null = null
+    let resetAvailable = false
+    let bottomHudOverlap = 0
+    let watchedHud: Element | null = null
+    let hudObserver: ResizeObserver | null = null
+    let staticCanvas: HTMLCanvasElement | null = null
+    let staticCtx: CanvasRenderingContext2D | null = null
+    let staticValid = false
+    let mainCtx: CanvasRenderingContext2D | null = null
+    let paintRaf = 0
+    let cancelled = false
+    const moonKm = moonReferenceDiameterKm(model)
+
     bodyDragOffsetByIdRef.current = new Map()
     frozenCenterByIdRef.current = new Map()
-    lastViewportSizeRef.current = null
+    labelExtraByIdRef.current = new Map()
 
-    let cancelled = false
     const resizeObserver = new ResizeObserver(() => {
-      void redraw()
+      syncViewportBox()
+      refreshOverlapIfChanged()
+      refreshBottomHudIfChanged()
+      watchBottomHud()
+      schedulePaint()
     })
     resizeObserver.observe(wrapper)
+
     const onWinResize = () => {
-      void redraw()
+      syncViewportBox()
+      refreshOverlapIfChanged()
+      refreshBottomHudIfChanged()
+      watchBottomHud()
+      schedulePaint()
     }
     window.addEventListener("resize", onWinResize)
 
-    async function redraw() {
-      if (!wrapper) return
-      const wCss = wrapper.clientWidth ?? 0
-      const hCss = wrapper?.clientHeight ?? 0
-      if (wCss < 16 || hCss < 16) return
+    const onScroll = () => {
+      syncViewportBox()
+    }
+    window.addEventListener("scroll", onScroll, true)
+    const visualViewport = window.visualViewport
+    visualViewport?.addEventListener("resize", onScroll)
+    visualViewport?.addEventListener("scroll", onScroll)
 
-      const last = lastViewportSizeRef.current
-      const viewportChangedSignificantly =
-        last == null ||
-        Math.abs(last.w - wCss) > 2 ||
-        Math.abs(last.h - hCss) > 2
-      if (viewportChangedSignificantly) {
-        frozenCenterByIdRef.current = new Map()
-        lastViewportSizeRef.current = { w: wCss, h: hCss }
+    function syncViewportBox() {
+      if (!wrapper || !canvas) return
+      const width = wrapper.clientWidth
+      const height = wrapper.clientHeight
+      const rect = canvas.getBoundingClientRect()
+      const box = viewportBoxRef.current
+      box.w = width
+      box.h = height
+      box.left = rect.left
+      box.top = rect.top
+      if (
+        contentBoxRef.current.width !== width ||
+        contentBoxRef.current.height !== height
+      ) {
+        contentBoxRef.current = { width, height }
+        onContentBoxChangeRef.current?.({ width, height })
       }
+    }
 
-      const allBodies = collectSizeCanvasBodies(model)
-      const moonKm = moonReferenceDiameterKm(model)
-      const pxPerKm = pxPerKmRef.current ?? 1 / moonKm
+    function refreshOverlapIfChanged(): boolean {
+      if (!wrapper) return false
+      const next = measureSidebarOverlapCssPx(wrapper.getBoundingClientRect())
+      const prev = sidebarOverlapRef.current
+      if (prev.left === next.left && prev.right === next.right) return false
+      sidebarOverlapRef.current = next
+      return true
+    }
+
+    function refreshBottomHudIfChanged(): boolean {
+      if (!wrapper) return false
+      const next = measureBottomHudOverlapCssPx(wrapper.getBoundingClientRect())
+      if (next === bottomHudOverlap) return false
+      bottomHudOverlap = next
+      return true
+    }
+
+    function watchBottomHud() {
+      const hud = document.querySelector('[data-slot="canvas-bottom-hud"]')
+      if (!(hud instanceof HTMLElement) || hud === watchedHud) return
+      hudObserver?.disconnect()
+      watchedHud = hud
+      hudObserver = new ResizeObserver(() => {
+        if (refreshBottomHudIfChanged()) schedulePaint()
+      })
+      hudObserver.observe(hud)
+    }
+
+    function currentScale(): number {
+      return pxPerKmRef.current ?? 1 / moonKm
+    }
+
+    function publishResetAvailable() {
+      let dragged = false
+      for (const offset of bodyDragOffsetByIdRef.current.values()) {
+        if (offset.x !== 0 || offset.y !== 0) {
+          dragged = true
+          break
+        }
+      }
+      const scaleNow = currentScale()
+      const scaleChanged =
+        layoutScale != null &&
+        scaleNow > 0 &&
+        layoutScale > 0 &&
+        Math.abs(scaleNow - layoutScale) / Math.max(scaleNow, layoutScale) >
+          1e-6
+      const available = dragged || scaleChanged
+      if (available === resetAvailable) return
+      resetAvailable = available
+      onResetAvailableChangeRef.current?.(available)
+    }
+
+    function schedulePaint() {
+      if (paintRaf) return
+      paintRaf = requestAnimationFrame(() => {
+        paintRaf = 0
+        paintFrame()
+      })
+    }
+
+    function contextFor(): CanvasRenderingContext2D | null {
+      if (!canvas) return null
+      if (!mainCtx) {
+        mainCtx = canvas.getContext("2d", { alpha: false })
+        if (mainCtx) mainCtx.imageSmoothingQuality = "high"
+      }
+      return mainCtx
+    }
+
+    function ensureStatic(wCss: number, hCss: number, dpr: number) {
+      const backingW = Math.round(wCss * dpr)
+      const backingH = Math.round(hCss * dpr)
+      if (!staticCanvas) {
+        staticCanvas = document.createElement("canvas")
+        staticCtx = staticCanvas.getContext("2d", { alpha: false })
+        if (staticCtx) staticCtx.imageSmoothingQuality = "high"
+      }
+      if (staticCanvas.width !== backingW || staticCanvas.height !== backingH) {
+        staticCanvas.width = backingW
+        staticCanvas.height = backingH
+        staticValid = false
+      }
+      return staticCtx
+    }
+
+    function blitStatic(ctx: CanvasRenderingContext2D) {
+      if (!staticCanvas) return
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.drawImage(staticCanvas, 0, 0)
+    }
+
+    function rebuildEntries(scale: number): LayoutEntry[] {
+      const key = `${scale}|${displayFilterKey(bodyDisplayFilterRef.current)}`
+      if (entriesReady && key === entriesKey) return cachedEntries
+      entriesKey = key
+      entriesReady = true
+      staticValid = false
       const bodies = filterSizeCanvasBodiesForDisplay(
-        allBodies,
+        collectSizeCanvasBodies(model),
         bodyDisplayFilterRef.current,
-        pxPerKm,
+        scale,
         1
       )
-      const ordered = [...bodies].sort(
-        (a, b) => b.row.diameterKm - a.row.diameterKm
-      )
-
-      const drawOrder = ordered
-
-      const entries = drawOrder.map((b) => ({
-        ...b,
-        src: bodyDiskSrc(b.row.name, b.kind),
-        diameterPx: b.row.diameterKm * pxPerKm,
+      const ordered = bodies
+        .slice()
+        .sort((a, b) => b.row.diameterKm - a.row.diameterKm)
+      const hostByCatalog = new Map<string, string>()
+      for (const body of ordered) {
+        if (body.kind === "planet" || body.kind === "dwarf") {
+          hostByCatalog.set(body.row.id, body.canvasId)
+        }
+      }
+      cachedEntries = ordered.map((body) => ({
+        ...body,
+        src: bodyDiskSrc(body.row.name, body.kind),
+        diameterPx: body.row.diameterKm * scale,
+        hostCanvasId:
+          body.kind === "moon" && body.parentPlanetId
+            ? (hostByCatalog.get(body.parentPlanetId) ?? null)
+            : null,
       }))
+      clampEntries.length = cachedEntries.length
+      hitEntries.length = cachedEntries.length
+      for (let index = 0; index < cachedEntries.length; index++) {
+        const entry = cachedEntries[index]!
+        const clamp = clampEntries[index] ?? {
+          kind: entry.kind,
+          id: entry.canvasId,
+          diameterPx: entry.diameterPx,
+          anchorOversized: false,
+        }
+        clamp.kind = entry.kind
+        clamp.id = entry.canvasId
+        clamp.diameterPx = entry.diameterPx
+        clampEntries[index] = clamp
+        const hit = hitEntries[index] ?? {
+          canvasId: entry.canvasId,
+          diameterPx: entry.diameterPx,
+        }
+        hit.canvasId = entry.canvasId
+        hit.diameterPx = entry.diameterPx
+        hitEntries[index] = hit
+      }
 
-      const settled = await Promise.allSettled(
-        entries.map((e) => loadImage(e.src))
-      )
-      if (cancelled) return
+      const missing: string[] = []
+      const seenSrc = new Set<string>()
+      for (const entry of cachedEntries) {
+        if (seenSrc.has(entry.src)) continue
+        seenSrc.add(entry.src)
+        if (
+          !loadedImagesRef.current.has(entry.src) &&
+          !loadingImagesRef.current.has(entry.src)
+        ) {
+          missing.push(entry.src)
+        }
+      }
+      if (missing.length > 0) {
+        for (const src of missing) loadingImagesRef.current.add(src)
+        void Promise.allSettled(missing.map((src) => loadImage(src))).then(
+          (results) => {
+            for (let index = 0; index < results.length; index++) {
+              const src = missing[index]
+              if (!src) continue
+              loadingImagesRef.current.delete(src)
+              const result = results[index]
+              loadedImagesRef.current.set(
+                src,
+                result?.status === "fulfilled" ? result.value : null
+              )
+            }
+            if (!cancelled) {
+              staticValid = false
+              schedulePaint()
+            }
+          }
+        )
+      }
+      return cachedEntries
+    }
 
-      const dpr =
-        typeof window !== "undefined"
-          ? Math.min(window.devicePixelRatio ?? 1, 3)
-          : 1
+    function ensureLayout(
+      ctx: CanvasRenderingContext2D,
+      entries: LayoutEntry[],
+      wCss: number,
+      hCss: number,
+      inset: CanvasViewportInset
+    ) {
+      let ids = ""
+      for (let index = 0; index < entries.length; index++) {
+        if (index > 0) ids += ","
+        ids += entries[index]!.canvasId
+      }
+      const key = [
+        layoutModeRef.current,
+        Math.round(wCss),
+        Math.round(hCss),
+        Math.round(inset.left),
+        Math.round(inset.right),
+        Math.round(inset.bottom),
+        ids,
+        layoutEpochRef.current,
+      ].join("|")
+      if (key === layoutKey && frozenCenterByIdRef.current.size > 0) return
 
-      if (!canvas) return
-      canvas.style.width = `${wCss}px`
-      canvas.style.height = `${hCss}px`
-      canvas.width = Math.round(wCss * dpr) ?? 0
-      canvas.height = Math.round(hCss * dpr) ?? 0
+      layoutKey = key
+      layoutScale = currentScale()
+      bodyDragOffsetByIdRef.current = new Map()
 
-      const ctx = canvas.getContext("2d")
-      if (!ctx) return
+      const placements = computeSizeLayout({
+        bodies: entries.map((entry) => ({
+          canvasId: entry.canvasId,
+          kind: entry.kind,
+          name: entry.row.name,
+          diameterPx: entry.diameterPx,
+          parentCanvasId: entry.hostCanvasId,
+          orbitAu: entry.row.semiMajorAxisAu ?? null,
+        })),
+        width: wCss,
+        height: hCss,
+        inset,
+        mode: layoutModeRef.current,
+        measureLabel: (name) => measureCanvasLabelBox(ctx, name),
+      })
 
+      const centers = new Map<string, { cx: number; cy: number }>()
+      const extras = new Map<string, LabelExtra>()
+      for (const [id, point] of placements) {
+        centers.set(id, { cx: point.cx, cy: point.cy })
+        extras.set(id, {
+          labelDy: point.labelDy,
+          forceLabelOutside: point.forceLabelOutside,
+          labelX: point.labelX,
+        })
+      }
+      frozenCenterByIdRef.current = centers
+      labelExtraByIdRef.current = extras
+      staticValid = false
+    }
+
+    function placedPoint(
+      entry: LayoutEntry,
+      nowMs: number
+    ): { cx: number; cy: number } | null {
+      const pos = posById.get(entry.canvasId)
+      if (!pos) return null
+      const overlay = bodyMeasureOverlayRef.current
+      if (
+        overlay?.kind === "reject" &&
+        overlay.targetCanvasId === entry.canvasId
+      ) {
+        const shake = shakeOffsetForReject(
+          nowMs,
+          overlay.shakeEndMs,
+          entry.canvasId.length * 11
+        )
+        return { cx: pos.cx + shake.dx, cy: pos.cy + shake.dy }
+      }
+      return pos
+    }
+
+    function drawScene(
+      ctx: CanvasRenderingContext2D,
+      entries: LayoutEntry[],
+      wCss: number,
+      hCss: number,
+      dpr: number,
+      viewportInset: CanvasViewportInset,
+      anchorOversizedStars: boolean,
+      nowMs: number,
+      rebuildLabels: boolean
+    ) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.fillStyle = SPACE_FLAT_FILL
       ctx.fillRect(0, 0, wCss, hCss)
 
-      const baseInset = uniformCanvasInset(SIZE_CANVAS_BASE_INSET_PX)
-      const sidebarOverlap = measureSidebarOverlapCssPx(
-        wrapper.getBoundingClientRect()
-      )
-      const viewportInset: CanvasViewportInset = {
-        top: baseInset.top,
-        bottom: baseInset.bottom,
-        left: baseInset.left + sidebarOverlap.left,
-        right: baseInset.right + sidebarOverlap.right,
-      }
-
-      clampStarDiskDragsInViewport(
-        entries.map((e) => ({
-          kind: e.kind,
-          id: e.canvasId,
-          diameterPx: e.diameterPx,
-        })),
-        wCss,
-        hCss,
-        viewportInset,
-        bodyDragOffsetByIdRef.current,
-        frozenCenterByIdRef.current
-      )
-
-      const posById = computePositionsById(
-        ctx,
-        entries,
-        wCss,
-        hCss,
-        positionFractionByIdRef.current,
-        moonOrbitAngleByIdRef.current,
-        viewportInset,
-        bodyDragOffsetByIdRef.current,
-        frozenCenterByIdRef.current
-      )
-
-      const labelRectById = new Map<string, CanvasBodyLabelRect>()
-      for (const e of entries) {
-        if (e.diameterPx < 1) continue
-        const pos = posById.get(e.canvasId)
-        if (!pos) continue
-        const raw = bodyCircleLabelRect(
-          ctx,
-          e.row.name,
-          pos.cx,
-          pos.cy,
-          e.diameterPx
-        )
-        labelRectById.set(
-          e.canvasId,
-          inflateCanvasLabelRect(raw, 6)
-        )
-      }
-
-      layoutHitRef.current = {
-        entries: entries.map((e) => ({
-          canvasId: e.canvasId,
-          diameterPx: e.diameterPx,
-        })),
-        posById,
-        labelRectById,
-      }
-
+      if (rebuildLabels) labelRectById.clear()
       const overlay = bodyMeasureOverlayRef.current
-      const nowMs =
-        typeof performance !== "undefined" ? performance.now() : 0
+      const labelModeNow = labelModeRef.current
+      const selectedNow = selectedBodyIdRef.current
 
-      settled.forEach((res, i) => {
-        const e = entries[i]
-        const r = e.diameterPx / 2
-        if (!(r > 0)) return
-        if (e.diameterPx < 1) return
-        const pos = posById.get(e.canvasId)
-        if (!pos) return
-        let { cx, cy } = pos
-        if (
-          overlay?.kind === "reject" &&
-          overlay.targetCanvasId === e.canvasId
-        ) {
-          const sh = shakeOffsetForReject(
-            nowMs,
-            overlay.shakeEndMs,
-            e.canvasId.length * 11
-          )
-          cx += sh.dx
-          cy += sh.dy
-        }
-        if (res.status === "fulfilled") {
-          const img = res.value
-          drawBody(ctx, img, cx, cy, e.diameterPx)
-        } else {
-          ctx.save()
-          ctx.beginPath()
-          ctx.arc(cx, cy, r, 0, Math.PI * 2)
-          ctx.fillStyle = "rgba(128, 128, 128, 0.45)"
-          ctx.fill()
-          ctx.restore()
-        }
-        if (
-          shouldDrawBodyLabel(
-            labelModeRef.current,
-            selectedBodyIdRef.current,
-            e.canvasId
-          )
-        ) {
-          drawCanvasBodyLabel(ctx, e.row.name, cx, cy, r)
-        }
-      })
+      for (const entry of entries) {
+        const radius = entry.diameterPx / 2
+        if (!(radius > 0) || entry.diameterPx < 1) continue
+        const placed = placedPoint(entry, nowMs)
+        if (!placed) continue
 
-      const selId = selectedBodyIdRef.current
-      if (selId) {
-        for (let i = 0; i < entries.length; i++) {
-          const e = entries[i]
-          if (e.canvasId !== selId) continue
-          const r = e.diameterPx / 2
-          if (!(r > 0) || e.diameterPx < 1) break
-          const pos = posById.get(e.canvasId)
-          if (!pos) break
-          let ix = pos.cx
-          let iy = pos.cy
-          if (
-            overlay?.kind === "reject" &&
-            overlay.targetCanvasId === selId
-          ) {
-            const sh = shakeOffsetForReject(
-              nowMs,
-              overlay.shakeEndMs,
-              e.canvasId.length * 11
-            )
-            ix += sh.dx
-            iy += sh.dy
-          }
-          drawSelectionIndicator(ctx, ix, iy, r)
-          break
+        drawBody(
+          ctx,
+          diskSprites,
+          loadedImagesRef.current.get(entry.src),
+          entry.src,
+          placed.cx,
+          placed.cy,
+          entry.diameterPx,
+          dpr,
+          wCss,
+          hCss
+        )
+
+        const stackMode = layoutModeRef.current === "stack"
+        if (stackMode) drawStackDiskRing(ctx, placed.cx, placed.cy, radius)
+
+        if (!shouldDrawBodyLabel(labelModeNow, selectedNow, entry.canvasId)) {
+          continue
         }
+        const draggedAway = diskWasDragged(
+          bodyDragOffsetByIdRef.current,
+          entry.canvasId
+        )
+        const labelOpts = labelOptionsForEntry(
+          entry,
+          placed.cx,
+          radius,
+          viewportInset.left,
+          anchorOversizedStars,
+          wCss,
+          hCss,
+          labelExtraByIdRef.current,
+          draggedAway
+        )
+        if (stackMode && labelOpts.draw.fixedLeftX != null) {
+          drawStackLeader(
+            ctx,
+            placed.cx + radius,
+            placed.cy,
+            labelOpts.draw.fixedLeftX,
+            placed.cy + labelOpts.cyOffset
+          )
+        }
+        if (rebuildLabels) {
+          const raw = bodyCircleLabelRect(
+            ctx,
+            entry.row.name,
+            placed.cx,
+            placed.cy + labelOpts.cyOffset,
+            entry.diameterPx,
+            labelOpts.draw
+          )
+          labelRectById.set(entry.canvasId, inflateCanvasLabelRect(raw, 6))
+        }
+        drawCachedCanvasBodyLabel(
+          ctx,
+          labelSprites,
+          entry.row.name,
+          placed.cx,
+          placed.cy + labelOpts.cyOffset,
+          radius,
+          dpr,
+          wCss,
+          hCss,
+          labelOpts.draw
+        )
       }
 
       if (overlay?.kind === "success") {
         const target = entries.find(
-          (ent) => ent.canvasId === overlay.targetCanvasId
+          (entry) => entry.canvasId === overlay.targetCanvasId
         )
         const unit = entries.find(
-          (ent) => ent.canvasId === overlay.unitCanvasId
+          (entry) => entry.canvasId === overlay.unitCanvasId
         )
-        if (
-          target &&
-          unit &&
-          target.diameterPx >= 1 &&
-          unit.diameterPx >= 1
-        ) {
+        if (target && unit && target.diameterPx >= 1 && unit.diameterPx >= 1) {
           const pos = posById.get(target.canvasId)
           if (pos) {
-            const R = target.diameterPx / 2
-            const { cx, cy } = pos
-            const centers = diskCentersAlongTargetDiameter(
-              cx,
-              R,
+            const targetRadius = target.diameterPx / 2
+            const centers = visibleDiskCentersAlongTargetDiameter(
+              pos.cx,
+              targetRadius,
               unit.diameterPx,
-              overlay.ratio
+              overlay.ratio,
+              viewportInset.left,
+              wCss - viewportInset.right
             )
-            const unitIdx = entries.findIndex(
-              (ent) => ent.canvasId === overlay.unitCanvasId
-            )
-            if (unitIdx >= 0) {
-              const res = settled[unitIdx]
-              const ue = entries[unitIdx]
-              for (const tcx of centers) {
-                if (res.status === "fulfilled") {
-                  drawBody(ctx, res.value, tcx, cy, ue.diameterPx)
-                } else {
-                  const ur = ue.diameterPx / 2
-                  ctx.save()
-                  ctx.beginPath()
-                  ctx.arc(tcx, cy, ur, 0, Math.PI * 2)
-                  ctx.fillStyle = "rgba(128, 128, 128, 0.45)"
-                  ctx.fill()
-                  ctx.restore()
-                }
-              }
+            const image = loadedImagesRef.current.get(unit.src)
+            for (const centerX of centers) {
+              drawBody(
+                ctx,
+                diskSprites,
+                image,
+                unit.src,
+                centerX,
+                pos.cy,
+                unit.diameterPx,
+                dpr,
+                wCss,
+                hCss
+              )
             }
             ctx.save()
-            ctx.font =
-              "600 14px ui-sans-serif, system-ui, sans-serif"
-            ctx.textAlign = "center"
-            ctx.textBaseline = "bottom"
-            ctx.fillStyle = "rgba(248, 250, 252, 0.96)"
-            ctx.shadowColor = "rgba(2, 6, 23, 0.85)"
-            ctx.shadowBlur = 8
-            ctx.fillText(
-              formatMeasureRatioForLabel(overlay.ratio),
-              cx,
-              cy - R - 10
+            ctx.font = MEASURE_RATIO_FONT
+            const label = formatMeasureRatioForLabel(overlay.ratio)
+            const labelWidth = ctx.measureText(label).width
+            const labelHeight = 14
+            const labelPoint = measureRatioLabelPosition({
+              cx: pos.cx,
+              cy: pos.cy,
+              targetRadiusPx: targetRadius,
+              unitDiameterPx: unit.diameterPx,
+              labelWidth,
+              labelHeight,
+              viewportLeft: viewportInset.left,
+              viewportTop: viewportInset.top,
+              viewportRight: wCss - viewportInset.right,
+              viewportBottom: hCss - viewportInset.bottom,
+            })
+            drawMeasureRatioPill(
+              ctx,
+              label,
+              labelPoint.x,
+              labelPoint.y,
+              labelWidth,
+              labelHeight
             )
             ctx.restore()
           }
@@ -1278,137 +1473,324 @@ export function SizeComparisonCanvas({
       }
 
       if (overlay?.kind === "reject" && nowMs < overlay.xEndMs) {
-        const e = entries.find(
-          (ent) => ent.canvasId === overlay.targetCanvasId
+        const entry = entries.find(
+          (item) => item.canvasId === overlay.targetCanvasId
         )
-        if (e && e.diameterPx >= 1) {
-          const pos = posById.get(e.canvasId)
-          if (pos) {
-            const r = e.diameterPx / 2
-            let { cx, cy } = pos
-            const sh = shakeOffsetForReject(
-              nowMs,
-              overlay.shakeEndMs,
-              e.canvasId.length * 11
-            )
-            cx += sh.dx
-            cy += sh.dy
-            drawRejectXMark(ctx, cx, cy, r)
-          }
+        if (entry && entry.diameterPx >= 1) {
+          const placed = placedPoint(entry, nowMs)
+          if (placed)
+            drawRejectXMark(ctx, placed.cx, placed.cy, entry.diameterPx / 2)
         }
-      }
-
-      const attnKey = listSelectionAttentionKeyRef.current
-      if (attnKey > lastHandledListAttentionKeyRef.current) {
-        const cb = onListSelectionAttentionTargetRef.current
-        if (cb && selId) {
-          for (let i = 0; i < entries.length; i++) {
-            const e = entries[i]
-            if (e.canvasId !== selId) continue
-            if (e.diameterPx < 1) break
-            const pos = posById.get(selId)
-            if (!pos) break
-            const rect = canvas.getBoundingClientRect()
-            cb({
-              x: rect.left + pos.cx,
-              y: rect.top + pos.cy,
-              burstKey: attnKey,
-            })
-            break
-          }
-        }
-        lastHandledListAttentionKeyRef.current = attnKey
       }
     }
 
-    let moFrame = 0
+    function drawSelectedRing(
+      ctx: CanvasRenderingContext2D,
+      dpr: number,
+      nowMs: number
+    ) {
+      const selectedId = selectedBodyIdRef.current
+      if (!selectedId) return
+      let selected: LayoutEntry | undefined
+      for (const entry of cachedEntries) {
+        if (entry.canvasId === selectedId) {
+          selected = entry
+          break
+        }
+      }
+      if (!selected || selected.diameterPx < 1) return
+      const placed = placedPoint(selected, nowMs)
+      if (!placed) return
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      drawSelectionIndicator(
+        ctx,
+        placed.cx,
+        placed.cy,
+        selected.diameterPx / 2,
+        reducedMotionRef.current
+      )
+    }
+
+    function publishAttention(selectedId: string | null) {
+      const attentionKey = listSelectionAttentionKeyRef.current
+      if (attentionKey <= lastHandledListAttentionKeyRef.current) return
+      const callback = onListSelectionAttentionTargetRef.current
+      if (callback && selectedId) {
+        const pos = posById.get(selectedId)
+        const selected = cachedEntries.find(
+          (entry) => entry.canvasId === selectedId
+        )
+        if (pos && selected && selected.diameterPx >= 1) {
+          const box = viewportBoxRef.current
+          callback({
+            x: box.left + pos.cx,
+            y: box.top + pos.cy,
+            burstKey: attentionKey,
+          })
+        }
+      }
+      lastHandledListAttentionKeyRef.current = attentionKey
+    }
+
+    function paintFrame() {
+      if (!wrapper || !canvas || cancelled) return
+      const wCss = viewportBoxRef.current.w
+      const hCss = viewportBoxRef.current.h
+      if (wCss < 16 || hCss < 16) return
+
+      const dpr = canvasDpr()
+      const scale = pxPerKmRef.current ?? 1 / moonKm
+      const entries = rebuildEntries(scale)
+      const backing = backingStoreRef.current
+      if (backing.w !== wCss || backing.h !== hCss || backing.dpr !== dpr) {
+        canvas.style.width = `${wCss}px`
+        canvas.style.height = `${hCss}px`
+        canvas.width = Math.round(wCss * dpr)
+        canvas.height = Math.round(hCss * dpr)
+        backingStoreRef.current = { w: wCss, h: hCss, dpr }
+        staticValid = false
+        labelSprites.clear()
+      }
+
+      const ctx = contextFor()
+      if (!ctx) return
+
+      const baseInset = uniformCanvasInset(SIZE_CANVAS_BASE_INSET_PX)
+      const sidebarOverlap = sidebarOverlapRef.current
+      insetScratch.top = baseInset.top
+      insetScratch.bottom = baseInset.bottom + bottomHudOverlap
+      insetScratch.left = baseInset.left + sidebarOverlap.left
+      insetScratch.right = baseInset.right + sidebarOverlap.right
+
+      const anchorOversizedStars = layoutModeRef.current !== "stack"
+      ensureLayout(ctx, entries, wCss, hCss, insetScratch)
+      for (const item of clampEntries) {
+        item.anchorOversized = anchorOversizedStars && item.kind === "star"
+      }
+      clampAllDiskDragsInViewport(
+        clampEntries,
+        wCss,
+        hCss,
+        insetScratch,
+        bodyDragOffsetByIdRef.current,
+        frozenCenterByIdRef.current
+      )
+      resolveLayoutPositions(
+        entries,
+        wCss,
+        hCss,
+        insetScratch,
+        bodyDragOffsetByIdRef.current,
+        frozenCenterByIdRef.current,
+        anchorOversizedStars,
+        posById,
+        seenIds
+      )
+
+      const dragging = isDraggingRef.current
+      const nowMs = performance.now()
+      const overlay = bodyMeasureOverlayRef.current
+      const shakeActive =
+        overlay?.kind === "reject" && nowMs < overlay.shakeEndMs
+      layoutHitRef.current = {
+        entries: hitEntries,
+        posById,
+        labelRectById,
+      }
+
+      if (!dragging && !shakeActive) {
+        const sceneCtx = ensureStatic(wCss, hCss, dpr)
+        if (sceneCtx) {
+          drawScene(
+            sceneCtx,
+            entries,
+            wCss,
+            hCss,
+            dpr,
+            insetScratch,
+            anchorOversizedStars,
+            nowMs,
+            true
+          )
+          staticValid = true
+          blitStatic(ctx)
+          drawSelectedRing(ctx, dpr, nowMs)
+        }
+      } else {
+        staticValid = false
+        drawScene(
+          ctx,
+          entries,
+          wCss,
+          hCss,
+          dpr,
+          insetScratch,
+          anchorOversizedStars,
+          nowMs,
+          !dragging
+        )
+        drawSelectedRing(ctx, dpr, nowMs)
+      }
+
+      publishAttention(selectedBodyIdRef.current)
+      publishResetAvailable()
+    }
+
+    function paintPulse() {
+      if (!staticValid || !staticCanvas) {
+        paintFrame()
+        return
+      }
+      const ctx = contextFor()
+      if (!ctx) return
+      const nowMs = performance.now()
+      blitStatic(ctx)
+      drawSelectedRing(ctx, canvasDpr(), nowMs)
+    }
+
+    const unsubscribeFonts = subscribeCanvasLabelFonts(() => {
+      layoutKey = ""
+      staticValid = false
+      labelSprites.clear()
+      schedulePaint()
+    })
+
     const scheduleLayoutRedraw = () => {
-      if (moFrame) cancelAnimationFrame(moFrame)
-      moFrame = requestAnimationFrame(() => {
-        moFrame = 0
-        void redraw()
-      })
+      watchBottomHud()
+      const sideChanged = refreshOverlapIfChanged()
+      const hudChanged = refreshBottomHudIfChanged()
+      if (!sideChanged && !hudChanged) return
+      schedulePaint()
     }
-    const mo = new MutationObserver(scheduleLayoutRedraw)
-    mo.observe(document.body, {
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        const target = mutation.target
+        if (!(target instanceof Element)) continue
+        if (target.closest(SIDEBAR_SLOT_SELECTOR)) {
+          scheduleLayoutRedraw()
+          return
+        }
+      }
+    })
+    mutationObserver.observe(document.body, {
       subtree: true,
       attributes: true,
       attributeFilter: ["data-state"],
     })
 
-    const onSidebarTransitionEnd = (e: Event) => {
-      const t = e.target
-      if (!(t instanceof Element)) return
-      if (
-        t.closest(
-          '[data-slot="sidebar-container"], [data-slot="sidebar"][data-mobile="true"]'
-        )
-      ) {
-        scheduleLayoutRedraw()
-      }
+    const onSidebarTransitionEnd = (event: Event) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest(SIDEBAR_SLOT_SELECTOR)) scheduleLayoutRedraw()
     }
     document.addEventListener("transitionend", onSidebarTransitionEnd)
 
-    redrawRef.current = redraw
-    void redraw()
+    redrawRef.current = schedulePaint
+    paintPulseRef.current = paintPulse
+    fullPaintRef.current = paintFrame
+    syncViewportBox()
+    refreshOverlapIfChanged()
+    watchBottomHud()
+    refreshBottomHudIfChanged()
+    paintFrame()
 
     return () => {
       cancelled = true
       redrawRef.current = null
+      paintPulseRef.current = null
+      fullPaintRef.current = null
+      unsubscribeFonts()
+      labelSprites.dispose()
+      diskSprites.clear()
+      hudObserver?.disconnect()
       resizeObserver.disconnect()
       window.removeEventListener("resize", onWinResize)
+      window.removeEventListener("scroll", onScroll, true)
+      visualViewport?.removeEventListener("resize", onScroll)
+      visualViewport?.removeEventListener("scroll", onScroll)
       document.removeEventListener("transitionend", onSidebarTransitionEnd)
-      mo.disconnect()
-      if (moFrame) cancelAnimationFrame(moFrame)
+      mutationObserver.disconnect()
+      if (paintRaf) cancelAnimationFrame(paintRaf)
     }
   }, [model])
 
   useLayoutEffect(() => {
     labelModeRef.current = labelMode
     selectedBodyIdRef.current = selectedBodyId
-    void redrawRef.current?.()
+    redrawRef.current?.()
   }, [labelMode, selectedBodyId])
 
+  useLayoutEffect(() => {
+    redrawRef.current?.()
+  }, [layoutMode, layoutEpoch])
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const sync = () => {
+      reducedMotionRef.current = media.matches
+      redrawRef.current?.()
+    }
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [])
+
   /**
-   * Selection ring pulse and reject shake need periodic redraws; one frame after
-   * shake ends clears the offset while keeping the X mark.
+   * Selection ring pulse and reject shake need periodic redraws.
+   * Reduced motion draws one static ring and skips the loop.
+   * While dragging, or while the tab is hidden, the loop does not paint.
    */
   useLayoutEffect(() => {
+    if (reducedMotionRef.current) {
+      redrawRef.current?.()
+      return
+    }
     let cancelled = false
     let rafId = 0
     let lastRedraw = 0
     const loop = (now: number) => {
       if (cancelled) return
-      const ov = bodyMeasureOverlayRef.current
-      const shakeNeeded =
-        ov?.kind === "reject" && now < ov.shakeEndMs
-      const xNeeded = ov?.kind === "reject" && now < ov.xEndMs
+      if (document.hidden) return
+      const overlay = bodyMeasureOverlayRef.current
+      const shakeNeeded = overlay?.kind === "reject" && now < overlay.shakeEndMs
+      const xNeeded = overlay?.kind === "reject" && now < overlay.xEndMs
       const selectionPulse = Boolean(selectedBodyIdRef.current)
-      if (selectionPulse || shakeNeeded || xNeeded) {
-        if (now - lastRedraw >= 32) {
-          lastRedraw = now
-          void redrawRef.current?.()
-        }
+      const wantsFrames = selectionPulse || shakeNeeded || xNeeded
+      if (!isDraggingRef.current && wantsFrames && now - lastRedraw >= 32) {
+        lastRedraw = now
+        if (shakeNeeded) fullPaintRef.current?.()
+        else paintPulseRef.current?.()
+      } else if (!wantsFrames && !isDraggingRef.current) {
+        if (overlay?.kind === "reject") redrawRef.current?.()
+        return
+      }
+      if (wantsFrames || isDraggingRef.current) {
         rafId = requestAnimationFrame(loop)
-      } else if (ov?.kind === "reject") {
-        void redrawRef.current?.()
       }
     }
+    const onVisibility = () => {
+      if (cancelled || document.hidden) return
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(loop)
+    }
+    document.addEventListener("visibilitychange", onVisibility)
     rafId = requestAnimationFrame(loop)
     return () => {
       cancelled = true
       cancelAnimationFrame(rafId)
+      document.removeEventListener("visibilitychange", onVisibility)
     }
   }, [selectedBodyId, bodyMeasureOverlay])
 
   useLayoutEffect(() => {
     bodyDisplayFilterRef.current = bodyDisplayFilter
-    void redrawRef.current?.()
+    redrawRef.current?.()
   }, [bodyDisplayFilter])
 
   useLayoutEffect(() => {
     pxPerKmRef.current = pxPerKm
-    void redrawRef.current?.()
+    redrawRef.current?.()
   }, [pxPerKm])
 
   const canvasInteractive = Boolean(onBodySelect || onMeasurePick)
@@ -1431,6 +1813,32 @@ export function SizeComparisonCanvas({
         onPointerMove={canvasInteractive ? onCanvasPointerMove : undefined}
         onPointerLeave={canvasInteractive ? onCanvasPointerLeave : undefined}
       />
+      {measureBanner ? (
+        <div className="pointer-events-auto absolute top-3 left-1/2 z-20 flex max-w-[min(36rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-2 rounded-full border border-sky-400/40 bg-[#020617]/90 px-3 py-1.5 text-sm text-slate-100 shadow-lg">
+          <p className="min-w-0 leading-snug">{measureBanner.text}</p>
+          {measureBanner.secondaryActionLabel &&
+          measureBanner.onSecondaryAction ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="h-7 shrink-0"
+              onClick={measureBanner.onSecondaryAction}
+            >
+              {measureBanner.secondaryActionLabel}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="h-7 shrink-0"
+            onClick={measureBanner.onAction}
+          >
+            {measureBanner.actionLabel}
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
-}
+})

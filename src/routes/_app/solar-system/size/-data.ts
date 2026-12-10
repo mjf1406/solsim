@@ -68,6 +68,12 @@ export type SizeRow = {
   radiusKm: number | null
   /** Kilograms from the snapshot. Null when `mass_kg` is missing. */
   massKg: number | null
+  /**
+   * Semi-major axis in AU. Distance from the Sun for planets and other
+   * Sun-orbiters. Distance from the parent for moons. Null when the catalog
+   * has no `a_au`.
+   */
+  semiMajorAxisAu?: number | null
 }
 
 export type PlanetSection = {
@@ -89,6 +95,12 @@ export function diameterKm(physical: Physical | undefined): number | null {
   return sphereSizeFromPhysical(physical)?.diameterKm ?? null
 }
 
+function semiMajorAxisAu(elements: Elements | undefined): number | null {
+  const a = elements?.a_au
+  if (typeof a === "number" && Number.isFinite(a) && a >= 0) return a
+  return null
+}
+
 function bodyToRow(body: CatalogBody): SizeRow {
   const size = sphereSizeFromPhysical(body.physical)
   return {
@@ -97,6 +109,7 @@ function bodyToRow(body: CatalogBody): SizeRow {
     diameterKm: size?.diameterKm ?? null,
     radiusKm: size?.radiusKm ?? null,
     massKg: massKgFromPhysical(body.physical),
+    semiMajorAxisAu: semiMajorAxisAu(body.elements ?? undefined),
   }
 }
 
@@ -276,10 +289,33 @@ export type SizeCanvasBody = {
   parentPlanetId: string | null
 }
 
+const sizeCanvasBodiesByModel = new WeakMap<
+  SizePageModel,
+  { bodies: SizeCanvasBody[]; byCanvasId: Map<string, SizeCanvasBody> }
+>()
+
+function sizeCanvasBodiesFor(model: SizePageModel): {
+  bodies: SizeCanvasBody[]
+  byCanvasId: Map<string, SizeCanvasBody>
+} {
+  const cached = sizeCanvasBodiesByModel.get(model)
+  if (cached) return cached
+  const bodies = buildSizeCanvasBodies(model)
+  const byCanvasId = new Map<string, SizeCanvasBody>()
+  for (const body of bodies) byCanvasId.set(body.canvasId, body)
+  const index = { bodies, byCanvasId }
+  sizeCanvasBodiesByModel.set(model, index)
+  return index
+}
+
 /** Bodies shown on the size comparison canvas, in catalog order groups. */
 export function collectSizeCanvasBodies(
   model: SizePageModel
 ): SizeCanvasBody[] {
+  return sizeCanvasBodiesFor(model).bodies
+}
+
+function buildSizeCanvasBodies(model: SizePageModel): SizeCanvasBody[] {
   const out: SizeCanvasBody[] = []
   const seen = new Set<string>()
   const add = (
@@ -517,7 +553,7 @@ export function findSizeBodyDetail(
     }
   }
 
-  const byCanvas = collectSizeCanvasBodies(model).find((b) => b.canvasId === id)
+  const byCanvas = sizeCanvasBodiesFor(model).byCanvasId.get(id)
   if (byCanvas) {
     const moonParentName =
       byCanvas.kind === "moon" && byCanvas.parentPlanetId
@@ -562,7 +598,7 @@ export function findSizeRowNameById(
   id: string | null
 ): string | null {
   if (!id) return null
-  const byCanvas = collectSizeCanvasBodies(model).find((b) => b.canvasId === id)
+  const byCanvas = sizeCanvasBodiesFor(model).byCanvasId.get(id)
   if (byCanvas) return byCanvas.row.name
 
   if (model.sun?.id === id) return model.sun.name

@@ -82,12 +82,16 @@ export function PrintControls({
       aria-labelledby="print-controls-heading"
     >
       <div className="space-y-1">
-        <h2 id="print-controls-heading" className="font-heading text-lg font-semibold">
+        <h2
+          id="print-controls-heading"
+          className="font-heading text-lg font-semibold"
+        >
           Print layout
         </h2>
         <p className="text-sm text-muted-foreground">
-          Set the Sun&apos;s real-world size and paper format. Preview sheets below,
-          then print at <strong>100% scale</strong> (no &quot;fit to page&quot;).
+          Set the Sun&apos;s real-world size and paper format. Preview sheets
+          below, then print at <strong>100% scale</strong> (no &quot;fit to
+          page&quot;).
         </p>
       </div>
 
@@ -233,6 +237,7 @@ export function PrintControls({
               </SelectItem>
               <SelectItem value="tile">Tile across pages</SelectItem>
               <SelectItem value="limb_edge">Limb edge only</SelectItem>
+              <SelectItem value="none">None (skip Sun)</SelectItem>
             </SelectContent>
           </Select>
 
@@ -330,7 +335,8 @@ export function PrintControls({
 
       {calibration.isCalibrated ? (
         <p className="text-xs text-muted-foreground">
-          Display calibrated — preview approximates printed sizes on your screen.
+          Display calibrated — preview approximates printed sizes on your
+          screen.
         </p>
       ) : null}
 
@@ -352,6 +358,7 @@ export function defaultPrintConfig(): PrintConfig {
     includeAppendix: false,
     marginMm: 10,
     tileOverlapMm: 20,
+    unit: "in",
   }
 }
 

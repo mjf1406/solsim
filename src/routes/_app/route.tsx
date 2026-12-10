@@ -3,11 +3,15 @@ import { createPortal } from "react-dom"
 import { useCallback, useState } from "react"
 import { PanelLeftIcon, PanelRightIcon } from "lucide-react"
 
-import { HeaderSlotPortal, useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import {
+  HeaderSlotPortal,
+  useAppHeaderSlots,
+} from "@/components/navigation/app-header-slots"
 import { Button } from "@/components/ui/button"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarInset,
   SidebarProvider,
@@ -93,6 +97,7 @@ function AppShellLayout() {
     leftMount,
     rightMount,
     setLeftSidebarContentMount,
+    setLeftSidebarFooterMount,
     setRightSidebarContentMount,
   } = useAppHeaderSlots()
 
@@ -132,6 +137,9 @@ function AppShellLayout() {
             className="flex min-h-0 flex-1 flex-col gap-2 p-2"
           />
         </SidebarContent>
+        <SidebarFooter className="gap-0 p-0">
+          <div ref={setLeftSidebarFooterMount} />
+        </SidebarFooter>
       </Sidebar>
 
       <SidebarInset className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0!">
@@ -139,7 +147,10 @@ function AppShellLayout() {
           storageKey={SIDEBAR_STORAGE_KEY_RIGHT}
           className="flex min-h-0 min-w-0 flex-1 flex-row-reverse"
         >
-          <SidebarDockRightTriggerPortal mount={rightDockMount} show={isMobile} />
+          <SidebarDockRightTriggerPortal
+            mount={rightDockMount}
+            show={isMobile}
+          />
 
           <Sidebar side="right" collapsible="offcanvas" variant="sidebar">
             <SidebarHeader className="h-0 min-h-0 overflow-hidden border-0 p-0">

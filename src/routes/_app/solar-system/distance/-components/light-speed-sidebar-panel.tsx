@@ -96,10 +96,11 @@ function LightSpeedCollapsibleSection({
         <CollapsibleContent>
           <div className="border-t border-sidebar-border/80 px-1 pt-3 pb-1">
             <p className="text-xs leading-snug text-sidebar-foreground/80">
-              Watch how fast light travels across the Solar System! While it moves,
-              you won't be able to scroll side-to-side. You can use the buttons
-              to go even faster than light, but that's just for fun!
-              When the light reaches the end, it will stop automatically.
+              Watch a trip across the Solar System. Start at light speed, or
+              pick a jet, Voyager 1, or the Parker Solar Probe to see how much
+              slower they are. While it plays, drag and scroll are locked. Pause
+              to look around. The trip stops at the outer edge of the Oort
+              Cloud.
             </p>
           </div>
         </CollapsibleContent>

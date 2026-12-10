@@ -1,3 +1,4 @@
+import { memo } from "react"
 import { createPortal } from "react-dom"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
@@ -9,16 +10,21 @@ import {
 import { cn } from "@/lib/utils"
 import { ChevronUp } from "lucide-react"
 
-import { BodyMeasureControls, type BodyMeasureControlsProps } from "./body-measure-controls"
+import {
+  BodyMeasureControls,
+  type BodyMeasureControlsProps,
+} from "./body-measure-controls"
 
-export function SizePageMeasureSidebarPortal(props: BodyMeasureControlsProps) {
-  const { rightSidebarContentMount } = useAppHeaderSlots()
-  if (!rightSidebarContentMount) return null
-  return createPortal(
-    <SizeMeasureCollapsibleSection {...props} />,
-    rightSidebarContentMount
-  )
-}
+export const SizePageMeasureSidebarPortal = memo(
+  function SizePageMeasureSidebarPortal(props: BodyMeasureControlsProps) {
+    const { rightSidebarContentMount } = useAppHeaderSlots()
+    if (!rightSidebarContentMount) return null
+    return createPortal(
+      <SizeMeasureCollapsibleSection {...props} />,
+      rightSidebarContentMount
+    )
+  }
+)
 
 function SizeMeasureCollapsibleSection(props: BodyMeasureControlsProps) {
   return (

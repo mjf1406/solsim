@@ -68,6 +68,19 @@ export function sphereVolumeKm3(radiusKm: number): number {
   return (4 / 3) * Math.PI * radiusKm ** 3
 }
 
+/**
+ * Scale that makes `diameterKm` about `fraction` of the shorter viewport side.
+ * Caller clamps the result to the active slider range.
+ */
+export function pxPerKmToFitBody(
+  diameterKm: number,
+  viewportMinPx: number,
+  fraction = 0.45
+): number {
+  if (!(diameterKm > 0) || !(viewportMinPx > 0) || !(fraction > 0)) return 0
+  return (viewportMinPx * fraction) / diameterKm
+}
+
 export function widthRatio(
   diameterKm: number,
   earthDiameterKm: number

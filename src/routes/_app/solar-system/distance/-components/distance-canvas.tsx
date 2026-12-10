@@ -4,9 +4,10 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   bodyCircleLabelRect,
   CANVAS_BODY_LABEL_FONT_LARGE,
@@ -21,28 +22,41 @@ import {
   type DistanceLabelLeader,
   type DistanceLabelLeaderAttachment,
 } from "@/lib/canvas"
-import {
-  ASSUMED_LEFT_SIDEBAR_PX_CSS,
-  ASSUMED_RIGHT_SIDEBAR_PX_CSS,
-  DISTANCE_CANVAS_BASE_INSET_PX,
-} from "@/hooks/use-distance-scale"
-import {
-  usePinchZoom,
-  type PinchZoomCenter,
-} from "@/hooks/use-pinch-zoom"
+import { DISTANCE_CANVAS_BASE_INSET_PX } from "@/hooks/use-distance-scale"
+import { useSidebarHorizontalInsetPx } from "@/hooks/use-sidebar-horizontal-inset-px"
+import { usePinchZoom, type PinchZoomCenter } from "@/hooks/use-pinch-zoom"
 import { BODY_CLASS_STYLE } from "@/lib/constants"
 import {
   DISTANCE_REGIONS,
-  computeDistanceRegionStripLayout,
-  type DistanceRegionStripLayout,
+  DISTANCE_REGION_BELOW_ECLIPTIC_PX,
+  type DistanceRegion,
 } from "@/lib/solar-system/distance-regions"
-import { LIGHT_SPEED_KM_PER_S } from "@/lib/solar-system/distance/distance-units"
+import {
+  anchorCameraAfterZoom,
+  clampCameraCenterKm,
+  DISTANCE_VIEW_CULL_MARGIN_PX,
+  initialCameraCenterKm,
+  isScreenIntervalVisible,
+  layoutVisibleDistanceRegion,
+  panCameraByScreenPx,
+  screenXToWorldKm,
+  worldKmToScreenX,
+  type DistanceCameraCommand,
+} from "@/lib/solar-system/distance/distance-camera"
+import type { DistanceUnitOrAll } from "@/lib/solar-system/distance/distance-units"
+import {
+  buildDistanceRuler,
+  type DistanceRulerTick,
+} from "@/lib/solar-system/distance/distance-ruler"
+import {
+  bodyWorldKm,
+  parentKmByCatalogId,
+} from "@/lib/solar-system/distance/distance-measure"
 import {
   applyBodyTypePreset,
   filterSizeCanvasBodiesForDisplay,
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
-import { MAX_SAFE_DISTANCE_RENDER_PX } from "@/lib/solar-system/distance-render-limit"
 import { sizeBodyKindToBodyClass } from "@/lib/solar-system/body-class"
 import { cn } from "@/lib/utils"
 
@@ -58,38 +72,20 @@ import { LightSpeedParticles } from "./light-speed-particles"
 import { LightSpeedPhoton } from "./light-speed-photon"
 
 /**
- * Distance strip (DOM):
- * - x position is proportional to distance from Sun (km) * pxPerKmDistance.
- * - disk diameter uses true scale; bodies smaller than 1 CSS px use a transparent proxy
- *   hit pad so labels attach and taps work; the left sidebar still uses true diameter × scale.
- * - All name labels are always shown.
- * - Wide content uses div/img instead of canvas to avoid browser canvas dimension limits.
+ * Distance map (DOM, virtual camera):
+ * - Horizontal position is km from the Sun, projected from `cameraCenterKm`.
+ * - The map is not a wide scrolling element, so zoom is not capped by browser
+ *   layout limits.
+ * - Disk diameter uses true scale. Bodies under 1 CSS px use a transparent hit pad.
  */
 
-/** When true diameter is under 1 CSS px, layout uses this diameter for label anchor math. */
 const PROXY_DISK_DIAMETER_PX = 1
-
-/** Transparent hit pad (CSS px) for proxy disks — matches prior ~10px radius hit target. */
 const PROXY_DISK_HIT_PAD_PX = 20
-
-/** Left/right content inset: sidebar width + inner pad (stable — ignores live sidebar toggle). */
-const INSET_LEFT_CSS =
-  ASSUMED_LEFT_SIDEBAR_PX_CSS + DISTANCE_CANVAS_BASE_INSET_PX
-const INSET_RIGHT_CSS =
-  ASSUMED_RIGHT_SIDEBAR_PX_CSS + DISTANCE_CANVAS_BASE_INSET_PX
-
-/**
- * Vertical gap between a planet/dwarf disk's top edge and the body label's
- * bottom edge. Fixed regardless of moon count; the leader uses an elbow shape
- * so an inflated stack of moon labels doesn't push the body name further up.
- */
 const PLANET_LABEL_GAP_ABOVE_DISK_PX = 50
-
-/** Minimum horizontal copies of the label that must fit inscribed before using inside-disk placement. */
 const DISTANCE_INSIDE_LABEL_HORIZONTAL_COUNT = 3
-
-/** Min vertical extent of the orbit-range band (px). */
 const ORBIT_ZONE_MIN_HEIGHT_PX = 16
+const PAN_TAP_THRESHOLD_PX = 5
+const CAMERA_ANIMATION_MS = 420
 
 type OrbitOverlayLayout = {
   zoneLeft: number
@@ -108,8 +104,8 @@ type OrbitOverlayLayout = {
   stroke: string
   strokeWidth: number
   strokeOpacity: number
-  peri: OrbitApsisMarkerLayout
-  apo: OrbitApsisMarkerLayout
+  peri: OrbitApsisMarkerLayout | null
+  apo: OrbitApsisMarkerLayout | null
 }
 
 type OrbitApsisMarkerLayout = {
@@ -123,7 +119,66 @@ type OrbitApsisMarkerLayout = {
   labelTop: number
 }
 
-/** Lazy 2D context for {@link bodyCircleLabelRect} text metrics only (no on-screen canvas). */
+type RegionView = {
+  region: DistanceRegion
+  y: number
+  labelHeight: number
+  segments: Array<{ x1: number; x2: number }>
+  labels: Array<{ left: number; top: number; right: number }>
+  innerTickX: number | null
+  outerTickX: number | null
+}
+
+type MapView = {
+  viewportW: number
+  viewportH: number
+  midY: number
+  gutterLeft: number
+  gutterRight: number
+  gutterCenterX: number
+  gutterWidth: number
+}
+
+type MeasureSpan = {
+  leftKm: number
+  rightKm: number
+  label: string
+}
+
+type MeasureView = {
+  x1: number
+  x2: number
+  label: string
+}
+
+type DistanceScene = {
+  items: DistanceLayoutItem[]
+  orbit: OrbitOverlayLayout | null
+  regions: RegionView[]
+  ticks: DistanceRulerTick[]
+  measure: MeasureView | null
+  view: MapView
+}
+
+const EMPTY_VIEW: MapView = {
+  viewportW: 0,
+  viewportH: 0,
+  midY: 0,
+  gutterLeft: 0,
+  gutterRight: 0,
+  gutterCenterX: 0,
+  gutterWidth: 0,
+}
+
+const EMPTY_SCENE: DistanceScene = {
+  items: [],
+  orbit: null,
+  regions: [],
+  ticks: [],
+  measure: null,
+  view: EMPTY_VIEW,
+}
+
 let measureCtxSingleton: CanvasRenderingContext2D | null = null
 
 function getMeasureCtx(): CanvasRenderingContext2D | null {
@@ -154,9 +209,7 @@ function expandRectToMinimumHitSize(
 
 type LayoutEntry = DistanceBody & {
   src: string
-  /** True scale diameter in CSS px (`diameterKm * pxPerKm`). */
   trueDiameterPx: number
-  /** Layout diameter (1 px when using transparent proxy). */
   drawDiameterPx: number
   isProxyDisk: boolean
 }
@@ -207,7 +260,7 @@ function LabelHitArea({
       }}
     >
       <span
-        className="select-none whitespace-nowrap"
+        className="whitespace-nowrap select-none"
         style={{
           position: "absolute",
           left: innerLeft,
@@ -291,7 +344,6 @@ function DistanceBodyLayers({
   item: DistanceLayoutItem
   interactive: boolean
   selected: boolean
-  /** Base z-index for this body's layers (orbit overlay keeps selected bodies above apsis markers). */
   stackBase?: number
 }) {
   const [imgFailed, setImgFailed] = useState(false)
@@ -401,15 +453,14 @@ function SelectionIndicator({ style }: { style: CSSProperties }) {
   return (
     <span
       aria-hidden
-      className="absolute rounded-full border-2 border-sky-400/90 shadow-[0_0_18px_rgba(56,189,248,0.55)] animate-pulse"
+      className="absolute animate-pulse rounded-full border-2 border-sky-400/90 shadow-[0_0_18px_rgba(56,189,248,0.55)]"
       style={style}
     />
   )
 }
 
 function OrbitUnderlay({ overlay }: { overlay: OrbitOverlayLayout }) {
-  const strokeOpacity =
-    overlay.strokeOpacity > 0 ? overlay.strokeOpacity : 0.45
+  const strokeOpacity = overlay.strokeOpacity > 0 ? overlay.strokeOpacity : 0.45
   return (
     <>
       <div
@@ -481,7 +532,7 @@ function OrbitApsisDiskDecor({
         />
         <span
           aria-hidden
-          className="pointer-events-none select-none whitespace-nowrap"
+          className="pointer-events-none whitespace-nowrap select-none"
           style={{
             position: "absolute",
             left: marker.labelLeft,
@@ -536,7 +587,7 @@ function OrbitApsisDiskDecor({
       )}
       <span
         aria-hidden
-        className="pointer-events-none select-none whitespace-nowrap"
+        className="pointer-events-none whitespace-nowrap select-none"
         style={{
           position: "absolute",
           left: marker.labelLeft,
@@ -556,56 +607,53 @@ function OrbitApsisDiskDecor({
 }
 
 function OrbitApsisMarkers({ overlay }: { overlay: OrbitOverlayLayout }) {
-  const zDisk = 6
-  const zLabel = 7
   return (
     <>
-      <OrbitApsisDiskDecor
-        marker={overlay.peri}
-        zDisk={zDisk}
-        zLabel={zLabel}
-      />
-      <OrbitApsisDiskDecor marker={overlay.apo} zDisk={zDisk} zLabel={zLabel} />
+      {overlay.peri ? (
+        <OrbitApsisDiskDecor marker={overlay.peri} zDisk={6} zLabel={7} />
+      ) : null}
+      {overlay.apo ? (
+        <OrbitApsisDiskDecor marker={overlay.apo} zDisk={6} zLabel={7} />
+      ) : null}
     </>
   )
 }
 
 const REGION_STRIP_TICK_HALF_PX = 8
-
-/** Vertical half-extent of invisible hit strips along the region baseline (comfortable tap target). */
 const REGION_STRIP_LINE_HIT_HALF_PX = 14
 
-/** Half-width of invisible hit pad centered on each end tick. */
-const REGION_STRIP_TICK_HIT_HALF_PX = 6
-
 function DistanceRegionStrip({
-  layout,
+  view,
   selected,
   interactive,
 }: {
-  layout: DistanceRegionStripLayout
+  view: RegionView
   selected: boolean
   interactive: boolean
 }) {
-  const baseStyle = BODY_CLASS_STYLE[layout.region.strokeBodyClass]
+  const baseStyle = BODY_CLASS_STYLE[view.region.strokeBodyClass]
   const dashArr =
     baseStyle.dash.length > 0 ? baseStyle.dash.join(" ") : undefined
-  /** Region strips use higher idle opacity than generic orbit glyphs so they read on the dark canvas. */
-  const strokeOpacityIdle = 0.82
-
   const stroke = selected ? "#38bdf8" : baseStyle.color
   const strokeWidth = selected
     ? Math.max(baseStyle.width, 1.25)
     : baseStyle.width
-  const strokeOpacityUse = selected ? 0.95 : strokeOpacityIdle
-
-  const rid = layout.region.canvasId
+  const strokeOpacityUse = selected ? 0.95 : 0.82
+  const rid = view.region.canvasId
+  const xs = [
+    ...view.segments.flatMap((seg) => [seg.x1, seg.x2]),
+    view.innerTickX,
+    view.outerTickX,
+  ].filter((n): n is number => n != null)
+  if (xs.length === 0) return null
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
   const svgPad = 1
-  const svgLeft = layout.xInner - svgPad
-  const svgTop = layout.y - REGION_STRIP_TICK_HALF_PX
-  const svgWidth = Math.max(1, layout.xOuter - layout.xInner + 2 * svgPad)
+  const svgLeft = minX - svgPad
+  const svgTop = view.y - REGION_STRIP_TICK_HALF_PX
+  const svgWidth = Math.max(1, maxX - minX + 2 * svgPad)
   const svgHeight = 2 * REGION_STRIP_TICK_HALF_PX
-  const midLocal = layout.y - svgTop
+  const midLocal = view.y - svgTop
 
   return (
     <>
@@ -621,110 +669,78 @@ function DistanceRegionStrip({
         }}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
       >
-        {layout.segments.map((seg, i) => {
-          const x1 = seg.x1 - svgLeft
-          const x2 = seg.x2 - svgLeft
-          return (
-            <line
-              key={`${rid}-seg-${i}`}
-              x1={x1}
-              y1={midLocal}
-              x2={x2}
-              y2={midLocal}
-              stroke={stroke}
-              strokeWidth={strokeWidth}
-              strokeOpacity={strokeOpacityUse}
-              strokeDasharray={dashArr}
-              strokeLinecap="round"
-            />
-          )
-        })}
-        <line
-          x1={layout.xInner - svgLeft}
-          y1={midLocal - REGION_STRIP_TICK_HALF_PX + 2}
-          x2={layout.xInner - svgLeft}
-          y2={midLocal + REGION_STRIP_TICK_HALF_PX - 2}
-          stroke={stroke}
-          strokeWidth={strokeWidth}
-          strokeOpacity={strokeOpacityUse}
-          strokeLinecap="round"
-        />
-        <line
-          x1={layout.xOuter - svgLeft}
-          y1={midLocal - REGION_STRIP_TICK_HALF_PX + 2}
-          x2={layout.xOuter - svgLeft}
-          y2={midLocal + REGION_STRIP_TICK_HALF_PX - 2}
-          stroke={stroke}
-          strokeWidth={strokeWidth}
-          strokeOpacity={strokeOpacityUse}
-          strokeLinecap="round"
-        />
+        {view.segments.map((seg, i) => (
+          <line
+            key={`${rid}-seg-${i}`}
+            x1={seg.x1 - svgLeft}
+            y1={midLocal}
+            x2={seg.x2 - svgLeft}
+            y2={midLocal}
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeOpacity={strokeOpacityUse}
+            strokeDasharray={dashArr}
+            strokeLinecap="round"
+          />
+        ))}
+        {view.innerTickX != null ? (
+          <line
+            x1={view.innerTickX - svgLeft}
+            y1={midLocal - REGION_STRIP_TICK_HALF_PX + 2}
+            x2={view.innerTickX - svgLeft}
+            y2={midLocal + REGION_STRIP_TICK_HALF_PX - 2}
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeOpacity={strokeOpacityUse}
+            strokeLinecap="round"
+          />
+        ) : null}
+        {view.outerTickX != null ? (
+          <line
+            x1={view.outerTickX - svgLeft}
+            y1={midLocal - REGION_STRIP_TICK_HALF_PX + 2}
+            x2={view.outerTickX - svgLeft}
+            y2={midLocal + REGION_STRIP_TICK_HALF_PX - 2}
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeOpacity={strokeOpacityUse}
+            strokeLinecap="round"
+          />
+        ) : null}
       </svg>
       {interactive
-        ? layout.segments.map((seg, i) => {
-            const w = Math.max(1, seg.x2 - seg.x1)
-            return (
-              <div
-                key={`${rid}-line-hit-${i}`}
-                data-body-id={rid}
-                aria-hidden
-                className="absolute bg-transparent"
-                style={{
-                  left: seg.x1,
-                  top: layout.y - REGION_STRIP_LINE_HIT_HALF_PX,
-                  width: w,
-                  height: 2 * REGION_STRIP_LINE_HIT_HALF_PX,
-                  zIndex: 3,
-                  cursor: "pointer",
-                }}
-              />
-            )
-          })
+        ? view.segments.map((seg, i) => (
+            <div
+              key={`${rid}-line-hit-${i}`}
+              data-body-id={rid}
+              aria-hidden
+              className="absolute bg-transparent"
+              style={{
+                left: seg.x1,
+                top: view.y - REGION_STRIP_LINE_HIT_HALF_PX,
+                width: Math.max(1, seg.x2 - seg.x1),
+                height: 2 * REGION_STRIP_LINE_HIT_HALF_PX,
+                zIndex: 3,
+                cursor: "pointer",
+              }}
+            />
+          ))
         : null}
-      {interactive ? (
-        <>
-          <div
-            data-body-id={rid}
-            aria-hidden
-            className="absolute bg-transparent"
-            style={{
-              left: layout.xInner - REGION_STRIP_TICK_HIT_HALF_PX,
-              top: layout.y - REGION_STRIP_TICK_HALF_PX,
-              width: 2 * REGION_STRIP_TICK_HIT_HALF_PX,
-              height: 2 * REGION_STRIP_TICK_HALF_PX,
-              zIndex: 3,
-              cursor: "pointer",
-            }}
-          />
-          <div
-            data-body-id={rid}
-            aria-hidden
-            className="absolute bg-transparent"
-            style={{
-              left: layout.xOuter - REGION_STRIP_TICK_HIT_HALF_PX,
-              top: layout.y - REGION_STRIP_TICK_HALF_PX,
-              width: 2 * REGION_STRIP_TICK_HIT_HALF_PX,
-              height: 2 * REGION_STRIP_TICK_HALF_PX,
-              zIndex: 3,
-              cursor: "pointer",
-            }}
-          />
-        </>
-      ) : null}
-      {layout.labels.map((lb, i) => (
+      {view.labels.map((lb, i) => (
         <div
           key={`${rid}-lbl-${i}`}
           data-body-id={rid}
           className={cn(
             !interactive && "pointer-events-none",
-            selected && "rounded-md ring-2 ring-sky-400/90 ring-offset-2 ring-offset-transparent"
+            selected &&
+              "rounded-md ring-2 ring-sky-400/90 ring-offset-2 ring-offset-transparent"
           )}
           style={{
             position: "absolute",
             left: lb.left,
             top: lb.top,
             width: Math.max(44, lb.right - lb.left),
-            height: Math.max(32, layout.labelHeight),
+            height: Math.max(32, view.labelHeight),
             zIndex: 4,
             pointerEvents: interactive ? "auto" : "none",
             cursor: interactive ? "pointer" : "default",
@@ -734,7 +750,7 @@ function DistanceRegionStrip({
           }}
         >
           <span
-            className="select-none whitespace-nowrap"
+            className="whitespace-nowrap select-none"
             style={{
               font: CANVAS_BODY_LABEL_FONT_LARGE,
               color: selected ? "#7dd3fc" : "#ffffff",
@@ -743,12 +759,113 @@ function DistanceRegionStrip({
               lineHeight: 1,
             }}
           >
-            {layout.region.label}
+            {view.region.label}
           </span>
         </div>
       ))}
     </>
   )
+}
+
+function DistanceRulerOverlay({
+  ticks,
+  gutterLeft,
+  gutterRight,
+  top,
+}: {
+  ticks: DistanceRulerTick[]
+  gutterLeft: number
+  gutterRight: number
+  top: number
+}) {
+  if (ticks.length === 0 || gutterRight <= gutterLeft) return null
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute z-[2]"
+      style={{
+        left: gutterLeft,
+        width: gutterRight - gutterLeft,
+        top,
+        height: 36,
+      }}
+    >
+      {ticks.map((tick) => {
+        const local = tick.screenX - gutterLeft
+        if (local < -8 || local > gutterRight - gutterLeft + 8) return null
+        return (
+          <div
+            key={`${tick.major ? "M" : "m"}-${tick.km.toFixed(3)}`}
+            className="absolute top-0"
+            style={{ left: local }}
+          >
+            <div
+              className={cn(
+                "absolute -translate-x-1/2 bg-white/35",
+                tick.major ? "h-3 w-px" : "top-1 h-1.5 w-px bg-white/20"
+              )}
+            />
+            {tick.label ? (
+              <span className="absolute top-3.5 left-1/2 -translate-x-1/2 font-jetbrains-mono text-[10px] whitespace-nowrap text-white/55">
+                {tick.label}
+              </span>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function MeasureBracket({
+  measure,
+  viewportW,
+  midY,
+}: {
+  measure: MeasureView
+  viewportW: number
+  midY: number
+}) {
+  const minX = Math.min(measure.x1, measure.x2)
+  const maxX = Math.max(measure.x1, measure.x2)
+  const vis1 = Math.max(8, minX)
+  const vis2 = Math.min(viewportW - 8, maxX)
+  const showLine = vis2 - vis1 > 2
+  const labelX = Math.min(viewportW - 24, Math.max(24, (minX + maxX) / 2))
+  const y = midY + 108
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[8]" aria-hidden>
+      {showLine ? (
+        <div
+          className="absolute h-px bg-sky-300/80"
+          style={{ left: vis1, width: vis2 - vis1, top: y }}
+        />
+      ) : null}
+      {minX >= 0 && minX <= viewportW ? (
+        <div
+          className="absolute w-px bg-sky-300/80"
+          style={{ left: minX, top: y - 8, height: 16 }}
+        />
+      ) : null}
+      {maxX >= 0 && maxX <= viewportW ? (
+        <div
+          className="absolute w-px bg-sky-300/80"
+          style={{ left: maxX, top: y - 8, height: 16 }}
+        />
+      ) : null}
+      <div
+        className="absolute max-w-[16rem] -translate-x-1/2 rounded-full border border-sky-400/40 bg-[#020617]/90 px-2.5 py-1 text-center text-[11px] leading-snug text-slate-100 shadow-lg"
+        style={{ left: labelX, top: y + 8 }}
+      >
+        {measure.label}
+      </div>
+    </div>
+  )
+}
+
+function clampLine(x: number, viewportW: number): number {
+  return Math.min(viewportW + 40, Math.max(-40, x))
 }
 
 export function DistanceCanvas({
@@ -759,17 +876,23 @@ export function DistanceCanvas({
   bodyDisplayFilter = applyBodyTypePreset("planets"),
   pxPerKmSize,
   pxPerKmDistance,
-  scrollToBodyId = null,
-  scrollToBodyToken = 0,
   orbitOn = false,
   onCenterKmFromSunChange,
-  lightSpeedActive = false,
-  lightSpeedMultiplier = 1,
-  onLightSpeedReachedEnd,
+  travelActive = false,
+  travelPaused = false,
+  travelKmPerSecond = 0,
+  travelEndKm = 0,
+  onTravelReachedEnd,
   onPinchZoomStart,
   onPinchZoomTo,
   onPinchZoomEnd,
   onWheelZoomStep,
+  cameraCommand = null,
+  rulerUnit = "km",
+  measureSpan = null,
+  measureArmed = false,
+  onMeasurePick,
+  measureBanner = null,
 }: {
   model: SizePageModel
   json: SolarSystemJson
@@ -778,46 +901,56 @@ export function DistanceCanvas({
   bodyDisplayFilter?: SizeBodyDisplayFilter
   pxPerKmSize: number
   pxPerKmDistance: number
-  /** Body id to center when `scrollToBodyToken` increments (body-types list only). */
-  scrollToBodyId?: string | null
-  scrollToBodyToken?: number
-  /** Show perihelion/aphelion range overlay for the selected body. */
   orbitOn?: boolean
-  /** Kilometers from the Sun at horizontal viewport center (scroll + distance scale). */
+  /** Kilometers from the Sun at the center of the gutter between sidebars. */
   onCenterKmFromSunChange?: (km: number | null) => void
-  /** Auto-scroll strip at scaled light speed; disables user scroll / taps on bodies. */
-  lightSpeedActive?: boolean
-  lightSpeedMultiplier?: number
-  /** Called once when scroll reaches the right edge while light speed is active. */
-  onLightSpeedReachedEnd?: () => void
+  travelActive?: boolean
+  travelPaused?: boolean
+  travelKmPerSecond?: number
+  /** Stop travel when the camera center reaches this km. */
+  travelEndKm?: number
+  onTravelReachedEnd?: () => void
   onPinchZoomStart?: () => void
   onPinchZoomTo?: (factor: number) => void
   onPinchZoomEnd?: () => void
   onWheelZoomStep?: (direction: 1 | -1) => void
+  cameraCommand?: DistanceCameraCommand | null
+  rulerUnit?: DistanceUnitOrAll
+  measureSpan?: MeasureSpan | null
+  measureArmed?: boolean
+  onMeasurePick?: (bodyId: string | null) => void
+  measureBanner?: {
+    text: string
+    actionLabel: string
+    onAction: () => void
+  } | null
 }) {
+  const insets = useSidebarHorizontalInsetPx()
   const wrapperRef = useRef<HTMLDivElement>(null)
-  const zoomAnchorRef = useRef<{
-    anchorKm: number
-    centerOffsetX: number
-  } | null>(null)
+  const cameraRef = useRef(0)
+  const cameraReadyRef = useRef(false)
+  const homeFollowPxRef = useRef(false)
+  const homeFollowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const zoomAnchorRef = useRef<{ km: number; screenX: number } | null>(null)
   const clearZoomAnchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   )
-  const photonWorldXRef = useRef<number | null>(null)
-  const syncLayoutRef = useRef<(() => void) | null>(null)
-  const posByIdForScrollRef = useRef<Map<string, { cx: number; cy: number }>>(
-    new Map()
-  )
-  const viewportWForScrollRef = useRef(0)
+  const animRef = useRef<number | null>(null)
+  const appliedCommandTokenRef = useRef<number | null>(null)
+  const pendingCommandRef = useRef<DistanceCameraCommand | null>(null)
+  const gutterRef = useRef({ width: 0, centerX: 0 })
+  const bodiesRef = useRef<DistanceBody[]>([])
+  const panRef = useRef<{
+    pointerId: number
+    startX: number
+    originCamera: number
+    moved: boolean
+    bodyId: string | null
+  } | null>(null)
 
-  const [contentWidthPx, setContentWidthPx] = useState(0)
-  const [layoutItems, setLayoutItems] = useState<DistanceLayoutItem[]>([])
-  const [orbitOverlay, setOrbitOverlay] = useState<OrbitOverlayLayout | null>(
-    null
-  )
-  const [regionOverlays, setRegionOverlays] = useState<
-    DistanceRegionStripLayout[]
-  >([])
+  const [cameraTick, setCameraTick] = useState(0)
+  const [grabbing, setGrabbing] = useState(false)
+  const [scene, setScene] = useState<DistanceScene>(EMPTY_SCENE)
 
   const bodyDisplayFilterRef = useRef(bodyDisplayFilter)
   const pxPerKmSizeRef = useRef(pxPerKmSize)
@@ -825,27 +958,134 @@ export function DistanceCanvas({
   const orbitOnRef = useRef(orbitOn)
   const selectedBodyIdRef = useRef(selectedBodyId)
   const onCenterKmFromSunChangeRef = useRef(onCenterKmFromSunChange)
-  const lightSpeedActiveRef = useRef(lightSpeedActive)
-  const lightSpeedMultiplierRef = useRef(lightSpeedMultiplier)
-  const onLightSpeedReachedEndRef = useRef(onLightSpeedReachedEnd)
-  const contentWidthPxRef = useRef(contentWidthPx)
+  const travelActiveRef = useRef(travelActive)
+  const travelPausedRef = useRef(travelPaused)
+  const travelKmPerSecondRef = useRef(travelKmPerSecond)
+  const travelEndKmRef = useRef(travelEndKm)
+  const onTravelReachedEndRef = useRef(onTravelReachedEnd)
   const onPinchZoomStartRef = useRef(onPinchZoomStart)
   const onPinchZoomToRef = useRef(onPinchZoomTo)
   const onPinchZoomEndRef = useRef(onPinchZoomEnd)
   const onWheelZoomStepRef = useRef(onWheelZoomStep)
+  const rulerUnitRef = useRef(rulerUnit)
+  const measureSpanRef = useRef(measureSpan)
+  const measureArmedRef = useRef(measureArmed)
+  const onMeasurePickRef = useRef(onMeasurePick)
+  const onBodySelectRef = useRef(onBodySelect)
+  const insetsRef = useRef(insets)
+  const syncLayoutRef = useRef<() => void>(() => {})
 
-  const setZoomAnchorFromCenter = useCallback((center: PinchZoomCenter) => {
-    const w = wrapperRef.current
-    const pxD = pxPerKmDistanceRef.current
-    if (w && pxD > 0) {
-      zoomAnchorRef.current = {
-        anchorKm: Math.max(
-          0,
-          (w.scrollLeft + center.offsetX - INSET_LEFT_CSS) / pxD
-        ),
-        centerOffsetX: center.offsetX,
-      }
+  bodyDisplayFilterRef.current = bodyDisplayFilter
+  pxPerKmSizeRef.current = pxPerKmSize
+  pxPerKmDistanceRef.current = pxPerKmDistance
+  orbitOnRef.current = orbitOn
+  selectedBodyIdRef.current = selectedBodyId
+  onCenterKmFromSunChangeRef.current = onCenterKmFromSunChange
+  travelActiveRef.current = travelActive
+  travelPausedRef.current = travelPaused
+  travelKmPerSecondRef.current = travelKmPerSecond
+  travelEndKmRef.current = travelEndKm
+  onTravelReachedEndRef.current = onTravelReachedEnd
+  rulerUnitRef.current = rulerUnit
+  measureSpanRef.current = measureSpan
+  measureArmedRef.current = measureArmed
+  onMeasurePickRef.current = onMeasurePick
+  onBodySelectRef.current = onBodySelect
+  insetsRef.current = insets
+
+  const stopAnimation = useCallback(() => {
+    if (animRef.current != null) {
+      cancelAnimationFrame(animRef.current)
+      animRef.current = null
     }
+  }, [])
+
+  const bumpCamera = useCallback(() => {
+    setCameraTick((tick) => tick + 1)
+  }, [])
+
+  const clampCamera = useCallback((km: number) => {
+    return clampCameraCenterKm(
+      km,
+      gutterRef.current.width,
+      DISTANCE_CANVAS_BASE_INSET_PX,
+      pxPerKmDistanceRef.current
+    )
+  }, [])
+
+  const animateCameraTo = useCallback(
+    (targetKm: number) => {
+      stopAnimation()
+      const start = cameraRef.current
+      const target = clampCamera(targetKm)
+      const t0 = performance.now()
+      const step = (now: number) => {
+        const u = Math.min(1, (now - t0) / CAMERA_ANIMATION_MS)
+        const eased = 1 - (1 - u) ** 3
+        cameraRef.current = clampCamera(start + (target - start) * eased)
+        bumpCamera()
+        if (u < 1) animRef.current = requestAnimationFrame(step)
+        else animRef.current = null
+      }
+      animRef.current = requestAnimationFrame(step)
+    },
+    [bumpCamera, clampCamera, stopAnimation]
+  )
+
+  const applyCameraCommand = useCallback(
+    (command: DistanceCameraCommand) => {
+      if (!(gutterRef.current.width > 0)) {
+        pendingCommandRef.current = command
+        return
+      }
+      stopAnimation()
+      cameraReadyRef.current = true
+      const playing = travelActiveRef.current && !travelPausedRef.current
+      if (command.type === "home") {
+        cameraRef.current = initialCameraCenterKm(
+          gutterRef.current.width,
+          DISTANCE_CANVAS_BASE_INSET_PX,
+          pxPerKmDistanceRef.current
+        )
+        if (homeFollowTimerRef.current != null) {
+          clearTimeout(homeFollowTimerRef.current)
+          homeFollowTimerRef.current = null
+        }
+        homeFollowPxRef.current = command.followScale === true
+        if (command.followScale) {
+          homeFollowTimerRef.current = setTimeout(() => {
+            homeFollowPxRef.current = false
+            homeFollowTimerRef.current = null
+          }, 500)
+        }
+        bumpCamera()
+        return
+      }
+      homeFollowPxRef.current = false
+      const behavior = playing ? "instant" : command.behavior
+      if (behavior === "instant") {
+        cameraRef.current = clampCamera(command.km)
+        bumpCamera()
+        return
+      }
+      animateCameraTo(command.km)
+    },
+    [animateCameraTo, bumpCamera, clampCamera, stopAnimation]
+  )
+
+  const setZoomAnchor = useCallback((center: PinchZoomCenter) => {
+    const px = pxPerKmDistanceRef.current
+    if (!(px > 0)) return
+    zoomAnchorRef.current = {
+      km: screenXToWorldKm(
+        center.offsetX,
+        cameraRef.current,
+        gutterRef.current.centerX,
+        px
+      ),
+      screenX: center.offsetX,
+    }
+    homeFollowPxRef.current = false
   }, [])
 
   useLayoutEffect(() => {
@@ -855,17 +1095,24 @@ export function DistanceCanvas({
     onWheelZoomStepRef.current = onWheelZoomStep
   }, [onPinchZoomStart, onPinchZoomTo, onPinchZoomEnd, onWheelZoomStep])
 
+  const travelLocksMap = travelActive && !travelPaused
+
   usePinchZoom(wrapperRef, {
-    enabled: Boolean(onPinchZoomTo) && !lightSpeedActive,
+    enabled: Boolean(onPinchZoomTo) && !travelLocksMap,
     wheelZoomShiftKey: true,
     wheelZoomCtrlKey: true,
-    onGestureStart: (center: PinchZoomCenter) => {
-      setZoomAnchorFromCenter(center)
+    onGestureStart: (center) => {
+      panRef.current = null
+      setGrabbing(false)
+      setZoomAnchor(center)
       onPinchZoomStartRef.current?.()
     },
     onZoomTo: (factor, center) => {
       if (zoomAnchorRef.current) {
-        zoomAnchorRef.current.centerOffsetX = center.offsetX
+        zoomAnchorRef.current = {
+          ...zoomAnchorRef.current,
+          screenX: center.offsetX,
+        }
       }
       onPinchZoomToRef.current?.(factor)
     },
@@ -880,117 +1127,161 @@ export function DistanceCanvas({
       onPinchZoomEndRef.current?.()
     },
     onWheelZoomStep: (direction, center) => {
-      setZoomAnchorFromCenter(center)
+      setZoomAnchor(center)
       onWheelZoomStepRef.current?.(direction)
     },
   })
 
   useLayoutEffect(() => {
-    onCenterKmFromSunChangeRef.current = onCenterKmFromSunChange
-  })
+    bodiesRef.current = collectDistanceBodies(model, json)
+  }, [model, json])
 
   useLayoutEffect(() => {
-    lightSpeedActiveRef.current = lightSpeedActive
-  }, [lightSpeedActive])
-
-  useLayoutEffect(() => {
-    lightSpeedMultiplierRef.current = lightSpeedMultiplier
-  }, [lightSpeedMultiplier])
-
-  useLayoutEffect(() => {
-    contentWidthPxRef.current = contentWidthPx
-  }, [contentWidthPx])
-
-  useLayoutEffect(() => {
-    onLightSpeedReachedEndRef.current = onLightSpeedReachedEnd
-  })
-
-  const onContentPointerDown = useCallback(
-    (e: PointerEvent<HTMLDivElement>) => {
-      if (!e.isPrimary) return
-      if (!onBodySelect) return
-      const t = e.target
-      if (!(t instanceof Element)) return
-      const el = t.closest("[data-body-id]")
-      const id = el?.getAttribute("data-body-id")
-      onBodySelect(id ?? null)
-    },
-    [onBodySelect]
-  )
-
-  /** Vertical wheel (and dominant trackpad axis) scrolls horizontally. */
-  useLayoutEffect(() => {
-    const wrapper = wrapperRef.current
-    if (!wrapper) return
-    const onWheel = (e: WheelEvent) => {
-      if (lightSpeedActiveRef.current) {
-        e.preventDefault()
-        return
-      }
-      const dy = e.deltaY
-      const dx = e.deltaX
-      const dominant = Math.abs(dy) >= Math.abs(dx) ? dy : dx
-      if (dominant === 0) return
-      e.preventDefault()
-      const factor =
-        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? wrapper.clientWidth : 1
-      wrapper.scrollLeft += dominant * factor
+    const px = pxPerKmDistance
+    pxPerKmDistanceRef.current = px
+    if (!cameraReadyRef.current || !(gutterRef.current.width > 0)) {
+      bumpCamera()
+      return
     }
-    wrapper.addEventListener("wheel", onWheel, { passive: false })
-    return () => wrapper.removeEventListener("wheel", onWheel)
-  }, [])
-
-  useLayoutEffect(() => {
-    const wrapper = wrapperRef.current
-    if (!wrapper) return
-
-    function emitCenterKmFromSun() {
-      const cb = onCenterKmFromSunChangeRef.current
-      if (!cb) return
-      const w = wrapperRef.current
-      if (!w) {
-        cb(null)
-        return
-      }
-      const vw = w.clientWidth ?? 0
-      const hCss = w.clientHeight ?? 0
-      if (vw < 16 || hCss < 16) {
-        cb(null)
-        return
-      }
-      const pxD = pxPerKmDistanceRef.current
-      if (!(pxD > 0)) {
-        cb(null)
-        return
-      }
-      const km = Math.max(
-        0,
-        (w.scrollLeft + vw / 2 - INSET_LEFT_CSS) / pxD
+    const anchor = zoomAnchorRef.current
+    if (anchor && px > 0) {
+      cameraRef.current = clampCamera(
+        anchorCameraAfterZoom({
+          anchorKm: anchor.km,
+          anchorScreenX: anchor.screenX,
+          gutterCenterX: gutterRef.current.centerX,
+          pxPerKmDistance: px,
+        })
       )
-      cb(km)
+      homeFollowPxRef.current = false
+    } else if (homeFollowPxRef.current && px > 0) {
+      cameraRef.current = initialCameraCenterKm(
+        gutterRef.current.width,
+        DISTANCE_CANVAS_BASE_INSET_PX,
+        px
+      )
+      homeFollowPxRef.current = false
+    } else {
+      cameraRef.current = clampCamera(cameraRef.current)
     }
+    bumpCamera()
+  }, [bumpCamera, clampCamera, pxPerKmDistance])
 
-    function syncLayout() {
-      try {
-        const viewportW = wrapper!.clientWidth ?? 0
-        const hCss = wrapper!.clientHeight ?? 0
-        if (viewportW < 16 || hCss < 16) return
+  useLayoutEffect(() => {
+    if (!cameraCommand) return
+    if (appliedCommandTokenRef.current === cameraCommand.token) return
+    appliedCommandTokenRef.current = cameraCommand.token
+    applyCameraCommand(cameraCommand)
+  }, [applyCameraCommand, cameraCommand])
 
-        const ctx = getMeasureCtx()
-        if (!ctx) return
+  useLayoutEffect(() => {
+    if (!travelActive || travelPaused) return
+    let raf = 0
+    let last = performance.now()
+    let ended = false
+    const tick = (now: number) => {
+      if (ended) return
+      const dt = Math.min(0.08, Math.max(0, (now - last) / 1000))
+      last = now
+      if (animRef.current != null) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
+      const px = pxPerKmDistanceRef.current
+      const width = gutterRef.current.width
+      if (!(px > 0) || !(width > 0)) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
+      let km = cameraRef.current + travelKmPerSecondRef.current * dt
+      const endKm = travelEndKmRef.current
+      if (endKm > 0 && km >= endKm) {
+        cameraRef.current = clampCameraCenterKm(
+          endKm,
+          width,
+          DISTANCE_CANVAS_BASE_INSET_PX,
+          px
+        )
+        bumpCamera()
+        ended = true
+        onTravelReachedEndRef.current?.()
+        return
+      }
+      cameraRef.current = clampCameraCenterKm(
+        km,
+        width,
+        DISTANCE_CANVAS_BASE_INSET_PX,
+        px
+      )
+      bumpCamera()
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      ended = true
+      cancelAnimationFrame(raf)
+    }
+  }, [bumpCamera, travelActive, travelPaused])
 
-        const bodiesAll = collectDistanceBodies(model, json)
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
 
+    const syncLayout = () => {
+      const viewportW = wrapper.clientWidth ?? 0
+      const viewportH = wrapper.clientHeight ?? 0
+      if (viewportW < 16 || viewportH < 16) return
+      const ctx = getMeasureCtx()
+      if (!ctx) return
+
+      const liveInsets = insetsRef.current
+      const gutterLeft = Math.max(0, liveInsets.left)
+      const gutterRight = Math.max(gutterLeft + 1, viewportW - liveInsets.right)
+      const gutterWidth = gutterRight - gutterLeft
+      const gutterCenterX = gutterLeft + gutterWidth / 2
+      gutterRef.current = { width: gutterWidth, centerX: gutterCenterX }
+
+      const pxD = pxPerKmDistanceRef.current
+      const pxS = pxPerKmSizeRef.current
+      if (!cameraReadyRef.current && pxD > 0) {
+        cameraRef.current = initialCameraCenterKm(
+          gutterWidth,
+          DISTANCE_CANVAS_BASE_INSET_PX,
+          pxD
+        )
+        cameraReadyRef.current = true
+      }
+      const pending = pendingCommandRef.current
+      if (pending && gutterWidth > 0) {
+        pendingCommandRef.current = null
+        applyCameraCommand(pending)
+      }
+      if (pxD > 0) {
+        cameraRef.current = clampCameraCenterKm(
+          cameraRef.current,
+          gutterWidth,
+          DISTANCE_CANVAS_BASE_INSET_PX,
+          pxD
+        )
+      }
+
+      const project = (km: number) =>
+        worldKmToScreenX(km, cameraRef.current, gutterCenterX, pxD)
+
+      const bodiesAll = bodiesRef.current
       const bodiesFiltered = filterSizeCanvasBodiesForDisplay(
         bodiesAll,
         bodyDisplayFilterRef.current,
-        Math.max(pxPerKmSizeRef.current, Number.EPSILON),
+        Math.max(pxS, Number.EPSILON),
         0
       ) as DistanceBody[]
+      const parents = parentKmByCatalogId(bodiesAll)
+      const midY = viewportH / 2
+      const margin = DISTANCE_VIEW_CULL_MARGIN_PX
 
       const entries: LayoutEntry[] = bodiesFiltered
         .map((b) => {
-          const raw = b.row.diameterKm * pxPerKmSizeRef.current
+          const raw = b.row.diameterKm * pxS
           const trueDiameterPx =
             Number.isFinite(raw) && raw > 0 ? raw : Number.EPSILON
           const isProxyDisk = trueDiameterPx < 1
@@ -1007,72 +1298,57 @@ export function DistanceCanvas({
         })
         .sort((a, b) => a.drawDiameterPx - b.drawDiameterPx)
 
-      const midY = hCss / 2
+      const worldKmById = new Map<string, number>()
       const posById = new Map<string, { cx: number; cy: number }>()
-
-      const parentPosByCatalogId = new Map<string, number>()
-      for (const e of entries) {
-        if (e.kind === "planet" || e.kind === "dwarf") {
-          const x0 =
-            INSET_LEFT_CSS + e.distanceFromSunKm * pxPerKmDistanceRef.current
-          parentPosByCatalogId.set(e.row.id, x0)
+      for (const entry of entries) {
+        const km = bodyWorldKm(entry, parents)
+        if (km == null) continue
+        worldKmById.set(entry.canvasId, km)
+        let cx = project(km)
+        if (
+          entry.kind === "star" &&
+          shouldAnchorDiskOnLeft(entry.drawDiameterPx, viewportW, viewportH)
+        ) {
+          const homeScreen = gutterLeft + DISTANCE_CANVAS_BASE_INSET_PX
+          const sliver = leftSliverAnchorCenter(
+            entry.drawDiameterPx,
+            viewportH,
+            OVERSIZED_DISK_VISIBLE_ARC_PX,
+            homeScreen
+          )
+          cx += sliver.cx - homeScreen
         }
+        posById.set(entry.canvasId, { cx, cy: midY })
       }
 
-      for (const e of entries) {
-        let cx =
-          INSET_LEFT_CSS + e.distanceFromSunKm * pxPerKmDistanceRef.current
-        if (e.kind === "moon" && e.parentPlanetId) {
-          const parentX = parentPosByCatalogId.get(e.parentPlanetId)
-          if (parentX != null) {
-            cx =
-              parentX +
-              (e.moonOrbitKm ?? 0) * pxPerKmDistanceRef.current
-          }
-        }
-        posById.set(e.canvasId, { cx, cy: midY })
-      }
-
-      for (const e of entries) {
-        if (e.kind !== "star") continue
-        if (!shouldAnchorDiskOnLeft(e.drawDiameterPx, viewportW, hCss))
-          continue
-        const anchor = leftSliverAnchorCenter(
-          e.drawDiameterPx,
-          hCss,
-          OVERSIZED_DISK_VISIBLE_ARC_PX,
-          INSET_LEFT_CSS
+      const visible = entries.filter((entry) => {
+        const pos = posById.get(entry.canvasId)
+        if (!pos) return false
+        return isScreenIntervalVisible(
+          pos.cx,
+          entry.drawDiameterPx / 2,
+          viewportW,
+          margin
         )
-        posById.set(e.canvasId, anchor)
-      }
+      })
 
       const moonPreferredLaneByCanvasId = new Map<string, number>()
-      const moonsByParentCatalogId = new Map<string, LayoutEntry[]>()
-      for (const e of entries) {
-        if (e.kind !== "moon" || !e.parentPlanetId) continue
-        const pid = e.parentPlanetId
-        const arr = moonsByParentCatalogId.get(pid) ?? []
-        arr.push(e)
-        moonsByParentCatalogId.set(pid, arr)
+      const moonsByParent = new Map<string, LayoutEntry[]>()
+      for (const entry of visible) {
+        if (entry.kind !== "moon" || !entry.parentPlanetId) continue
+        const group = moonsByParent.get(entry.parentPlanetId) ?? []
+        group.push(entry)
+        moonsByParent.set(entry.parentPlanetId, group)
       }
-      for (const group of moonsByParentCatalogId.values()) {
-        group.sort((a, b) => {
-          const ao = a.moonOrbitKm
-          const bo = b.moonOrbitKm
-          if (ao != null && bo != null && ao !== bo) return ao - bo
-          if (ao != null && bo == null) return -1
-          if (ao == null && bo != null) return 1
-          const ax = posById.get(a.canvasId)?.cx ?? 0
-          const bx = posById.get(b.canvasId)?.cx ?? 0
-          const pid = a.parentPlanetId!
-          const px = parentPosByCatalogId.get(pid) ?? 0
-          return ax - px - (bx - px)
-        })
-        const N = group.length
-        for (let i = 0; i < N; i++) {
+      for (const group of moonsByParent.values()) {
+        group.sort((a, b) => (a.moonOrbitKm ?? 0) - (b.moonOrbitKm ?? 0))
+        const count = group.length
+        for (let i = 0; i < count; i++) {
           const sign = i % 2 === 0 ? -1 : 1
-          const lane = sign * (N - i)
-          moonPreferredLaneByCanvasId.set(group[i]!.canvasId, lane)
+          moonPreferredLaneByCanvasId.set(
+            group[i]!.canvasId,
+            sign * (count - i)
+          )
         }
       }
 
@@ -1090,32 +1366,22 @@ export function DistanceCanvas({
       }
 
       const items: DistanceLayoutItem[] = []
-
-      for (const e of entries) {
-        const pos = posById.get(e.canvasId)
-        if (!pos) continue
-        if (
-          !Number.isFinite(pos.cx) ||
-          pos.cx > MAX_SAFE_DISTANCE_RENDER_PX
-        ) {
-          continue
-        }
-
-        const rDisk = e.drawDiameterPx / 2
+      for (const entry of visible) {
+        const pos = posById.get(entry.canvasId)
+        if (!pos || !Number.isFinite(pos.cx)) continue
+        const rDisk = entry.drawDiameterPx / 2
         const { w: labelW, h: labelH } = measureCanvasLabelBox(
           ctx,
-          e.row.name,
+          entry.row.name,
           CANVAS_BODY_LABEL_FONT_LARGE
         )
-
         const starAnchoredLeft =
-          e.kind === "star" &&
-          shouldAnchorDiskOnLeft(e.drawDiameterPx, viewportW, hCss)
-
+          entry.kind === "star" &&
+          shouldAnchorDiskOnLeft(entry.drawDiameterPx, viewportW, viewportH)
         const canTryInsideDisk =
-          (e.kind === "planet" ||
-            e.kind === "dwarf" ||
-            e.kind === "star") &&
+          (entry.kind === "planet" ||
+            entry.kind === "dwarf" ||
+            entry.kind === "star") &&
           !starAnchoredLeft &&
           canvasLabelFitsInsideDiskHorizontalCount(
             labelW,
@@ -1125,7 +1391,6 @@ export function DistanceCanvas({
           )
 
         let rawLabel: CanvasBodyLabelRect
-
         if (canTryInsideDisk) {
           rawLabel = {
             left: pos.cx - labelW / 2,
@@ -1133,543 +1398,499 @@ export function DistanceCanvas({
             right: pos.cx + labelW / 2,
             bottom: pos.cy + labelH / 2,
           }
-          laneHintsByCanvasId.set(e.canvasId, { isLabelInsideDisk: true })
+          laneHintsByCanvasId.set(entry.canvasId, { isLabelInsideDisk: true })
         } else {
           rawLabel = bodyCircleLabelRect(
             ctx,
-            e.row.name,
+            entry.row.name,
             pos.cx,
             pos.cy,
-            e.drawDiameterPx,
+            entry.drawDiameterPx,
             { forceOutside: true, font: CANVAS_BODY_LABEL_FONT_LARGE }
           )
-          if (e.kind === "planet" || e.kind === "dwarf") {
+          if (entry.kind === "planet" || entry.kind === "dwarf") {
             const labelWidth = rawLabel.right - rawLabel.left
             const labelHeight = rawLabel.bottom - rawLabel.top
             const gap = 6
             const right = pos.cx - rDisk - gap
-            const bottom = (pos.cy - rDisk) - PLANET_LABEL_GAP_ABOVE_DISK_PX
+            const bottom = pos.cy - rDisk - PLANET_LABEL_GAP_ABOVE_DISK_PX
             rawLabel = {
               left: right - labelWidth,
               top: bottom - labelHeight,
               right,
               bottom,
             }
-            laneHintsByCanvasId.set(e.canvasId, {
+            laneHintsByCanvasId.set(entry.canvasId, {
               lockNaturalRect: true,
               leaderAttachment: "left-elbow",
             })
           }
         }
-        const inflatePx = e.isProxyDisk ? 12 : 6
-        const labelHitRect = expandRectToMinimumHitSize(
-          inflateCanvasLabelRect(rawLabel, inflatePx)
-        )
 
         items.push({
-          canvasId: e.canvasId,
-          name: e.row.name,
-          src: e.src,
+          canvasId: entry.canvasId,
+          name: entry.row.name,
+          src: entry.src,
           cx: pos.cx,
           cy: pos.cy,
-          drawDiameterPx: e.drawDiameterPx,
-          isProxyDisk: e.isProxyDisk,
+          drawDiameterPx: entry.drawDiameterPx,
+          isProxyDisk: entry.isProxyDisk,
           labelRect: rawLabel,
-          labelHitRect,
+          labelHitRect: expandRectToMinimumHitSize(
+            inflateCanvasLabelRect(rawLabel, entry.isProxyDisk ? 12 : 6)
+          ),
           leader: null,
         })
       }
 
-      const laneInputs = items.map((it) => {
-        const hint = laneHintsByCanvasId.get(it.canvasId)
-        return {
-          id: it.canvasId,
-          cx: it.cx,
-          cy: it.cy,
-          diskRadiusPx: it.drawDiameterPx / 2,
-          isLabelInsideDisk: hint?.isLabelInsideDisk === true,
-          naturalRect: it.labelRect,
-          preferredLane: hint?.preferredLane,
-          lockNaturalRect: hint?.lockNaturalRect,
-          leaderAttachment: hint?.leaderAttachment,
-        }
-      })
-
-      const placements = resolveDistanceLabelLanes(laneInputs)
-
-      const resolvedItems: DistanceLayoutItem[] = items.map((it) => {
-        const p = placements.get(it.canvasId)
-        const labelRect = p?.labelRect ?? it.labelRect
-        const leader = p?.leader ?? null
-        const inflatePx = it.isProxyDisk ? 12 : 6
-        const labelHitRect = expandRectToMinimumHitSize(
-          inflateCanvasLabelRect(labelRect, inflatePx)
-        )
-        return {
-          ...it,
-          labelRect,
-          labelHitRect,
-          leader,
-        }
-      })
-
-      let rightExtent = viewportW
-      for (const it of resolvedItems) {
-        rightExtent = Math.max(
-          rightExtent,
-          it.cx + it.drawDiameterPx / 2,
-          it.labelHitRect.right
-        )
-        if (it.leader) {
-          for (const p of it.leader.points) {
-            if (p.x > rightExtent) rightExtent = p.x
+      const placements = resolveDistanceLabelLanes(
+        items.map((item) => {
+          const hint = laneHintsByCanvasId.get(item.canvasId)
+          return {
+            id: item.canvasId,
+            cx: item.cx,
+            cy: item.cy,
+            diskRadiusPx: item.drawDiameterPx / 2,
+            isLabelInsideDisk: hint?.isLabelInsideDisk === true,
+            naturalRect: item.labelRect,
+            preferredLane: hint?.preferredLane,
+            lockNaturalRect: hint?.lockNaturalRect,
+            leaderAttachment: hint?.leaderAttachment,
           }
+        })
+      )
+
+      const resolvedItems = items.map((item) => {
+        const placement = placements.get(item.canvasId)
+        const labelRect = placement?.labelRect ?? item.labelRect
+        return {
+          ...item,
+          labelRect,
+          leader: placement?.leader ?? null,
+          labelHitRect: expandRectToMinimumHitSize(
+            inflateCanvasLabelRect(labelRect, item.isProxyDisk ? 12 : 6)
+          ),
         }
-      }
+      })
 
-      let orbitOverlayNext: OrbitOverlayLayout | null = null
-      const pxD = pxPerKmDistanceRef.current
-      if (
-        orbitOnRef.current &&
-        selectedBodyIdRef.current &&
-        pxD > 0
-      ) {
-        const selId = selectedBodyIdRef.current
-        const bodyForOrbit = bodiesAll.find((b) => b.canvasId === selId)
-        const selPosForOrbit = posById.get(selId)
-        const selPastRenderLimit =
-          selPosForOrbit != null &&
-          Number.isFinite(selPosForOrbit.cx) &&
-          selPosForOrbit.cx > MAX_SAFE_DISTANCE_RENDER_PX
+      let orbit: OrbitOverlayLayout | null = null
+      if (orbitOnRef.current && selectedBodyIdRef.current && pxD > 0) {
+        const selected = bodiesAll.find(
+          (body) => body.canvasId === selectedBodyIdRef.current
+        )
+        const entry = entries.find(
+          (item) => item.canvasId === selectedBodyIdRef.current
+        )
         if (
-          bodyForOrbit &&
-          bodyForOrbit.kind !== "star" &&
-          !selPastRenderLimit
+          selected &&
+          entry &&
+          selected.kind !== "star" &&
+          selected.perihelionKm != null &&
+          selected.aphelionKm != null &&
+          Number.isFinite(selected.perihelionKm) &&
+          Number.isFinite(selected.aphelionKm)
         ) {
-          const periKm = bodyForOrbit.perihelionKm
-          const apKm = bodyForOrbit.aphelionKm
-          if (
-            periKm != null &&
-            apKm != null &&
-            Number.isFinite(periKm) &&
-            Number.isFinite(apKm) &&
-            periKm >= 0 &&
-            apKm >= 0
-          ) {
-            let parentX: number | null = null
-            if (
-              bodyForOrbit.kind === "moon" &&
-              bodyForOrbit.parentPlanetId
-            ) {
-              const parentBody = bodiesAll.find(
-                (p) =>
-                  (p.kind === "planet" || p.kind === "dwarf") &&
-                  p.row.id === bodyForOrbit.parentPlanetId
-              )
-              if (
-                parentBody &&
-                Number.isFinite(parentBody.distanceFromSunKm)
-              ) {
-                parentX =
-                  INSET_LEFT_CSS + parentBody.distanceFromSunKm * pxD
-              }
-            } else {
-              parentX = INSET_LEFT_CSS
-            }
-
-            if (parentX != null) {
-              const periX = parentX + periKm * pxD
-              const apoX = parentX + apKm * pxD
-              if (
-                Math.max(periX, apoX) > MAX_SAFE_DISTANCE_RENDER_PX
-              ) {
-                /* Orbit markers would exceed browser layout limits */
-              } else {
-              const entry = entries.find((e) => e.canvasId === selId)
-              if (entry) {
-                const D = entry.drawDiameterPx
-                const r = D / 2
-                const cy = midY
-                const minCx = Math.min(periX, apoX)
-                const maxCx = Math.max(periX, apoX)
-                const zoneHeight = Math.max(D, ORBIT_ZONE_MIN_HEIGHT_PX)
-                const zoneTop = midY - zoneHeight / 2
-                const zoneLeft = minCx - r
-                const zoneWidth = Math.max(D, maxCx - minCx + D)
-
-                const orbitKindClass = sizeBodyKindToBodyClass(
-                  bodyForOrbit.kind
+          const parentWorld =
+            selected.kind === "moon" && selected.parentPlanetId
+              ? (parents.get(selected.parentPlanetId) ?? null)
+              : 0
+          if (parentWorld != null) {
+            const periX = project(parentWorld + selected.perihelionKm)
+            const apoX = project(parentWorld + selected.aphelionKm)
+            const minCx = Math.min(periX, apoX)
+            const maxCx = Math.max(periX, apoX)
+            if (maxCx >= -margin && minCx <= viewportW + margin) {
+              const D = entry.drawDiameterPx
+              const r = D / 2
+              const lineX1 = clampLine(minCx, viewportW)
+              const lineX2 = clampLine(maxCx, viewportW)
+              const zoneHeight = Math.max(D, ORBIT_ZONE_MIN_HEIGHT_PX)
+              const orbitKindClass = sizeBodyKindToBodyClass(selected.kind)
+              const orbitStyle = BODY_CLASS_STYLE[orbitKindClass]
+              const periLabel =
+                selected.kind === "moon" ? "Periapsis" : "Perihelion"
+              const apoLabel =
+                selected.kind === "moon" ? "Apoapsis" : "Aphelion"
+              const markerAt = (
+                x: number,
+                label: string,
+                above: boolean
+              ): OrbitApsisMarkerLayout | null => {
+                if (x < -300 || x > viewportW + 300) return null
+                const { w: lw, h: lh } = measureCanvasLabelBox(
+                  ctx,
+                  label,
+                  CANVAS_BODY_LABEL_FONT_LARGE
                 )
-                const orbitStyle = BODY_CLASS_STYLE[orbitKindClass]
-                const dashArr =
+                const labelGap = entry.isProxyDisk ? 8 : 6
+                return {
+                  cx: x,
+                  cy: midY,
+                  src: entry.src,
+                  drawDiameterPx: D,
+                  isProxyDisk: entry.isProxyDisk,
+                  label,
+                  labelLeft: x - lw / 2,
+                  labelTop: above
+                    ? midY - (entry.isProxyDisk ? 0 : r) - labelGap - lh
+                    : midY + (entry.isProxyDisk ? 0 : r) + labelGap,
+                }
+              }
+              const svgLeft = Math.min(lineX1, lineX2) - 4
+              const svgWidth = Math.max(1, Math.abs(lineX2 - lineX1) + 8)
+              orbit = {
+                zoneLeft: Math.max(-40, Math.min(periX, apoX) - r),
+                zoneTop: midY - zoneHeight / 2,
+                zoneWidth: Math.max(
+                  D,
+                  Math.min(viewportW + 80, maxCx + r) - Math.max(-40, minCx - r)
+                ),
+                zoneHeight,
+                svgLeft,
+                svgTop: midY - 4,
+                svgWidth,
+                svgHeight: 8,
+                lineX1Local: lineX1 - svgLeft,
+                lineYLocal: 4,
+                lineX2Local: lineX2 - svgLeft,
+                lineY2Local: 4,
+                strokeDasharray:
                   orbitStyle.dash.length > 0
                     ? orbitStyle.dash.join(" ")
-                    : undefined
-
-                const periLabel =
-                  bodyForOrbit.kind === "moon" ? "Periapsis" : "Perihelion"
-                const apoLabel =
-                  bodyForOrbit.kind === "moon" ? "Apoapsis" : "Aphelion"
-
-                const { w: periLw, h: periLh } = measureCanvasLabelBox(
-                  ctx,
-                  periLabel,
-                  CANVAS_BODY_LABEL_FONT_LARGE
-                )
-                const { w: apoLw } = measureCanvasLabelBox(
-                  ctx,
-                  apoLabel,
-                  CANVAS_BODY_LABEL_FONT_LARGE
-                )
-
-                const labelGap = 6
-                const proxyLabelGap = 8
-                let periLabelLeft: number
-                let periLabelTop: number
-                let apoLabelLeft: number
-                let apoLabelTop: number
-
-                if (entry.isProxyDisk) {
-                  periLabelLeft = periX - periLw / 2
-                  periLabelTop = cy - proxyLabelGap - periLh
-                  apoLabelLeft = apoX - apoLw / 2
-                  apoLabelTop = cy + proxyLabelGap
-                } else {
-                  periLabelLeft = periX - periLw / 2
-                  periLabelTop = cy - r - labelGap - periLh
-                  apoLabelLeft = apoX - apoLw / 2
-                  apoLabelTop = cy + r + labelGap
-                }
-
-                const lineY = midY
-                const linePad = 4
-                const svgLeft = minCx - linePad
-                const svgTop = lineY - linePad
-                const svgWidth = Math.max(1, maxCx - minCx + 2 * linePad)
-                const svgHeight = 2 * linePad
-
-                const strokeOpacityRaw = orbitStyle.alpha
-                const strokeOpacity =
-                  strokeOpacityRaw > 0 ? strokeOpacityRaw : 0.45
-
-                orbitOverlayNext = {
-                  zoneLeft,
-                  zoneTop,
-                  zoneWidth,
-                  zoneHeight,
-                  svgLeft,
-                  svgTop,
-                  svgWidth,
-                  svgHeight,
-                  lineX1Local: minCx - svgLeft,
-                  lineYLocal: lineY - svgTop,
-                  lineX2Local: maxCx - svgLeft,
-                  lineY2Local: lineY - svgTop,
-                  strokeDasharray: dashArr,
-                  stroke: orbitStyle.color,
-                  strokeWidth: orbitStyle.width,
-                  strokeOpacity,
-                  peri: {
-                    cx: periX,
-                    cy,
-                    src: entry.src,
-                    drawDiameterPx: D,
-                    isProxyDisk: entry.isProxyDisk,
-                    label: periLabel,
-                    labelLeft: periLabelLeft,
-                    labelTop: periLabelTop,
-                  },
-                  apo: {
-                    cx: apoX,
-                    cy,
-                    src: entry.src,
-                    drawDiameterPx: D,
-                    isProxyDisk: entry.isProxyDisk,
-                    label: apoLabel,
-                    labelLeft: apoLabelLeft,
-                    labelTop: apoLabelTop,
-                  },
-                }
-
-                rightExtent = Math.max(
-                  rightExtent,
-                  zoneLeft + zoneWidth,
-                  periLabelLeft + periLw,
-                  apoLabelLeft + apoLw,
-                  maxCx + r
-                )
-              }
+                    : undefined,
+                stroke: orbitStyle.color,
+                strokeWidth: orbitStyle.width,
+                strokeOpacity: orbitStyle.alpha > 0 ? orbitStyle.alpha : 0.45,
+                peri: markerAt(periX, periLabel, true),
+                apo: markerAt(apoX, apoLabel, false),
               }
             }
           }
         }
       }
 
-      const regionOverlaysNext: DistanceRegionStripLayout[] = []
+      const regions: RegionView[] = []
       if (pxD > 0) {
         for (const region of DISTANCE_REGIONS) {
-          const regionMeasure = measureCanvasLabelBox(
+          const measured = measureCanvasLabelBox(
             ctx,
             region.label,
             CANVAS_BODY_LABEL_FONT_LARGE
           )
-          const layout = computeDistanceRegionStripLayout({
-            region,
-            insetLeftPx: INSET_LEFT_CSS,
+          const layout = layoutVisibleDistanceRegion({
+            innerKm: region.innerKm,
+            outerKm: region.outerKm,
+            labelIntervalPx: region.labelIntervalPx,
+            labelWidthPx: measured.w,
+            cameraCenterKm: cameraRef.current,
+            gutterCenterX,
             pxPerKmDistance: pxD,
-            midY,
-            labelMeasure: regionMeasure,
-            maxRenderPx: MAX_SAFE_DISTANCE_RENDER_PX,
+            viewportW,
+            marginPx: margin,
           })
           if (!layout) continue
-          regionOverlaysNext.push(layout)
-          rightExtent = Math.max(rightExtent, layout.xOuter)
-          for (const lb of layout.labels) {
-            rightExtent = Math.max(rightExtent, lb.right)
-          }
+          const y = midY + DISTANCE_REGION_BELOW_ECLIPTIC_PX
+          regions.push({
+            region,
+            y,
+            labelHeight: measured.h,
+            segments: layout.segments,
+            innerTickX: layout.innerTickX,
+            outerTickX: layout.outerTickX,
+            labels: layout.labelCenters.map((cx) => ({
+              left: cx - measured.w / 2,
+              top: y - measured.h / 2,
+              right: cx + measured.w / 2,
+            })),
+          })
         }
       }
 
-      const widthPx = Math.min(
-        MAX_SAFE_DISTANCE_RENDER_PX + INSET_RIGHT_CSS,
-        Math.max(viewportW, rightExtent + INSET_RIGHT_CSS)
+      const minKm = screenXToWorldKm(
+        gutterLeft,
+        cameraRef.current,
+        gutterCenterX,
+        pxD
       )
+      const maxKm = screenXToWorldKm(
+        gutterRight,
+        cameraRef.current,
+        gutterCenterX,
+        pxD
+      )
+      const ticks =
+        pxD > 0
+          ? buildDistanceRuler({
+              minKm,
+              maxKm,
+              pxPerKmDistance: pxD,
+              cameraCenterKm: cameraRef.current,
+              gutterCenterX,
+              unit: rulerUnitRef.current,
+              viewportW,
+            })
+          : []
 
-      const scrollPosById = new Map<string, { cx: number; cy: number }>()
-      for (const it of resolvedItems) {
-        scrollPosById.set(it.canvasId, { cx: it.cx, cy: it.cy })
+      const span = measureSpanRef.current
+      let measure: MeasureView | null = null
+      if (span && pxD > 0) {
+        measure = {
+          x1: project(span.leftKm),
+          x2: project(span.rightKm),
+          label: span.label,
+        }
       }
-      for (const ro of regionOverlaysNext) {
-        scrollPosById.set(ro.region.canvasId, {
-          cx: (ro.xInner + ro.xOuter) / 2,
-          cy: ro.y,
-        })
-      }
-      posByIdForScrollRef.current = scrollPosById
-      viewportWForScrollRef.current = viewportW
-      setContentWidthPx(widthPx)
-      setLayoutItems(resolvedItems)
-      setOrbitOverlay(orbitOverlayNext)
-      setRegionOverlays(regionOverlaysNext)
-      } finally {
-        emitCenterKmFromSun()
-      }
+
+      setScene({
+        items: resolvedItems,
+        orbit,
+        regions,
+        ticks,
+        measure,
+        view: {
+          viewportW,
+          viewportH,
+          midY,
+          gutterLeft,
+          gutterRight,
+          gutterCenterX,
+          gutterWidth,
+        },
+      })
+      onCenterKmFromSunChangeRef.current?.(Math.max(0, cameraRef.current))
     }
 
     syncLayoutRef.current = syncLayout
-
     const resizeObserver = new ResizeObserver(() => {
-      syncLayout()
+      syncLayoutRef.current()
     })
     resizeObserver.observe(wrapper)
-    const onWinResize = () => {
-      syncLayout()
-    }
-    const onScroll = () => {
-      emitCenterKmFromSun()
-    }
+    const onWinResize = () => syncLayoutRef.current()
     window.addEventListener("resize", onWinResize)
-    wrapper.addEventListener("scroll", onScroll, { passive: true })
-
     syncLayout()
-
     return () => {
-      syncLayoutRef.current = null
       resizeObserver.disconnect()
       window.removeEventListener("resize", onWinResize)
-      wrapper.removeEventListener("scroll", onScroll)
     }
-  }, [model, json])
+  }, [
+    applyCameraCommand,
+    bodyDisplayFilter,
+    cameraTick,
+    insets.left,
+    insets.right,
+    measureSpan,
+    model,
+    orbitOn,
+    pxPerKmDistance,
+    pxPerKmSize,
+    rulerUnit,
+    selectedBodyId,
+    json,
+  ])
 
   useLayoutEffect(() => {
-    bodyDisplayFilterRef.current = bodyDisplayFilter
-    syncLayoutRef.current?.()
-  }, [bodyDisplayFilter])
-
-  useLayoutEffect(() => {
-    pxPerKmSizeRef.current = pxPerKmSize
-    syncLayoutRef.current?.()
-  }, [pxPerKmSize])
-
-  useLayoutEffect(() => {
-    pxPerKmDistanceRef.current = pxPerKmDistance
-    syncLayoutRef.current?.()
-
-    const anchor = zoomAnchorRef.current
-    const w = wrapperRef.current
-    if (anchor && w && pxPerKmDistance > 0) {
-      const maxScroll = Math.max(0, w.scrollWidth - w.clientWidth)
-      const nextScroll = Math.min(
-        maxScroll,
-        Math.max(
-          0,
-          anchor.anchorKm * pxPerKmDistance +
-            INSET_LEFT_CSS -
-            anchor.centerOffsetX
-        )
-      )
-      w.scrollLeft = nextScroll
-    }
-  }, [pxPerKmDistance])
-
-  useLayoutEffect(() => {
-    orbitOnRef.current = orbitOn
-    syncLayoutRef.current?.()
-  }, [orbitOn])
-
-  useLayoutEffect(() => {
-    selectedBodyIdRef.current = selectedBodyId
-    syncLayoutRef.current?.()
-  }, [selectedBodyId])
-
-  useLayoutEffect(() => {
-    if (scrollToBodyToken <= 0 || scrollToBodyId == null) return
-    const wrapper = wrapperRef.current
-    const bodyId = scrollToBodyId
-    queueMicrotask(() => {
-      syncLayoutRef.current?.()
-      if (!wrapper) return
-      const posMap = posByIdForScrollRef.current
-      const vw = viewportWForScrollRef.current
-      const pos = posMap.get(bodyId)
-      if (!pos || !(vw > 0)) return
-
-      const scrollLeft = wrapper.scrollLeft
-      const visibleRight = scrollLeft + vw
-      const margin = 48
-      const fullyVisible =
-        pos.cx >= scrollLeft + margin && pos.cx <= visibleRight - margin
-      if (fullyVisible) return
-
-      wrapper.scrollTo({
-        left: Math.max(0, pos.cx - vw / 2),
-        behavior: "smooth",
-      })
-    })
-  }, [scrollToBodyId, scrollToBodyToken])
-
-  /** Auto-scroll at scaled c while light-speed visualizer is on. */
-  useLayoutEffect(() => {
-    if (!lightSpeedActive) return
     const wrapper = wrapperRef.current
     if (!wrapper) return
-
-    photonWorldXRef.current = wrapper.scrollLeft + wrapper.clientWidth / 2
-
-    let raf = 0
-    let last = performance.now()
-    let ended = false
-
-    const tick = (now: number) => {
-      if (ended) return
-      const w = wrapperRef.current
-      if (!w || !lightSpeedActiveRef.current) return
-
-      const dt = Math.min(0.08, Math.max(0, (now - last) / 1000))
-      last = now
-
-      const pxD = pxPerKmDistanceRef.current
-      const mult = lightSpeedMultiplierRef.current
-      const pxPerSec = LIGHT_SPEED_KM_PER_S * pxD * mult
-
-      const vw = w.clientWidth
-      const stripWidth =
-        contentWidthPxRef.current > 0
-          ? contentWidthPxRef.current
-          : w.scrollWidth
-      const maxScroll = Math.max(0, stripWidth - vw)
-      const endX = Math.max(0, stripWidth - INSET_RIGHT_CSS)
-      let x = photonWorldXRef.current ?? w.scrollLeft + vw / 2
-      x += pxPerSec * dt
-
-      if (x >= endX) {
-        photonWorldXRef.current = endX
-        w.scrollLeft = maxScroll
-        ended = true
-        onLightSpeedReachedEndRef.current?.()
+    const onWheel = (event: WheelEvent) => {
+      if (travelActiveRef.current && !travelPausedRef.current) {
+        event.preventDefault()
         return
       }
-
-      photonWorldXRef.current = x
-
-      const followAnchorScreenX = vw / 2
-      const desiredScrollLeft = Math.min(
-        maxScroll,
-        Math.max(0, x - followAnchorScreenX)
+      const dy = event.deltaY
+      const dx = event.deltaX
+      const dominant = Math.abs(dy) >= Math.abs(dx) ? dy : dx
+      if (dominant === 0) return
+      event.preventDefault()
+      const factor =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? wrapper.clientWidth
+            : 1
+      stopAnimation()
+      homeFollowPxRef.current = false
+      cameraRef.current = clampCamera(
+        panCameraByScreenPx(
+          cameraRef.current,
+          -dominant * factor,
+          pxPerKmDistanceRef.current
+        )
       )
-      if (desiredScrollLeft > w.scrollLeft) w.scrollLeft = desiredScrollLeft
-      raf = requestAnimationFrame(tick)
+      bumpCamera()
     }
+    wrapper.addEventListener("wheel", onWheel, { passive: false })
+    return () => wrapper.removeEventListener("wheel", onWheel)
+  }, [bumpCamera, clampCamera, stopAnimation])
 
-    raf = requestAnimationFrame(tick)
+  useLayoutEffect(() => {
     return () => {
-      ended = true
-      photonWorldXRef.current = null
-      cancelAnimationFrame(raf)
+      stopAnimation()
+      if (clearZoomAnchorTimerRef.current != null) {
+        clearTimeout(clearZoomAnchorTimerRef.current)
+      }
     }
-  }, [lightSpeedActive])
+  }, [stopAnimation])
 
-  const interactive = Boolean(onBodySelect) && !lightSpeedActive
+  const onContentPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || travelLocksMap) return
+    const target = event.target
+    if (
+      target instanceof Element &&
+      target.closest("button, a, input, select")
+    ) {
+      return
+    }
+    const bodyId =
+      target instanceof Element
+        ? (target.closest("[data-body-id]")?.getAttribute("data-body-id") ??
+          null)
+        : null
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      originCamera: cameraRef.current,
+      moved: false,
+      bodyId,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onContentPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current
+    if (!pan || pan.pointerId !== event.pointerId || travelLocksMap) return
+    const dx = event.clientX - pan.startX
+    if (!pan.moved && Math.abs(dx) < PAN_TAP_THRESHOLD_PX) return
+    if (!pan.moved) {
+      pan.moved = true
+      setGrabbing(true)
+      stopAnimation()
+      homeFollowPxRef.current = false
+    }
+    cameraRef.current = clampCamera(
+      panCameraByScreenPx(pan.originCamera, dx, pxPerKmDistanceRef.current)
+    )
+    bumpCamera()
+  }
+
+  const finishPan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current
+    if (!pan || pan.pointerId !== event.pointerId) return
+    panRef.current = null
+    setGrabbing(false)
+    if (pan.moved) return
+    const id = pan.bodyId
+    if (measureArmedRef.current) {
+      onMeasurePickRef.current?.(id)
+      return
+    }
+    onBodySelectRef.current?.(id)
+  }
+
+  const interactive = Boolean(onBodySelect) && !travelLocksMap
+  const view = scene.view
 
   return (
     <div
       ref={wrapperRef}
       className={cn(
-        "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-x-auto overflow-y-hidden bg-[#020617]",
-        lightSpeedActive && "touch-none"
+        "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-hidden bg-[#020617]",
+        travelLocksMap ? "touch-none" : "touch-none",
+        grabbing ? "cursor-grabbing" : interactive ? "cursor-grab" : undefined
       )}
-      style={lightSpeedActive ? { touchAction: "none" } : undefined}
       aria-label={
-        lightSpeedActive
-          ? "Light speed visualizer: auto-scrolling at scaled light speed."
-          : "Scaled distances: scroll horizontally to reach distant bodies; pinch with two fingers, Shift+wheel, or trackpad pinch to zoom scale; tap or click a disk or its name label to select."
+        travelLocksMap
+          ? "Travel visualizer is moving the map. Pause it to pan yourself."
+          : "Scaled distances from the Sun. Drag or scroll to pan. Pinch, Shift+wheel, or trackpad pinch to zoom. Tap a body or its name to select it."
       }
     >
       <div
         className={cn(
-          "relative h-full min-h-full",
-          interactive && "touch-none select-none",
-          lightSpeedActive && "pointer-events-none"
+          "relative h-full min-h-full w-full",
+          interactive && "select-none",
+          travelLocksMap && "pointer-events-none"
         )}
-        style={{
-          width:
-            contentWidthPx > 0 ? `${contentWidthPx}px` : "100%",
-          minWidth: "100%",
-        }}
         onPointerDown={interactive ? onContentPointerDown : undefined}
+        onPointerMove={interactive ? onContentPointerMove : undefined}
+        onPointerUp={interactive ? finishPan : undefined}
+        onPointerCancel={interactive ? finishPan : undefined}
         role="presentation"
       >
-        {orbitOverlay ? <OrbitUnderlay overlay={orbitOverlay} /> : null}
-        {regionOverlays.map((layout) => (
+        {view.gutterWidth > 0 ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute z-0 h-px bg-white/15"
+            style={{
+              left: view.gutterLeft,
+              width: view.gutterWidth,
+              top: view.midY,
+            }}
+          />
+        ) : null}
+        <DistanceRulerOverlay
+          ticks={scene.ticks}
+          gutterLeft={view.gutterLeft}
+          gutterRight={view.gutterRight}
+          top={travelActive ? 72 : 16}
+        />
+        {scene.orbit ? <OrbitUnderlay overlay={scene.orbit} /> : null}
+        {scene.regions.map((region) => (
           <DistanceRegionStrip
-            key={layout.region.canvasId}
-            layout={layout}
-            selected={selectedBodyId === layout.region.canvasId}
+            key={region.region.canvasId}
+            view={region}
+            selected={selectedBodyId === region.region.canvasId}
             interactive={interactive}
           />
         ))}
-        {layoutItems.map((item) => (
+        {scene.items.map((item) => (
           <DistanceBodyLayers
             key={item.canvasId}
             item={item}
             interactive={interactive}
             selected={item.canvasId === selectedBodyId}
-            stackBase={
-              orbitOverlay && item.canvasId === selectedBodyId ? 10 : 5
-            }
+            stackBase={scene.orbit && item.canvasId === selectedBodyId ? 10 : 5}
           />
         ))}
-        {orbitOverlay ? <OrbitApsisMarkers overlay={orbitOverlay} /> : null}
+        {scene.orbit ? <OrbitApsisMarkers overlay={scene.orbit} /> : null}
+        {scene.measure ? (
+          <MeasureBracket
+            measure={scene.measure}
+            viewportW={view.viewportW}
+            midY={view.midY}
+          />
+        ) : null}
         <LightSpeedPhoton
-          wrapperRef={wrapperRef}
-          worldXRef={photonWorldXRef}
-          active={lightSpeedActive}
+          screenX={view.gutterCenterX}
+          screenY={view.midY}
+          active={travelActive && view.viewportW > 0}
         />
       </div>
+      {measureBanner ? (
+        <div
+          className="pointer-events-none absolute z-20 flex justify-center px-3"
+          style={{
+            top: travelActive ? 64 : 12,
+            left: insets.left,
+            right: insets.right,
+          }}
+        >
+          <div className="pointer-events-auto flex max-w-[min(36rem,100%)] items-center gap-2 rounded-full border border-sky-400/40 bg-[#020617]/90 px-3 py-1.5 text-sm text-slate-100 shadow-lg">
+            <p className="min-w-0 leading-snug">{measureBanner.text}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="h-7 shrink-0"
+              onClick={measureBanner.onAction}
+            >
+              {measureBanner.actionLabel}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <LightSpeedParticles
         wrapperRef={wrapperRef}
-        active={lightSpeedActive}
-        multiplier={lightSpeedMultiplier}
+        active={travelActive}
+        kmPerSecond={travelKmPerSecond}
       />
     </div>
   )

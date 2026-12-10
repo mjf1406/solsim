@@ -175,6 +175,26 @@ describe("sizeLesson", () => {
     expect(formatStudentLengthImperial(0.034)).toBe("112 feet")
   })
 
+  it("compares against a chosen body instead of Earth", () => {
+    const lesson = sizeLesson({
+      catalogId: "499",
+      name: "Mars",
+      diameterKm: 6792,
+      radiusKm: 3396,
+      ...earthCompare,
+      compare: {
+        catalogId: "301",
+        name: "Moon",
+        diameterKm: 3474.8,
+        radiusKm: 1737.4,
+      },
+    })
+    const text = sizeLessonText(lesson!)
+    expect(text).toContain("times wider than the Moon")
+    expect(text).toContain("Moons could fit inside Mars")
+    expect(text).not.toContain("wider than Earth")
+  })
+
   it("returns null when Earth or the body has no size", () => {
     expect(
       sizeLesson({

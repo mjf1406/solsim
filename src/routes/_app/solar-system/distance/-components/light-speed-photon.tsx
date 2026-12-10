@@ -1,48 +1,26 @@
-import { useLayoutEffect, useRef, type RefObject } from "react"
-
 import { LIGHT_SPEED_PHOTON_DIAMETER_PX } from "@/lib/solar-system/distance/light-speed"
 import { cn } from "@/lib/utils"
 
 export function LightSpeedPhoton({
-  wrapperRef,
-  worldXRef,
+  screenX,
+  screenY,
   active,
 }: {
-  wrapperRef: RefObject<HTMLDivElement | null>
-  worldXRef: RefObject<number | null>
+  screenX: number
+  screenY: number
   active: boolean
 }) {
-  const rootRef = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    if (!active) return
-    const root = rootRef.current
-    const wrapper = wrapperRef.current
-    if (!root || !wrapper) return
-
-    let raf = 0
-    const tick = () => {
-      const w = wrapperRef.current
-      const el = rootRef.current
-      if (!w || !el) return
-      const cx = worldXRef.current ?? w.scrollLeft + w.clientWidth / 2
-      el.style.left = `${cx}px`
-      el.style.top = `${w.clientHeight / 2}px`
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [active, wrapperRef, worldXRef])
-
-  if (!active) return null
+  if (!active || !Number.isFinite(screenX) || !Number.isFinite(screenY)) {
+    return null
+  }
 
   return (
     <div
-      ref={rootRef}
       className={cn(
         "pointer-events-none absolute z-[45]",
         "-translate-x-1/2 -translate-y-1/2"
       )}
+      style={{ left: screenX, top: screenY }}
       aria-hidden
     >
       <div

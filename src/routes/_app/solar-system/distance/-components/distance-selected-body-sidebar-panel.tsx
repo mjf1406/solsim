@@ -1,7 +1,19 @@
 import { useId, useMemo, useState, type ReactNode } from "react"
-import { ChevronUp, ExternalLink } from "lucide-react"
+import {
+  ChevronUp,
+  CircleDot,
+  Crosshair,
+  ExternalLink,
+  Ruler,
+  Scan,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import {
   Collapsible,
   CollapsibleContent,
@@ -38,6 +50,15 @@ import {
   findSizeBodyDetail,
   findSizeRowNameById,
 } from "../../size/-data"
+
+const QUICK_PICK_NAMES = [
+  "Sun",
+  "Earth",
+  "Moon",
+  "Mars",
+  "Jupiter",
+  "Neptune",
+] as const
 
 const ORBIT_KEYWORD_POPOVER_PROPS = {
   side: "bottom" as const,
@@ -134,10 +155,14 @@ export function DistanceRegionSidebarPanel({
             isCalibrated={isCalibrated}
             onOpenCalibration={onOpenCalibration}
             distanceUnit={distanceUnit}
-            onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+            onToggleUnit={() =>
+              setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+            }
             scaledUnitSystem={scaledUnitSystem}
             onToggleScaledUnit={() =>
-              setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+              setScaledUnitSystem((s) =>
+                s === "metric" ? "imperial" : "metric"
+              )
             }
             sayThisTitle={`Say this ${region.label} inner edge distance`}
           />
@@ -153,25 +178,37 @@ export function DistanceRegionSidebarPanel({
             isCalibrated={isCalibrated}
             onOpenCalibration={onOpenCalibration}
             distanceUnit={distanceUnit}
-            onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+            onToggleUnit={() =>
+              setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+            }
             scaledUnitSystem={scaledUnitSystem}
             onToggleScaledUnit={() =>
-              setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+              setScaledUnitSystem((s) =>
+                s === "metric" ? "imperial" : "metric"
+              )
             }
             sayThisTitle={`Say this ${region.label} outer edge distance`}
           />
           <DistanceRow
-            title={<span className="text-sidebar-foreground/60">Approximate width</span>}
+            title={
+              <span className="text-sidebar-foreground/60">
+                Approximate width
+              </span>
+            }
             km={widthKm}
             pxPerKmDistance={pxPerKmDistance}
             pxPerMm={pxPerMm}
             isCalibrated={isCalibrated}
             onOpenCalibration={onOpenCalibration}
             distanceUnit={distanceUnit}
-            onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+            onToggleUnit={() =>
+              setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+            }
             scaledUnitSystem={scaledUnitSystem}
             onToggleScaledUnit={() =>
-              setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+              setScaledUnitSystem((s) =>
+                s === "metric" ? "imperial" : "metric"
+              )
             }
             sayThisTitle={`Say this ${region.label} width`}
           />
@@ -210,10 +247,10 @@ export function DistanceFromSunSidebarSection({
   const kmFromSun = detailDistance.distanceFromSunKm
 
   const prevKm = detailDistance.prevSunOrbiterId
-    ? distanceKmById.get(detailDistance.prevSunOrbiterId) ?? null
+    ? (distanceKmById.get(detailDistance.prevSunOrbiterId) ?? null)
     : null
   const nextKm = detailDistance.nextSunOrbiterId
-    ? distanceKmById.get(detailDistance.nextSunOrbiterId) ?? null
+    ? (distanceKmById.get(detailDistance.nextSunOrbiterId) ?? null)
     : null
 
   const dPrevKm =
@@ -273,7 +310,8 @@ export function DistanceFromSunSidebarSection({
                   onToggleUnit={toggleDistanceUnit}
                   sayThisTitle="Say this semi-major axis distance"
                 />
-                . The average distance from {parentLabel} is also called the{" "}
+                . The average distance from {parentLabel} is also called
+                the{" "}
               </>
             ) : (
               <>described by the </>
@@ -285,11 +323,13 @@ export function DistanceFromSunSidebarSection({
             >
               semi-major axis
             </ReadingKeyword>
-            {semiKmOk ? "." : `: the mean distance from ${parentLabel} along its orbit.`}
+            {semiKmOk
+              ? "."
+              : `: the mean distance from ${parentLabel} along its orbit.`}
           </p>
           <p className="text-base leading-snug text-sidebar-foreground/90">
-            {detailSize.name}&apos;s orbit has two special spots. The first is when{" "}
-            {detailSize.name} is farthest from {parentLabel} in its orbit.
+            {detailSize.name}&apos;s orbit has two special spots. The first is
+            when {detailSize.name} is farthest from {parentLabel} in its orbit.
             {apKmOk ? (
               <>
                 {" "}
@@ -315,8 +355,8 @@ export function DistanceFromSunSidebarSection({
             .
           </p>
           <p className="text-base leading-snug text-sidebar-foreground/90">
-            The second is when {detailSize.name} is closest to {parentLabel} in its
-            orbit.
+            The second is when {detailSize.name} is closest to {parentLabel} in
+            its orbit.
             {periKmOk ? (
               <>
                 {" "}
@@ -369,11 +409,13 @@ export function DistanceFromSunSidebarSection({
             >
               semi-major axis
             </ReadingKeyword>
-            {semiKmOk ? "." : `: the mean distance from the Sun along its orbit.`}
+            {semiKmOk
+              ? "."
+              : `: the mean distance from the Sun along its orbit.`}
           </p>
           <p className="text-base leading-snug text-sidebar-foreground/90">
-            {detailSize.name}&apos;s orbit has two special spots. The first is when{" "}
-            {detailSize.name} is farthest from the Sun in its orbit.
+            {detailSize.name}&apos;s orbit has two special spots. The first is
+            when {detailSize.name} is farthest from the Sun in its orbit.
             {apKmOk ? (
               <>
                 {" "}
@@ -399,7 +441,8 @@ export function DistanceFromSunSidebarSection({
             .
           </p>
           <p className="text-base leading-snug text-sidebar-foreground/90">
-            The second is when {detailSize.name} is closest to the Sun in its orbit.
+            The second is when {detailSize.name} is closest to the Sun in its
+            orbit.
             {periKmOk ? (
               <>
                 {" "}
@@ -439,7 +482,9 @@ export function DistanceFromSunSidebarSection({
                   Semi-major axis{` (around ${parentLabel})`}
                 </span>
               ) : (
-                <span className="text-sidebar-foreground/60">Semi-major axis</span>
+                <span className="text-sidebar-foreground/60">
+                  Semi-major axis
+                </span>
               )
             }
             km={detailDistance.semiMajorAxisKm}
@@ -448,10 +493,14 @@ export function DistanceFromSunSidebarSection({
             isCalibrated={isCalibrated}
             onOpenCalibration={onOpenCalibration}
             distanceUnit={distanceUnit}
-            onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+            onToggleUnit={() =>
+              setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+            }
             scaledUnitSystem={scaledUnitSystem}
             onToggleScaledUnit={() =>
-              setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+              setScaledUnitSystem((s) =>
+                s === "metric" ? "imperial" : "metric"
+              )
             }
             sayThisTitle="Say this semi-major axis distance"
           />
@@ -473,13 +522,19 @@ export function DistanceFromSunSidebarSection({
             isCalibrated={isCalibrated}
             onOpenCalibration={onOpenCalibration}
             distanceUnit={distanceUnit}
-            onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+            onToggleUnit={() =>
+              setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+            }
             scaledUnitSystem={scaledUnitSystem}
             onToggleScaledUnit={() =>
-              setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+              setScaledUnitSystem((s) =>
+                s === "metric" ? "imperial" : "metric"
+              )
             }
             sayThisTitle={
-              isMoon ? "Say this periapsis distance" : "Say this perihelion distance"
+              isMoon
+                ? "Say this periapsis distance"
+                : "Say this perihelion distance"
             }
           />
           <DistanceRow
@@ -500,19 +555,27 @@ export function DistanceFromSunSidebarSection({
             isCalibrated={isCalibrated}
             onOpenCalibration={onOpenCalibration}
             distanceUnit={distanceUnit}
-            onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+            onToggleUnit={() =>
+              setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+            }
             scaledUnitSystem={scaledUnitSystem}
             onToggleScaledUnit={() =>
-              setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+              setScaledUnitSystem((s) =>
+                s === "metric" ? "imperial" : "metric"
+              )
             }
             sayThisTitle={
-              isMoon ? "Say this apoapsis distance" : "Say this aphelion distance"
+              isMoon
+                ? "Say this apoapsis distance"
+                : "Say this aphelion distance"
             }
           />
           {!isMoon && detailDistance.prevSunOrbiterId ? (
             <DistanceRow
               title={
-                prevName ? `Distance to ${prevName}` : "Distance to previous body"
+                prevName
+                  ? `Distance to ${prevName}`
+                  : "Distance to previous body"
               }
               km={dPrevKm}
               pxPerKmDistance={pxPerKmDistance}
@@ -520,10 +583,14 @@ export function DistanceFromSunSidebarSection({
               isCalibrated={isCalibrated}
               onOpenCalibration={onOpenCalibration}
               distanceUnit={distanceUnit}
-              onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+              onToggleUnit={() =>
+                setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+              }
               scaledUnitSystem={scaledUnitSystem}
               onToggleScaledUnit={() =>
-                setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+                setScaledUnitSystem((s) =>
+                  s === "metric" ? "imperial" : "metric"
+                )
               }
               sayThisTitle={
                 prevName
@@ -534,17 +601,23 @@ export function DistanceFromSunSidebarSection({
           ) : null}
           {!isMoon && detailDistance.nextSunOrbiterId ? (
             <DistanceRow
-              title={nextName ? `Distance to ${nextName}` : "Distance to next body"}
+              title={
+                nextName ? `Distance to ${nextName}` : "Distance to next body"
+              }
               km={dNextKm}
               pxPerKmDistance={pxPerKmDistance}
               pxPerMm={pxPerMm}
               isCalibrated={isCalibrated}
               onOpenCalibration={onOpenCalibration}
               distanceUnit={distanceUnit}
-              onToggleUnit={() => setDistanceUnit((u) => (u === "km" ? "mi" : "km"))}
+              onToggleUnit={() =>
+                setDistanceUnit((u) => (u === "km" ? "mi" : "km"))
+              }
               scaledUnitSystem={scaledUnitSystem}
               onToggleScaledUnit={() =>
-                setScaledUnitSystem((s) => (s === "metric" ? "imperial" : "metric"))
+                setScaledUnitSystem((s) =>
+                  s === "metric" ? "imperial" : "metric"
+                )
               }
               sayThisTitle={
                 nextName
@@ -571,6 +644,7 @@ type DistanceSelectedBodySidebarProps = {
   pxPerMm: number
   isCalibrated: boolean
   onOpenCalibration: () => void
+  onSelectBody?: (bodyId: string) => void
 }
 
 export function DistanceSelectedBodySidebarContent({
@@ -582,6 +656,7 @@ export function DistanceSelectedBodySidebarContent({
   pxPerMm,
   isCalibrated,
   onOpenCalibration,
+  onSelectBody,
 }: DistanceSelectedBodySidebarProps) {
   const bodies = useMemo(
     () => collectDistanceBodies(model, json),
@@ -612,10 +687,33 @@ export function DistanceSelectedBodySidebarContent({
   const detailDistance = findDistanceBodyDetail(model, json, selectedBodyId)
 
   if (!detailSize || !detailDistance) {
+    const picks = onSelectBody
+      ? QUICK_PICK_NAMES.flatMap((name) => {
+          const body = bodies.find((item) => item.row.name === name)
+          return body ? [body] : []
+        })
+      : []
     return (
-      <p className="text-base leading-snug text-sidebar-foreground/70">
-        Select a body to learn about it!
-      </p>
+      <div className="flex flex-col gap-3">
+        <p className="text-base leading-snug text-sidebar-foreground/90">
+          Select a body to learn about it!
+        </p>
+        {picks.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {picks.map((body) => (
+              <Button
+                key={body.canvasId}
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => onSelectBody?.(body.canvasId)}
+              >
+                {body.row.name}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     )
   }
 
@@ -662,6 +760,87 @@ export function DistanceSelectedBodySidebarContent({
   )
 }
 
+export function DistanceSelectedBodySidebarFooter({
+  selectedBodyId,
+  isRegion,
+  orbitOn,
+  orbitDisabled,
+  onCenter,
+  onFit,
+  onToggleOrbit,
+  onMeasure,
+}: {
+  selectedBodyId: string | null
+  isRegion: boolean
+  orbitOn: boolean
+  orbitDisabled: boolean
+  onCenter: () => void
+  onFit: () => void
+  onToggleOrbit: () => void
+  onMeasure: () => void
+}) {
+  if (!selectedBodyId) return null
+  return (
+    <div className="flex flex-wrap items-center gap-1 border-t border-sidebar-border p-2">
+      <FooterIconButton label="Center on map" onClick={onCenter}>
+        <Crosshair />
+      </FooterIconButton>
+      <FooterIconButton label="Fit from the Sun" onClick={onFit}>
+        <Scan />
+      </FooterIconButton>
+      <FooterIconButton
+        label={orbitOn ? "Hide orbit range" : "Show orbit range"}
+        pressed={orbitOn}
+        disabled={orbitDisabled || isRegion}
+        onClick={onToggleOrbit}
+      >
+        <CircleDot />
+      </FooterIconButton>
+      <FooterIconButton
+        label="Measure distance from here"
+        disabled={isRegion}
+        onClick={onMeasure}
+      >
+        <Ruler />
+      </FooterIconButton>
+    </div>
+  )
+}
+
+function FooterIconButton({
+  label,
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string
+  pressed?: boolean
+  disabled?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant={pressed ? "default" : "outline"}
+          aria-label={label}
+          aria-pressed={pressed}
+          disabled={disabled}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 function orbitExplainerLink(href: string, label: string) {
   return (
@@ -685,10 +864,10 @@ function SemiMajorAxisExplainer() {
         Semi-major axis
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        For an elliptical orbit, the semi-major axis is half of the longest diameter
-        of the ellipse. It is usually written as <span className="font-mono">a</span>.
-        It is close to the average distance between the orbiting body and the body it
-        goes around.
+        For an elliptical orbit, the semi-major axis is half of the longest
+        diameter of the ellipse. It is usually written as{" "}
+        <span className="font-mono">a</span>. It is close to the average
+        distance between the orbiting body and the body it goes around.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Semi-major_and_semi-minor_axes",
@@ -705,10 +884,13 @@ function PeriapsisExplainer() {
         Periapsis
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        <strong>Periapsis</strong> is the point in an orbit where the orbiting body is
-        closest to the thing it orbits (the central body).
+        <strong>Periapsis</strong> is the point in an orbit where the orbiting
+        body is closest to the thing it orbits (the central body).
       </p>
-      {orbitExplainerLink("https://en.wikipedia.org/wiki/Apsis", "Wikipedia — periapsis")}
+      {orbitExplainerLink(
+        "https://en.wikipedia.org/wiki/Apsis",
+        "Wikipedia — periapsis"
+      )}
     </section>
   )
 }
@@ -720,8 +902,8 @@ function PerihelionExplainer() {
         Perihelion
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        <strong>Perihelion</strong> is periapsis for an orbit around the Sun: the
-        closest the object gets to the Sun along its path.
+        <strong>Perihelion</strong> is periapsis for an orbit around the Sun:
+        the closest the object gets to the Sun along its path.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Perihelion_and_aphelion",
@@ -738,10 +920,13 @@ function ApoapsisExplainer() {
         Apoapsis
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        <strong>Apoapsis</strong> is the point in an orbit where the orbiting body is
-        farthest from the central body.
+        <strong>Apoapsis</strong> is the point in an orbit where the orbiting
+        body is farthest from the central body.
       </p>
-      {orbitExplainerLink("https://en.wikipedia.org/wiki/Apsis", "Wikipedia — apoapsis")}
+      {orbitExplainerLink(
+        "https://en.wikipedia.org/wiki/Apsis",
+        "Wikipedia — apoapsis"
+      )}
     </section>
   )
 }
@@ -753,8 +938,8 @@ function AphelionExplainer() {
         Aphelion
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        <strong>Aphelion</strong> is apoapsis for an orbit around the Sun: the farthest
-        the object gets from the Sun along its path.
+        <strong>Aphelion</strong> is apoapsis for an orbit around the Sun: the
+        farthest the object gets from the Sun along its path.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Perihelion_and_aphelion",
@@ -855,17 +1040,25 @@ function DistanceRow({
             <span className="tabular-nums">—</span>
           )}
         </div>
-        <div className="tabular-nums text-sidebar-foreground/85">
+        <div className="text-sidebar-foreground/85 tabular-nums">
           {px != null ? formatDistancePx(px) : "—"}
         </div>
         <div>
           {(() => {
             if (!kmOk) {
-              return <span className="tabular-nums text-sidebar-foreground/85">—</span>
+              return (
+                <span className="text-sidebar-foreground/85 tabular-nums">
+                  —
+                </span>
+              )
             }
             const mm = scaledDiameterMm(km, pxPerKmDistance, pxPerMm)
             if (!Number.isFinite(mm)) {
-              return <span className="tabular-nums text-sidebar-foreground/85">—</span>
+              return (
+                <span className="text-sidebar-foreground/85 tabular-nums">
+                  —
+                </span>
+              )
             }
             if (!isCalibrated) {
               return (
@@ -978,4 +1171,3 @@ function ScaledDistanceExplainerSection({
     </section>
   )
 }
-

@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 
 import {
   LIGHT_SPEED_PARTICLE_COUNT,
-  lightSpeedParticleSpeedPxPerSec,
-  lightSpeedParticleStreakLengthPx,
+  travelParticleIntensity,
+  travelParticleSpeedPxPerSec,
+  travelStreakLengthPx,
 } from "@/lib/solar-system/distance/light-speed"
 import { cn } from "@/lib/utils"
 
@@ -34,19 +35,19 @@ function initParticles(viewportW: number, viewportH: number): Particle[] {
 export function LightSpeedParticles({
   wrapperRef,
   active,
-  multiplier,
+  kmPerSecond,
 }: {
   wrapperRef: RefObject<HTMLDivElement | null>
   active: boolean
-  multiplier: number
+  kmPerSecond: number
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const multiplierRef = useRef(multiplier)
+  const kmPerSecondRef = useRef(kmPerSecond)
   const particlesRef = useRef<Particle[]>([])
 
   useEffect(() => {
-    multiplierRef.current = multiplier
-  }, [multiplier])
+    kmPerSecondRef.current = kmPerSecond
+  }, [kmPerSecond])
 
   useLayoutEffect(() => {
     if (!active) return
@@ -94,9 +95,10 @@ export function LightSpeedParticles({
       const dt = Math.min(0.08, Math.max(0, (now - last) / 1000))
       last = now
 
-      const mult = multiplierRef.current
-      const speed = lightSpeedParticleSpeedPxPerSec(mult)
-      const baseLength = lightSpeedParticleStreakLengthPx(mult)
+      const kmPerSec = kmPerSecondRef.current
+      const speed = travelParticleSpeedPxPerSec(kmPerSec)
+      const baseLength = travelStreakLengthPx(kmPerSec)
+      const intensity = travelParticleIntensity(kmPerSec)
       const particles = particlesRef.current
 
       ctx.clearRect(0, 0, width, height)
@@ -117,8 +119,11 @@ export function LightSpeedParticles({
         const x1 = p.x + streakLen
         const grad = ctx.createLinearGradient(x0, p.y, x1, p.y)
         grad.addColorStop(0, `rgba(255,255,255,0)`)
-        grad.addColorStop(0.35, `rgba(254,240,138,${p.opacity * 0.5})`)
-        grad.addColorStop(1, `rgba(251,191,36,${p.opacity})`)
+        grad.addColorStop(
+          0.35,
+          `rgba(254,240,138,${p.opacity * 0.5 * intensity})`
+        )
+        grad.addColorStop(1, `rgba(251,191,36,${p.opacity * intensity})`)
 
         ctx.strokeStyle = grad
         ctx.lineWidth = 1 + Math.min(2, streakLen / 80)

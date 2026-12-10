@@ -1,24 +1,31 @@
 import { cn } from "@/lib/utils"
 
-import type { BodyPlacement, PrintArtMode, PrintPage } from "../-print-types"
-import { ClippedScaledDisk, ClippedScaledDiskSvg, ScaledDisk } from "./scaled-disk"
+import type {
+  BodyPlacement,
+  PrintArtMode,
+  PrintPage,
+  ScaleCheckBar,
+} from "../-print-types"
+import { SCALE_BAR_BOX_WIDTH_MM, SCALE_BAR_HEIGHT_MM } from "../-print-types"
+import { ClippedScaledDiskSvg, ScaledDisk } from "./scaled-disk"
 
 function RegistrationMarks({
-  marginMm,
+  leftMm,
+  topMm,
   widthMm,
   heightMm,
 }: {
-  marginMm: number
+  leftMm: number
+  topMm: number
   widthMm: number
   heightMm: number
 }) {
   const markLen = 4
-  const inset = marginMm
   const corners = [
-    { x: inset, y: inset, dx: 1, dy: 1 },
-    { x: widthMm - inset, y: inset, dx: -1, dy: 1 },
-    { x: inset, y: heightMm - inset, dx: 1, dy: -1 },
-    { x: widthMm - inset, y: heightMm - inset, dx: -1, dy: -1 },
+    { x: leftMm, y: topMm, dx: 1, dy: 1 },
+    { x: leftMm + widthMm, y: topMm, dx: -1, dy: 1 },
+    { x: leftMm, y: topMm + heightMm, dx: 1, dy: -1 },
+    { x: leftMm + widthMm, y: topMm + heightMm, dx: -1, dy: -1 },
   ]
 
   return (
@@ -47,6 +54,70 @@ function RegistrationMarks({
   )
 }
 
+function ScaleCheckBarView({
+  bar,
+  sheetWidthMm,
+  sheetHeightMm,
+}: {
+  bar: ScaleCheckBar
+  sheetWidthMm: number
+  sheetHeightMm: number
+}) {
+  const steps = Math.max(1, Math.round(bar.lengthMm / bar.tickStepMm))
+  const ticks = Array.from(
+    { length: steps + 1 },
+    (_, index) => index * bar.tickStepMm
+  )
+  const originX = bar.xMm + 1
+  const baseline = bar.yMm + 7.2
+
+  return (
+    <svg
+      className="pointer-events-none absolute inset-0"
+      width={`${sheetWidthMm}mm`}
+      height={`${sheetHeightMm}mm`}
+      viewBox={`0 0 ${sheetWidthMm} ${sheetHeightMm}`}
+      aria-hidden
+    >
+      <rect
+        x={bar.xMm}
+        y={bar.yMm}
+        width={SCALE_BAR_BOX_WIDTH_MM}
+        height={SCALE_BAR_HEIGHT_MM}
+        fill="white"
+      />
+      <text
+        x={originX}
+        y={bar.yMm + 3.2}
+        fill="black"
+        fontSize="2.3"
+        fontFamily="sans-serif"
+      >
+        {bar.label}
+      </text>
+      <line
+        x1={originX}
+        y1={baseline}
+        x2={originX + bar.lengthMm}
+        y2={baseline}
+        stroke="black"
+        strokeWidth="0.3"
+      />
+      {ticks.map((tick) => (
+        <line
+          key={tick}
+          x1={originX + tick}
+          y1={baseline - 1.6}
+          x2={originX + tick}
+          y2={baseline + 1.6}
+          stroke="black"
+          strokeWidth="0.3"
+        />
+      ))}
+    </svg>
+  )
+}
+
 function PlacementLabel({
   placement,
   style,
@@ -64,7 +135,9 @@ function PlacementLabel({
     >
       <div className="font-medium">{placement.label}</div>
       {placement.subtitle ? (
-        <div style={{ fontSize: "2.5mm", opacity: 0.7 }}>{placement.subtitle}</div>
+        <div style={{ fontSize: "2.5mm", opacity: 0.7 }}>
+          {placement.subtitle}
+        </div>
       ) : null}
     </div>
   )
@@ -101,42 +174,32 @@ function BodyPlacementView({
     }
     return (
       <>
-        {mode === "print" ? (
-          <ClippedScaledDiskSvg
-            name={body.name}
-            kind={body.kind}
-            diameterMm={placement.diameterMm}
-            artMode={artMode}
-            centerXMm={placement.centerXMm}
-            centerYMm={placement.centerYMm}
-            clipLeftMm={placement.clipLeftMm}
-            clipTopMm={placement.clipTopMm}
-            clipWidthMm={placement.clipWidthMm}
-            clipHeightMm={placement.clipHeightMm}
-            sheetWidthMm={page.sheetWidthMm}
-            sheetHeightMm={page.sheetHeightMm}
-            clipId={`p${page.pageNumber}-pl${placementIndex}`}
-          />
-        ) : (
-          <ClippedScaledDisk
-            name={body.name}
-            kind={body.kind}
-            diameterMm={placement.diameterMm}
-            artMode={artMode}
-            centerXMm={placement.centerXMm}
-            centerYMm={placement.centerYMm}
-            clipLeftMm={placement.clipLeftMm}
-            clipTopMm={placement.clipTopMm}
-            clipWidthMm={placement.clipWidthMm}
-            clipHeightMm={placement.clipHeightMm}
-          />
-        )}
+        <ClippedScaledDiskSvg
+          name={body.name}
+          kind={body.kind}
+          diameterMm={placement.diameterMm}
+          artMode={artMode}
+          centerXMm={placement.centerXMm}
+          centerYMm={placement.centerYMm}
+          clipLeftMm={placement.clipLeftMm}
+          clipTopMm={placement.clipTopMm}
+          clipWidthMm={placement.clipWidthMm}
+          clipHeightMm={placement.clipHeightMm}
+          sheetWidthMm={page.sheetWidthMm}
+          sheetHeightMm={page.sheetHeightMm}
+          clipId={`${mode}-p${page.pageNumber}-pl${placementIndex}`}
+          tileCoverage={placement.tileCoverage}
+          tileRow={placement.tileRow}
+          tileCol={placement.tileCol}
+          tileOverlapMm={placement.tileOverlapMm}
+          tileNeighbors={placement.tileNeighbors}
+        />
         <PlacementLabel
           placement={placement}
           style={{
-            left: `${placement.clipLeftMm}mm`,
-            top: `${Math.max(0, placement.clipTopMm - 8)}mm`,
-            width: `${placement.clipWidthMm}mm`,
+            left: `${page.marginMm}mm`,
+            top: `${page.marginMm}mm`,
+            width: `${page.printableWidthMm}mm`,
           }}
         />
       </>
@@ -208,8 +271,7 @@ function SheetContent({
 
       {page.placements.map((placement, i) => {
         if (placement.kind === "appendix_line") {
-          const colWidth =
-            (page.printableWidthMm - 8) / 2
+          const colWidth = (page.printableWidthMm - 8) / 2
           return (
             <div
               key={i}
@@ -245,12 +307,33 @@ function SheetContent({
           height={`${page.sheetHeightMm}mm`}
           viewBox={`0 0 ${page.sheetWidthMm} ${page.sheetHeightMm}`}
         >
-          <RegistrationMarks
-            marginMm={page.marginMm}
-            widthMm={page.sheetWidthMm}
-            heightMm={page.sheetHeightMm}
-          />
+          {page.placements
+            .filter(
+              (placement) =>
+                placement.showRegistrationMarks &&
+                placement.clipLeftMm != null &&
+                placement.clipTopMm != null &&
+                placement.clipWidthMm != null &&
+                placement.clipHeightMm != null
+            )
+            .map((placement, index) => (
+              <RegistrationMarks
+                key={index}
+                leftMm={placement.clipLeftMm!}
+                topMm={placement.clipTopMm!}
+                widthMm={placement.clipWidthMm!}
+                heightMm={placement.clipHeightMm!}
+              />
+            ))}
         </svg>
+      ) : null}
+
+      {page.scaleCheckBar ? (
+        <ScaleCheckBarView
+          bar={page.scaleCheckBar}
+          sheetWidthMm={page.sheetWidthMm}
+          sheetHeightMm={page.sheetHeightMm}
+        />
       ) : null}
 
       <div
@@ -285,7 +368,10 @@ export function PrintSheet({
     const printHeightMm = page.sheetHeightMm - 0.5
     return (
       <div
-        className={cn("print-page overflow-hidden bg-white text-black", className)}
+        className={cn(
+          "print-page overflow-hidden bg-white text-black",
+          className
+        )}
         style={{
           width: `${page.sheetWidthMm}mm`,
           height: `${printHeightMm}mm`,

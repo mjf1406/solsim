@@ -4,11 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import {
-  formatDiameterKm,
-  type SizePageModel,
-  type SizeRow,
-} from "../-data"
+import { formatDiameterKm, type SizePageModel, type SizeRow } from "../-data"
 
 export function SolarSystemSizeDataTables({ model }: { model: SizePageModel }) {
   return (
@@ -21,8 +17,8 @@ export function SolarSystemSizeDataTables({ model }: { model: SizePageModel }) {
           from the snapshot when present; otherwise{" "}
           <code className="text-foreground">2 × mean_radius_km</code>. Dwarf
           planets: five largest in this dataset by that diameter. Moons: five
-          largest per planet or dwarf planet, plus curated additions where listed
-          (e.g. Enceladus at Saturn).
+          largest per planet or dwarf planet, plus curated additions where
+          listed (e.g. Enceladus at Saturn).
         </p>
       </header>
 

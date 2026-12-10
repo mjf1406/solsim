@@ -23,6 +23,9 @@ type HeaderSlotsContextValue = {
   /** Mount node inside the app left sidebar panel (for route-specific controls). */
   leftSidebarContentMount: HTMLElement | null
   setLeftSidebarContentMount: (el: HTMLElement | null) => void
+  /** Mount node in the app left sidebar footer (pinned, not scrolled). */
+  leftSidebarFooterMount: HTMLElement | null
+  setLeftSidebarFooterMount: (el: HTMLElement | null) => void
   leftSlotOccupied: boolean
   rightSlotOccupied: boolean
   claimSlot: (side: AppHeaderSlotSide) => void
@@ -37,6 +40,8 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
   const [rightSidebarContentMount, setRightSidebarContentMountState] =
     useState<HTMLElement | null>(null)
   const [leftSidebarContentMount, setLeftSidebarContentMountState] =
+    useState<HTMLElement | null>(null)
+  const [leftSidebarFooterMount, setLeftSidebarFooterMountState] =
     useState<HTMLElement | null>(null)
   const [leftClaims, setLeftClaims] = useState(0)
   const [rightClaims, setRightClaims] = useState(0)
@@ -55,6 +60,10 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
 
   const setLeftSidebarContentMount = useCallback((el: HTMLElement | null) => {
     setLeftSidebarContentMountState((prev) => (prev === el ? prev : el))
+  }, [])
+
+  const setLeftSidebarFooterMount = useCallback((el: HTMLElement | null) => {
+    setLeftSidebarFooterMountState((prev) => (prev === el ? prev : el))
   }, [])
 
   const claimSlot = useCallback((side: AppHeaderSlotSide) => {
@@ -80,6 +89,8 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
       setRightSidebarContentMount,
       leftSidebarContentMount,
       setLeftSidebarContentMount,
+      leftSidebarFooterMount,
+      setLeftSidebarFooterMount,
       leftSlotOccupied,
       rightSlotOccupied,
       claimSlot,
@@ -94,6 +105,8 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
       setRightSidebarContentMount,
       leftSidebarContentMount,
       setLeftSidebarContentMount,
+      leftSidebarFooterMount,
+      setLeftSidebarFooterMount,
       leftSlotOccupied,
       rightSlotOccupied,
       claimSlot,

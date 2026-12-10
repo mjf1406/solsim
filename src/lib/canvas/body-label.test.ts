@@ -1,9 +1,99 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import {
+  bodyCircleLabelRect,
   canvasLabelFitsInsideDiskHorizontalCount,
   canvasLabelFitsInsideDisk,
+  clearCanvasLabelMeasureCache,
+  measureCanvasLabelBox,
+  sliverLabelLeft,
 } from "./body-label"
+
+function fakeMeasureCtx() {
+  let calls = 0
+  const ctx = {
+    font: "",
+    save() {},
+    restore() {},
+    measureText(text: string) {
+      calls += 1
+      return {
+        width: text.length * 8,
+        actualBoundingBoxAscent: 8,
+        actualBoundingBoxDescent: 2,
+      }
+    },
+  }
+  return {
+    ctx: ctx as unknown as CanvasRenderingContext2D,
+    calls: () => calls,
+  }
+}
+
+describe("measureCanvasLabelBox", () => {
+  it("measures each font and string once", () => {
+    clearCanvasLabelMeasureCache()
+    const earth = fakeMeasureCtx()
+    const first = measureCanvasLabelBox(earth.ctx, "Earth")
+    const second = measureCanvasLabelBox(earth.ctx, "Earth")
+    expect(second).toBe(first)
+    expect(earth.calls()).toBe(1)
+    expect(first).toEqual({ w: 40, h: 10 })
+  })
+
+  it("measures again after the cache is cleared", () => {
+    clearCanvasLabelMeasureCache()
+    const moon = fakeMeasureCtx()
+    measureCanvasLabelBox(moon.ctx, "Moon")
+    clearCanvasLabelMeasureCache()
+    measureCanvasLabelBox(moon.ctx, "Moon")
+    expect(moon.calls()).toBe(2)
+  })
+
+  it("does not reuse a measurement for a different string", () => {
+    clearCanvasLabelMeasureCache()
+    const names = fakeMeasureCtx()
+    measureCanvasLabelBox(names.ctx, "Io")
+    measureCanvasLabelBox(names.ctx, "Europa")
+    expect(names.calls()).toBe(2)
+  })
+})
+
+describe("sliverLabelLeft", () => {
+  it("keeps a short label inside the visible sliver", () => {
+    expect(
+      sliverLabelLeft(40, {
+        visibleLeft: 20,
+        visibleRight: 140,
+        outsideGap: 3,
+      })
+    ).toBe(28)
+  })
+
+  it("places a wide label just past the sliver", () => {
+    expect(
+      sliverLabelLeft(200, {
+        visibleLeft: 20,
+        visibleRight: 140,
+        outsideGap: 3,
+      })
+    ).toBe(143)
+  })
+})
+
+describe("bodyCircleLabelRect", () => {
+  it("places the label at fixedLeftX", () => {
+    clearCanvasLabelMeasureCache()
+    const { ctx } = fakeMeasureCtx()
+    const rect = bodyCircleLabelRect(ctx, "Earth", 100, 80, 40, {
+      fixedLeftX: 240,
+    })
+    expect(rect.left).toBe(240)
+    expect(rect.right).toBe(280)
+    expect(rect.top).toBe(75)
+    expect(rect.bottom).toBe(85)
+  })
+})
 
 describe("canvasLabelFitsInsideDiskHorizontalCount", () => {
   it("returns false when count is not positive", () => {

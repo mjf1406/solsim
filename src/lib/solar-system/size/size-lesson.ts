@@ -16,6 +16,13 @@ const SIMILAR_WIDTH_MAX = 1.1
 const SIMILAR_VOLUME_MIN = 0.8
 const SIMILAR_VOLUME_MAX = 1.25
 
+export type SizeLessonCompareTarget = {
+  catalogId: string
+  name: string
+  diameterKm: number
+  radiusKm: number
+}
+
 export type SizeLessonInput = {
   catalogId: string
   name: string
@@ -23,6 +30,11 @@ export type SizeLessonInput = {
   radiusKm: number
   earthDiameterKm: number
   earthRadiusKm: number
+  /**
+   * Body used for "how many times wider" sentences.
+   * Defaults to Earth (`earthDiameterKm` / `earthRadiusKm`).
+   */
+  compare?: SizeLessonCompareTarget
 }
 
 export type LessonPiece =
@@ -246,24 +258,32 @@ function bodyCountNoun(name: string, ratio: number): string {
 function diameterIntro(
   start: string,
   widthRatio: number,
-  isEarth: boolean
+  isReference: boolean,
+  compareRunning: string,
+  compareIsEarth: boolean
 ): string {
-  if (isEarth) return `${start} is the planet we compare the others with.`
+  if (isReference) {
+    return compareIsEarth
+      ? `${start} is the planet we compare the others with.`
+      : `${start} is the body we compare the others with.`
+  }
   if (widthRatio >= 50) return `${start} is enormous!`
   if (widthRatio >= 8) return `${start} is gigantic!`
   if (widthRatio > SIMILAR_WIDTH_MAX)
-    return `${start} is much bigger than Earth.`
+    return `${start} is much bigger than ${compareRunning}.`
   if (widthRatio >= SIMILAR_WIDTH_MIN)
-    return `${start} is close to Earth in size.`
-  if (widthRatio >= 0.2) return `${start} is smaller than Earth.`
-  if (widthRatio >= 0.05) return `${start} is a small world next to Earth.`
-  return `${start} is tiny next to Earth.`
+    return `${start} is close to ${compareRunning} in size.`
+  if (widthRatio >= 0.2) return `${start} is smaller than ${compareRunning}.`
+  if (widthRatio >= 0.05)
+    return `${start} is a small world next to ${compareRunning}.`
+  return `${start} is tiny next to ${compareRunning}.`
 }
 
 function volumeIntro(
   start: string,
   running: string,
-  comparedVolume: number
+  comparedVolume: number,
+  compareRunning: string
 ): string | null {
   if (comparedVolume > SIMILAR_VOLUME_MAX) {
     if (comparedVolume >= 1_000_000) {
@@ -275,7 +295,7 @@ function volumeIntro(
     if (comparedVolume >= 10) {
       return `There is a lot of space inside ${running}.`
     }
-    return `${start} has more space inside than Earth.`
+    return `${start} has more space inside than ${compareRunning}.`
   }
   if (comparedVolume < SIMILAR_VOLUME_MIN) {
     if (comparedVolume <= 1e-6) {
@@ -284,9 +304,19 @@ function volumeIntro(
     if (comparedVolume <= 0.05) {
       return `${start} has very little space inside it.`
     }
-    return `There is less space inside ${running} than inside Earth.`
+    return `There is less space inside ${running} than inside ${compareRunning}.`
   }
   return null
+}
+
+function lessonCompareTarget(input: SizeLessonInput): SizeLessonCompareTarget {
+  if (input.compare) return input.compare
+  return {
+    catalogId: EARTH_CATALOG_ID,
+    name: "Earth",
+    diameterKm: input.earthDiameterKm,
+    radiusKm: input.earthRadiusKm,
+  }
 }
 
 /**
@@ -308,16 +338,27 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
   const length = formatStudentLength(input.diameterKm)
   if (!start || !length) return null
 
-  const isEarth = input.catalogId === EARTH_CATALOG_ID
-  const comparedWidth = input.diameterKm / input.earthDiameterKm
+  const compare = lessonCompareTarget(input)
+  if (!(compare.diameterKm > 0) || !Number.isFinite(compare.diameterKm)) {
+    return null
+  }
+  if (!(compare.radiusKm > 0) || !Number.isFinite(compare.radiusKm)) return null
+
+  const compareRunning = bodyRunningName(compare.name)
+  const compareStart = bodySentenceStartName(compare.name)
+  const compareIsEarth = compare.catalogId === EARTH_CATALOG_ID
+  const isReference = input.catalogId === compare.catalogId
+  const comparedWidth = input.diameterKm / compare.diameterKm
   const comparedVolume =
-    sphereVolumeKm3(input.radiusKm) / sphereVolumeKm3(input.earthRadiusKm)
+    sphereVolumeKm3(input.radiusKm) / sphereVolumeKm3(compare.radiusKm)
   if (!Number.isFinite(comparedWidth) || !Number.isFinite(comparedVolume)) {
     return null
   }
 
   const intro: LessonPiece[] = [
-    text(`${diameterIntro(start, comparedWidth, isEarth)} It measures `),
+    text(
+      `${diameterIntro(start, comparedWidth, isReference, compareRunning, compareIsEarth)} It measures `
+    ),
     { kind: "length", km: input.diameterKm },
     text(
       " across. This distance, measured through the center from one side to the other, is called its "
@@ -327,66 +368,80 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
   ]
 
   const similarWidth =
-    !isEarth &&
+    !isReference &&
     comparedWidth >= SIMILAR_WIDTH_MIN &&
     comparedWidth <= SIMILAR_WIDTH_MAX
 
   let width: LessonPiece[]
-  if (isEarth) {
+  if (isReference) {
     width = [
-      text("Every other body on this page is compared with Earth's width."),
+      text(
+        compareIsEarth
+          ? "Every other body on this page is compared with Earth's width."
+          : `Every other body on this page is compared with ${compareRunning}'s width.`
+      ),
     ]
   } else if (similarWidth) {
-    width = [text(`${start} is about the same width as Earth.`)]
+    width = [text(`${start} is about the same width as ${compareRunning}.`)]
   } else if (comparedWidth > 1) {
     const times = formatStudentCount(comparedWidth)
     if (!times) return null
-    const noun = countIsOne(comparedWidth) ? "Earth" : "Earths"
+    const noun = compareIsEarth
+      ? countIsOne(comparedWidth)
+        ? "Earth"
+        : "Earths"
+      : bodyCountNoun(compare.name, comparedWidth)
     width = comparisonPieces(
       `${start} is about `,
       times,
-      " times wider than Earth.",
+      ` times wider than ${compareRunning}.`,
       noun,
       running
     )
   } else {
-    const copies = input.earthDiameterKm / input.diameterKm
+    const copies = compare.diameterKm / input.diameterKm
     const times = formatStudentCount(copies)
     if (!times) return null
     const noun = bodyCountNoun(input.name, copies)
     width = comparisonPieces(
-      "Earth is about ",
+      `${compareStart} is about `,
       times,
       ` times wider than ${running}.`,
       noun,
-      "Earth"
+      compareIsEarth ? "Earth" : compareRunning
     )
   }
 
   const similarVolume =
-    !isEarth &&
+    !isReference &&
     comparedVolume >= SIMILAR_VOLUME_MIN &&
     comparedVolume <= SIMILAR_VOLUME_MAX
 
   let volume: LessonPiece[]
-  if (isEarth) {
+  if (isReference) {
     volume = [
       { kind: "keyword", word: "Volume" },
       text(
-        " is the space inside a body. Every other body is compared with Earth's volume."
+        compareIsEarth
+          ? " is the space inside a body. Every other body is compared with Earth's volume."
+          : ` is the space inside a body. Every other body is compared with ${compareRunning}'s volume.`
       ),
     ]
   } else if (similarVolume) {
     volume = [
       text(`${start} has about the same `),
       { kind: "keyword", word: "volume" },
-      text(" as Earth."),
+      text(` as ${compareRunning}.`),
     ]
   } else if (comparedVolume > 1) {
     const times = formatStudentCount(comparedVolume)
     if (!times) return null
-    const noun = countIsOne(comparedVolume) ? "Earth" : "Earths"
-    const lead = volumeIntro(start, running, comparedVolume)
+    const noun = compareIsEarth
+      ? countIsOne(comparedVolume)
+        ? "Earth"
+        : "Earths"
+      : bodyCountNoun(compare.name, comparedVolume)
+    const lead = volumeIntro(start, running, comparedVolume, compareRunning)
     volume = volumeComparisonPieces(
       lead,
       times,
@@ -398,11 +453,11 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
     const times = formatStudentCount(copies)
     if (!times) return null
     const noun = bodyCountNoun(input.name, copies)
-    const lead = volumeIntro(start, running, comparedVolume)
+    const lead = volumeIntro(start, running, comparedVolume, compareRunning)
     volume = volumeComparisonPieces(
       lead,
       times,
-      ` ${noun} inside Earth.`,
+      ` ${noun} inside ${compareIsEarth ? "Earth" : compareRunning}.`,
       "you could fit about "
     )
   }

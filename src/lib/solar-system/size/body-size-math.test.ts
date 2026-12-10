@@ -4,6 +4,7 @@ import {
   formatSigFigsGrouped,
   formatStoredKm,
   massKgFromPhysical,
+  pxPerKmToFitBody,
   sizeMeasurementRows,
   sphereCircumferenceKm,
   sphereSizeFromPhysical,
@@ -141,6 +142,13 @@ describe("measurement formatting", () => {
     expect(volume?.expandedSpoken).toBe(
       "Zero point zero zero zero zero two zero six cubic kilometers"
     )
+  })
+})
+
+describe("pxPerKmToFitBody", () => {
+  it("sizes the body to a fraction of the shorter viewport side", () => {
+    expect(pxPerKmToFitBody(1000, 200, 0.45)).toBeCloseTo(0.09)
+    expect(pxPerKmToFitBody(0, 200)).toBe(0)
   })
 })
 

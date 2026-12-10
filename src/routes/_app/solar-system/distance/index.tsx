@@ -13,11 +13,9 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useCanvasScale } from "@/hooks/use-canvas-scale"
 import { useDisplayCalibration } from "@/hooks/use-display-calibration"
 import {
-  ASSUMED_LEFT_SIDEBAR_PX_CSS,
-  DISTANCE_CANVAS_BASE_INSET_PX,
   DISTANCE_FIT_ORBIT_PX_OPTIONS,
   pxPerKmForFitDistance,
-  useAssumedDistanceFitViewportWidthPx,
+  useDistanceGutterWidthPx,
 } from "@/hooks/use-distance-scale"
 import {
   nearestSnapStopIndex,
@@ -28,9 +26,28 @@ import {
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
 
-import { findDistanceRegionByCanvasId } from "@/lib/solar-system/distance-regions"
-import { type SizeBodyDisplayFilter } from "@/lib/solar-system/body-type-display"
-import type { DistanceInclusionContext } from "@/lib/solar-system/distance-render-limit"
+import {
+  findDistanceRegionByCanvasId,
+  isDistanceRegionCanvasId,
+  OORT_CLOUD_REGION,
+} from "@/lib/solar-system/distance-regions"
+import {
+  filterSizeCanvasBodiesForDisplay,
+  type SizeBodyDisplayFilter,
+} from "@/lib/solar-system/body-type-display"
+import type {
+  DistanceCameraCommand,
+  DistanceCameraRequest,
+} from "@/lib/solar-system/distance/distance-camera"
+import {
+  bodyWorldKm,
+  computeBodyDistanceMeasure,
+  parentKmByCatalogId,
+} from "@/lib/solar-system/distance/distance-measure"
+import {
+  DEFAULT_TRAVEL_PRESET_ID,
+  findTravelSpeedPreset,
+} from "@/lib/solar-system/distance/light-speed"
 
 import {
   buildSizePageModel,
@@ -44,9 +61,10 @@ import {
 } from "./-data"
 import { isDistancePageBodySelectable } from "./-distance-page-select"
 import type { DistanceUnitOrAll } from "@/lib/solar-system/distance/distance-units"
-import type { LightSpeedMultiplier } from "@/lib/solar-system/distance/light-speed"
 
 import { DistanceCanvas } from "./-components/distance-canvas"
+import { DistanceMeasureSidebarPortal } from "./-components/distance-measure-sidebar-panel"
+import { DistanceMinimapScrubber } from "./-components/distance-minimap-scrubber"
 import { LightSpeedBanner } from "./-components/light-speed-banner"
 import { LightSpeedEtaReadout } from "./-components/light-speed-eta-readout"
 import { LightSpeedMultiplierControl } from "./-components/light-speed-multiplier-control"
@@ -54,7 +72,10 @@ import { LightSpeedSidebarPortal } from "./-components/light-speed-sidebar-panel
 import { OrbitToolSidebarPortal } from "./-components/orbit-tool-sidebar-panel"
 import { DistanceSymbolBar } from "./-components/distance-symbol-bar"
 import { DistanceTraveledReadout } from "./-components/distance-traveled-readout"
-import { DistanceSelectedBodySidebarContent } from "./-components/distance-selected-body-sidebar-panel"
+import {
+  DistanceSelectedBodySidebarContent,
+  DistanceSelectedBodySidebarFooter,
+} from "./-components/distance-selected-body-sidebar-panel"
 import { SizePageBodyTypesSidebarPortal } from "../size/-components/size-body-types-sidebar-panel"
 import {
   distanceSearchToBodyDisplayFilter,
@@ -100,6 +121,14 @@ function DistancePageLeftSidebarPortal({
   pxPerMm,
   isCalibrated,
   onOpenCalibration,
+  onSelectBody,
+  isRegion,
+  orbitOn,
+  orbitDisabled,
+  onCenter,
+  onFit,
+  onToggleOrbit,
+  onMeasure,
 }: {
   model: SizePageModel
   json: SolarSystemJson
@@ -109,21 +138,50 @@ function DistancePageLeftSidebarPortal({
   pxPerMm: number
   isCalibrated: boolean
   onOpenCalibration: () => void
+  onSelectBody: (bodyId: string) => void
+  isRegion: boolean
+  orbitOn: boolean
+  orbitDisabled: boolean
+  onCenter: () => void
+  onFit: () => void
+  onToggleOrbit: () => void
+  onMeasure: () => void
 }) {
-  const { leftSidebarContentMount } = useAppHeaderSlots()
+  const { leftSidebarContentMount, leftSidebarFooterMount } =
+    useAppHeaderSlots()
   if (!leftSidebarContentMount) return null
-  return createPortal(
-    <DistanceSelectedBodySidebarContent
-      model={model}
-      json={json}
-      selectedBodyId={selectedBodyId}
-      pxPerKmSize={pxPerKmSize}
-      pxPerKmDistance={pxPerKmDistance}
-      pxPerMm={pxPerMm}
-      isCalibrated={isCalibrated}
-      onOpenCalibration={onOpenCalibration}
-    />,
-    leftSidebarContentMount
+  return (
+    <>
+      {createPortal(
+        <DistanceSelectedBodySidebarContent
+          model={model}
+          json={json}
+          selectedBodyId={selectedBodyId}
+          pxPerKmSize={pxPerKmSize}
+          pxPerKmDistance={pxPerKmDistance}
+          pxPerMm={pxPerMm}
+          isCalibrated={isCalibrated}
+          onOpenCalibration={onOpenCalibration}
+          onSelectBody={onSelectBody}
+        />,
+        leftSidebarContentMount
+      )}
+      {leftSidebarFooterMount
+        ? createPortal(
+            <DistanceSelectedBodySidebarFooter
+              selectedBodyId={selectedBodyId}
+              isRegion={isRegion}
+              orbitOn={orbitOn}
+              orbitDisabled={orbitDisabled}
+              onCenter={onCenter}
+              onFit={onFit}
+              onToggleOrbit={onToggleOrbit}
+              onMeasure={onMeasure}
+            />,
+            leftSidebarFooterMount
+          )
+        : null}
+    </>
   )
 }
 
@@ -163,25 +221,25 @@ function SolarSystemDistancePage() {
     useState<SizeBodyDisplayFilter>(() =>
       distanceSearchToBodyDisplayFilter(search)
     )
-  /** Bump so DistanceCanvas scrolls when picking from body-types list only (not canvas clicks). */
-  const [scrollToBodyListToken, setScrollToBodyListToken] = useState(0)
-  const [scrollToBodyListId, setScrollToBodyListId] = useState<string | null>(
-    null
-  )
   const [orbitOn, setOrbitOn] = useState(() => search.orbit === true)
   const [centerKmFromSun, setCenterKmFromSun] = useState<number | null>(null)
-  const [distanceUnit, setDistanceUnit] =
-    useState<DistanceUnitOrAll>("km")
-  const [lightSpeedOn, setLightSpeedOn] = useState(false)
-  const [lightSpeedMult, setLightSpeedMult] =
-    useState<LightSpeedMultiplier>(1)
+  const [distanceUnit, setDistanceUnit] = useState<DistanceUnitOrAll>("km")
+  const [travelOn, setTravelOn] = useState(false)
+  const [travelPaused, setTravelPaused] = useState(false)
+  const [travelPresetId, setTravelPresetId] = useState(DEFAULT_TRAVEL_PRESET_ID)
+  const [measureBodyAId, setMeasureBodyAId] = useState<string | null>(null)
+  const [measureBodyBId, setMeasureBodyBId] = useState<string | null>(null)
+  const [measureArmed, setMeasureArmed] = useState(false)
+  const [cameraCommand, setCameraCommand] =
+    useState<DistanceCameraCommand | null>(null)
   const priorDistanceUnitRef = useRef<DistanceUnitOrAll | null>(null)
+  const cameraCommandTokenRef = useRef(0)
 
   const calibration = useDisplayCalibration()
   const [calibrationDialogOpen, setCalibrationDialogOpen] = useState(false)
   const [scaleLinked, setScaleLinked] = useState(true)
 
-  const fitWidthPx = useAssumedDistanceFitViewportWidthPx()
+  const fitWidthPx = useDistanceGutterWidthPx()
 
   const distanceSizeExtraStops = useMemo(() => {
     const w = fitWidthPx
@@ -250,17 +308,6 @@ function SolarSystemDistancePage() {
     initialPxPerKm: fitMarsPxPerKm,
   })
 
-  const distanceInclusionContext =
-    useMemo<DistanceInclusionContext | null>(() => {
-      if (!(distanceScale.debouncedPxPerKm > 0)) return null
-      return {
-        bodies: distanceBodies,
-        pxPerKmDistance: distanceScale.debouncedPxPerKm,
-        insetLeftPx:
-          ASSUMED_LEFT_SIDEBAR_PX_CSS + DISTANCE_CANVAS_BASE_INSET_PX,
-      }
-    }, [distanceBodies, distanceScale.debouncedPxPerKm])
-
   const handleScaleLinkedChange = useCallback(
     (nextLinked: boolean) => {
       setScaleLinked(nextLinked)
@@ -299,7 +346,10 @@ function SolarSystemDistancePage() {
       sizeScale.cycleMode()
       return
     }
-    const next = nextScaleStopSliderValue(sizeScale.sliderValue, sizeScale.snapStops)
+    const next = nextScaleStopSliderValue(
+      sizeScale.sliderValue,
+      sizeScale.snapStops
+    )
     if (next != null) setSizeSliderValue(next)
   }, [scaleLinked, setSizeSliderValue, sizeScale])
 
@@ -343,11 +393,7 @@ function SolarSystemDistancePage() {
         )
       )
     },
-    [
-      distanceScale.snapStops,
-      pxPerKmAtDistanceSlider,
-      setDistanceSliderValue,
-    ]
+    [distanceScale.snapStops, pxPerKmAtDistanceSlider, setDistanceSliderValue]
   )
 
   const onWheelZoomStep = useCallback(
@@ -360,11 +406,7 @@ function SolarSystemDistancePage() {
         )
       )
     },
-    [
-      distanceScale.sliderValue,
-      distanceScale.snapStops,
-      setDistanceSliderValue,
-    ]
+    [distanceScale.sliderValue, distanceScale.snapStops, setDistanceSliderValue]
   )
 
   const searchRef = useRef(search)
@@ -378,8 +420,6 @@ function SolarSystemDistancePage() {
     setBodyDisplayFilter(distanceSearchToBodyDisplayFilter(search))
     setSelectedBodyId(search.body ?? null)
     setOrbitOn(search.orbit === true)
-    setScrollToBodyListToken(0)
-    setScrollToBodyListId(null)
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [search])
 
@@ -411,7 +451,7 @@ function SolarSystemDistancePage() {
     const nextSearch = finalizeNavigateSearch(partial)
     const id = window.setTimeout(() => {
       if (deepEqual(nextSearch, searchRef.current)) return
-      navigate({
+      void navigate({
         replace: true,
         search: nextSearch,
       })
@@ -443,35 +483,185 @@ function SolarSystemDistancePage() {
     return { selectedBodyKind, hasOrbitData, distanceRegionLabel }
   }, [model, json, selectedBodyId])
 
-  const selectBodyFromBodyTypesList = useCallback((bodyId: string) => {
-    setSelectedBodyId(bodyId)
-    setScrollToBodyListId(bodyId)
-    setScrollToBodyListToken((t) => t + 1)
+  const issueCameraCommand = useCallback((command: DistanceCameraRequest) => {
+    cameraCommandTokenRef.current += 1
+    setCameraCommand({ ...command, token: cameraCommandTokenRef.current })
   }, [])
 
-  const turnLightSpeedOff = useCallback(() => {
-    setLightSpeedOn(false)
-    setLightSpeedMult(1)
+  const focusBody = useCallback(
+    (bodyId: string, behavior: "smooth" | "instant" = "smooth") => {
+      setSelectedBodyId(bodyId)
+      const region = findDistanceRegionByCanvasId(bodyId)
+      if (region) {
+        issueCameraCommand({
+          type: "center",
+          km: (region.innerKm + region.outerKm) / 2,
+          behavior,
+        })
+        return
+      }
+      const body = distanceBodies.find((item) => item.canvasId === bodyId)
+      if (!body) return
+      const km = bodyWorldKm(body, parentKmByCatalogId(distanceBodies))
+      if (km == null) return
+      issueCameraCommand({ type: "center", km, behavior })
+    },
+    [distanceBodies, issueCameraCommand]
+  )
+
+  const lastUrlBodyRef = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    const body = search.body ?? null
+    const prev = lastUrlBodyRef.current
+    lastUrlBodyRef.current = body
+    if (prev === undefined) {
+      if (body) focusBody(body, "instant")
+      return
+    }
+    if (body && body !== prev && body !== selectedBodyId) {
+      focusBody(body, "instant")
+    }
+  }, [focusBody, search.body, selectedBodyId])
+
+  const turnTravelOff = useCallback(() => {
+    setTravelOn(false)
+    setTravelPaused(false)
     const saved = priorDistanceUnitRef.current
     priorDistanceUnitRef.current = null
     if (saved != null) setDistanceUnit(saved)
   }, [])
 
-  const turnLightSpeedOn = useCallback(() => {
+  const turnTravelOn = useCallback(() => {
     setDistanceUnit((current) => {
       priorDistanceUnitRef.current = current
       return "ltime"
     })
-    setLightSpeedOn(true)
+    setTravelPaused(false)
+    setTravelOn(true)
   }, [])
 
-  const onLightSpeedSidebarChange = useCallback(
+  const onTravelSidebarChange = useCallback(
     (next: boolean) => {
-      if (next) turnLightSpeedOn()
-      else turnLightSpeedOff()
+      if (next) turnTravelOn()
+      else turnTravelOff()
     },
-    [turnLightSpeedOff, turnLightSpeedOn]
+    [turnTravelOff, turnTravelOn]
   )
+
+  const fitSunToSelection = useCallback(() => {
+    if (!selectedBodyId) return
+    const region = findDistanceRegionByCanvasId(selectedBodyId)
+    const body = distanceBodies.find((item) => item.canvasId === selectedBodyId)
+    const km = region
+      ? region.outerKm
+      : body
+        ? bodyWorldKm(body, parentKmByCatalogId(distanceBodies))
+        : null
+    if (km != null && km > 0) {
+      const px = pxPerKmForFitDistance(
+        km,
+        fitWidthPx,
+        DISTANCE_FIT_ORBIT_PX_OPTIONS
+      )
+      setDistanceSliderValue(pxPerKmToSliderValue(px, distanceScale.range))
+    }
+    issueCameraCommand({ type: "home", behavior: "instant", followScale: true })
+  }, [
+    distanceBodies,
+    distanceScale.range,
+    fitWidthPx,
+    issueCameraCommand,
+    selectedBodyId,
+    setDistanceSliderValue,
+  ])
+
+  const clearMeasure = useCallback(() => {
+    setMeasureArmed(false)
+    setMeasureBodyAId(null)
+    setMeasureBodyBId(null)
+  }, [])
+
+  const measure = useMemo(() => {
+    if (!measureBodyAId || !measureBodyBId) return null
+    const bodyA = distanceBodies.find(
+      (body) => body.canvasId === measureBodyAId
+    )
+    const bodyB = distanceBodies.find(
+      (body) => body.canvasId === measureBodyBId
+    )
+    if (!bodyA || !bodyB) return null
+    return computeBodyDistanceMeasure(bodyA, bodyB, distanceBodies)
+  }, [distanceBodies, measureBodyAId, measureBodyBId])
+
+  const measureSpan = useMemo(() => {
+    if (!measure) return null
+    const earths =
+      measure.earthsAcross >= 100
+        ? Math.round(measure.earthsAcross).toLocaleString("en-US")
+        : measure.earthsAcross.toLocaleString("en-US", {
+            maximumFractionDigits: measure.earthsAcross >= 10 ? 1 : 2,
+          })
+    return {
+      leftKm: measure.leftKm,
+      rightKm: measure.rightKm,
+      label: `${measure.lightTimeLabel} · ${earths} Earths`,
+    }
+  }, [measure])
+
+  const onMeasurePick = useCallback((bodyId: string | null) => {
+    setMeasureArmed(false)
+    if (!bodyId || isDistanceRegionCanvasId(bodyId)) return
+    setMeasureBodyBId(bodyId)
+    setSelectedBodyId(bodyId)
+  }, [])
+
+  const fitMeasureSpan = useCallback(() => {
+    if (!measure || !(measure.gapKm > 0)) return
+    const px = pxPerKmForFitDistance(
+      measure.gapKm,
+      fitWidthPx,
+      DISTANCE_FIT_ORBIT_PX_OPTIONS
+    )
+    setDistanceSliderValue(pxPerKmToSliderValue(px, distanceScale.range))
+    issueCameraCommand({
+      type: "center",
+      km: (measure.leftKm + measure.rightKm) / 2,
+      behavior: "instant",
+    })
+  }, [
+    distanceScale.range,
+    fitWidthPx,
+    issueCameraCommand,
+    measure,
+    setDistanceSliderValue,
+  ])
+
+  const markerKm = useMemo(
+    () =>
+      distanceBodies
+        .filter(
+          (body) =>
+            body.kind === "planet" && Number.isFinite(body.distanceFromSunKm)
+        )
+        .map((body) => body.distanceFromSunKm),
+    [distanceBodies]
+  )
+
+  const travelPreset = findTravelSpeedPreset(travelPresetId)
+
+  const measureBanner = measureArmed
+    ? {
+        text: "Tap a body on the map to set the second point.",
+        actionLabel: "Cancel",
+        onAction: () => setMeasureArmed(false),
+      }
+    : measure
+      ? {
+          text: `${measure.bodyAName} to ${measure.bodyBName}: ${measure.lightTimeLabel}.`,
+          actionLabel: "Clear",
+          onAction: clearMeasure,
+        }
+      : null
 
   useEffect(() => {
     if (
@@ -483,7 +673,7 @@ function SolarSystemDistancePage() {
         selectedBodyId,
         sizeScale.debouncedPxPerKm,
         distanceScale.debouncedPxPerKm,
-        ASSUMED_LEFT_SIDEBAR_PX_CSS + DISTANCE_CANVAS_BASE_INSET_PX
+        0
       )
     ) {
       return
@@ -504,6 +694,100 @@ function SolarSystemDistancePage() {
     distanceScale.debouncedPxPerKm,
   ])
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return
+        }
+      }
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        const visible = (
+          filterSizeCanvasBodiesForDisplay(
+            distanceBodies,
+            bodyDisplayFilter,
+            sizeScale.debouncedPxPerKm,
+            0
+          ) as typeof distanceBodies
+        )
+          .map((body) => ({
+            id: body.canvasId,
+            km: bodyWorldKm(body, parentKmByCatalogId(distanceBodies)),
+          }))
+          .filter((body): body is { id: string; km: number } => body.km != null)
+          .sort((a, b) => a.km - b.km)
+        if (visible.length === 0) return
+        event.preventDefault()
+        const index = visible.findIndex((body) => body.id === selectedBodyId)
+        const delta = event.key === "ArrowRight" ? 1 : -1
+        const next =
+          visible[
+            (index < 0
+              ? delta > 0
+                ? 0
+                : visible.length - 1
+              : index + delta + visible.length) % visible.length
+          ]
+        if (next) focusBody(next.id)
+        return
+      }
+      if (event.key === "+" || event.key === "=") {
+        event.preventDefault()
+        onWheelZoomStep(1)
+        return
+      }
+      if (event.key === "-" || event.key === "_") {
+        event.preventDefault()
+        onWheelZoomStep(-1)
+        return
+      }
+      if (event.key === " ") {
+        if (!travelOn) return
+        event.preventDefault()
+        setTravelPaused((paused) => !paused)
+        return
+      }
+      if (event.key === "Escape") {
+        if (measureArmed) {
+          setMeasureArmed(false)
+          return
+        }
+        if (measureBodyAId || measureBodyBId) {
+          clearMeasure()
+          return
+        }
+        if (travelOn) {
+          turnTravelOff()
+          return
+        }
+        setSelectedBodyId(null)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [
+    bodyDisplayFilter,
+    clearMeasure,
+    distanceBodies,
+    focusBody,
+    measureArmed,
+    measureBodyAId,
+    measureBodyBId,
+    onWheelZoomStep,
+    selectedBodyId,
+    sizeScale.debouncedPxPerKm,
+    travelOn,
+    turnTravelOff,
+  ])
+
   return (
     <TooltipProvider delayDuration={200}>
       <div className="relative isolate min-h-[calc(100svh-var(--app-header-h))] w-full">
@@ -515,28 +799,34 @@ function SolarSystemDistancePage() {
           bodyDisplayFilter={bodyDisplayFilter}
           pxPerKmSize={sizeScale.debouncedPxPerKm}
           pxPerKmDistance={distanceScale.debouncedPxPerKm}
-          scrollToBodyId={scrollToBodyListId}
-          scrollToBodyToken={scrollToBodyListToken}
           orbitOn={orbitOn}
           onCenterKmFromSunChange={setCenterKmFromSun}
-          lightSpeedActive={lightSpeedOn}
-          lightSpeedMultiplier={lightSpeedMult}
-          onLightSpeedReachedEnd={turnLightSpeedOff}
+          travelActive={travelOn}
+          travelPaused={travelPaused}
+          travelKmPerSecond={travelPreset.kmPerSecond}
+          travelEndKm={OORT_CLOUD_REGION.outerKm}
+          onTravelReachedEnd={turnTravelOff}
           onPinchZoomStart={onPinchZoomStart}
           onPinchZoomTo={onPinchZoomTo}
           onWheelZoomStep={onWheelZoomStep}
+          cameraCommand={cameraCommand}
+          rulerUnit={distanceUnit}
+          measureSpan={measureSpan}
+          measureArmed={measureArmed}
+          onMeasurePick={onMeasurePick}
+          measureBanner={measureBanner}
         />
 
-        {lightSpeedOn ? <LightSpeedBanner multiplier={lightSpeedMult} /> : null}
+        {travelOn ? <LightSpeedBanner presetId={travelPreset.id} /> : null}
 
-        {lightSpeedOn ? (
+        {travelOn ? (
           <LightSpeedEtaReadout
             distanceBodies={distanceBodies}
             bodyDisplayFilter={bodyDisplayFilter}
             pxPerKmSize={sizeScale.debouncedPxPerKm}
             centerKmFromSun={centerKmFromSun}
-            multiplier={lightSpeedMult}
-            onSelectBody={setSelectedBodyId}
+            presetId={travelPreset.id}
+            onSelectBody={focusBody}
           />
         ) : null}
 
@@ -546,16 +836,30 @@ function SolarSystemDistancePage() {
             pxPerKmDistance={distanceScale.debouncedPxPerKm}
             unit={distanceUnit}
             onUnitChange={setDistanceUnit}
-            disableUnitSelect={lightSpeedOn}
+            disableUnitSelect={travelOn}
             trailingControl={
-              lightSpeedOn ? (
+              travelOn ? (
                 <LightSpeedMultiplierControl
-                  multiplier={lightSpeedMult}
-                  onMultiplierChange={setLightSpeedMult}
+                  presetId={travelPreset.id}
+                  paused={travelPaused}
+                  onPresetIdChange={setTravelPresetId}
+                  onPausedChange={setTravelPaused}
+                  onStartFromSun={() =>
+                    issueCameraCommand({ type: "home", behavior: "instant" })
+                  }
+                  onStop={turnTravelOff}
                   distanceUnit={distanceUnit}
                   pxPerKmDistance={distanceScale.debouncedPxPerKm}
                 />
               ) : null
+            }
+          />
+
+          <DistanceMinimapScrubber
+            centerKm={centerKmFromSun}
+            markerKm={markerKm}
+            onSeek={(km) =>
+              issueCameraCommand({ type: "center", km, behavior: "instant" })
             }
           />
 
@@ -564,9 +868,9 @@ function SolarSystemDistancePage() {
             json={json}
             bodyDisplayFilter={bodyDisplayFilter}
             pxPerKmSize={sizeScale.debouncedPxPerKm}
-            pxPerKmDistance={distanceScale.debouncedPxPerKm}
+            centerKmFromSun={centerKmFromSun}
             selectedBodyId={selectedBodyId}
-            onSelectBody={selectBodyFromBodyTypesList}
+            onSelectBody={focusBody}
           />
         </CanvasBottomHudStack>
 
@@ -611,8 +915,38 @@ function SolarSystemDistancePage() {
           setBodyDisplayFilter={setBodyDisplayFilter}
           pxPerKm={sizeScale.debouncedPxPerKm}
           selectedBodyId={selectedBodyId}
-          onSelectBody={selectBodyFromBodyTypesList}
-          distanceInclusionContext={distanceInclusionContext}
+          onSelectBody={focusBody}
+        />
+
+        <DistanceMeasureSidebarPortal
+          bodies={distanceBodies}
+          bodyAId={measureBodyAId}
+          bodyBId={measureBodyBId}
+          armed={measureArmed}
+          selectedBodyId={selectedBodyId}
+          measure={measure}
+          onBodyAIdChange={(id) => {
+            setMeasureBodyAId(id)
+            setMeasureArmed(false)
+          }}
+          onBodyBIdChange={(id) => {
+            setMeasureBodyBId(id)
+            setMeasureArmed(false)
+          }}
+          onUseSelected={() => {
+            if (!selectedBodyId || isDistanceRegionCanvasId(selectedBodyId)) {
+              return
+            }
+            setMeasureBodyAId(selectedBodyId)
+            setMeasureArmed(false)
+          }}
+          onArmedChange={setMeasureArmed}
+          onSwap={() => {
+            setMeasureBodyAId(measureBodyBId)
+            setMeasureBodyBId(measureBodyAId)
+          }}
+          onFitSpan={fitMeasureSpan}
+          onClear={clearMeasure}
         />
 
         <OrbitToolSidebarPortal
@@ -624,8 +958,8 @@ function SolarSystemDistancePage() {
         />
 
         <LightSpeedSidebarPortal
-          lightSpeedOn={lightSpeedOn}
-          onLightSpeedOnChange={onLightSpeedSidebarChange}
+          lightSpeedOn={travelOn}
+          onLightSpeedOnChange={onTravelSidebarChange}
         />
 
         <DistancePageLeftSidebarPortal
@@ -637,6 +971,26 @@ function SolarSystemDistancePage() {
           pxPerMm={calibration.pxPerMm}
           isCalibrated={calibration.isCalibrated}
           onOpenCalibration={() => setCalibrationDialogOpen(true)}
+          onSelectBody={focusBody}
+          isRegion={orbitSidebarProps.distanceRegionLabel != null}
+          orbitOn={orbitOn}
+          orbitDisabled={
+            orbitSidebarProps.selectedBodyKind == null ||
+            !orbitSidebarProps.hasOrbitData
+          }
+          onCenter={() => {
+            if (selectedBodyId) focusBody(selectedBodyId, "smooth")
+          }}
+          onFit={fitSunToSelection}
+          onToggleOrbit={() => setOrbitOn((on) => !on)}
+          onMeasure={() => {
+            if (!selectedBodyId || isDistanceRegionCanvasId(selectedBodyId)) {
+              return
+            }
+            setMeasureBodyAId(selectedBodyId)
+            setMeasureBodyBId(null)
+            setMeasureArmed(true)
+          }}
         />
       </div>
     </TooltipProvider>

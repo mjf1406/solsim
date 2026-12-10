@@ -25,6 +25,7 @@ export function CanvasBottomHudStack({
         className
       )}
       style={{ left: insets.left, right: insets.right }}
+      data-slot="canvas-bottom-hud"
       aria-label={ariaLabel}
     >
       {children}
@@ -43,7 +44,7 @@ export function BodySymbolBarTrack({
   return (
     <div
       className={cn(
-        "pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-0.5 rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-lg backdrop-blur-md",
+        "pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-0.5 rounded-full border border-border/60 bg-background/95 px-1.5 py-1 shadow-lg",
         className
       )}
     >

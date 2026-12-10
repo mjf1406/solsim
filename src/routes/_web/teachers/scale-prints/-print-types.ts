@@ -4,12 +4,22 @@ import type {
 } from "@/lib/solar-system/scale/paper-formats"
 
 import type { ScaleBodyRow } from "./-data"
+import type { SunSizeUnit } from "./-scale-math"
 
 export type PrintArtMode = "outline" | "full"
 
 export type PlanetLayoutMode = "pack" | "one_per_page"
 
-export type SunPrintMode = "fit_if_possible" | "tile" | "limb_edge"
+export type SunPrintMode = "fit_if_possible" | "tile" | "limb_edge" | "none"
+
+export type TileCoverage = "partial" | "full"
+
+export type TileNeighbors = {
+  top?: string
+  right?: string
+  bottom?: string
+  left?: string
+}
 
 export type PrintPageSection =
   | "sun"
@@ -31,6 +41,8 @@ export type PrintConfig = {
   marginMm: number
   /** Repeated mm on adjacent tiles for gluing (sun and oversized bodies). */
   tileOverlapMm: number
+  /** Unit used for the page-1 scale check bar. */
+  unit: SunSizeUnit
 }
 
 export type PlacementKind =
@@ -63,6 +75,20 @@ export type BodyPlacement = {
   tileRows?: number
   tileCols?: number
   showRegistrationMarks?: boolean
+  /** Whether this tile's clip is fully inside the disk or only crosses the edge. */
+  tileCoverage?: TileCoverage
+  /** Overlap used when this tile was laid out. */
+  tileOverlapMm?: number
+  /** Labels of neighboring tiles that were actually printed. */
+  tileNeighbors?: TileNeighbors
+}
+
+export type ScaleCheckBar = {
+  xMm: number
+  yMm: number
+  lengthMm: number
+  tickStepMm: number
+  label: string
 }
 
 export type PrintPage = {
@@ -75,6 +101,8 @@ export type PrintPage = {
   printableHeightMm: number
   placements: BodyPlacement[]
   title?: string
+  /** Printed on page 1 so a ruler can confirm 100% scale. */
+  scaleCheckBar?: ScaleCheckBar
 }
 
 export type OmittedBody = {
@@ -88,6 +116,7 @@ export type SunSectionPlan =
   | { mode: "single"; pages: 1 }
   | { mode: "tile"; pages: number; rows: number; cols: number }
   | { mode: "limb"; pages: 1 }
+  | { mode: "none"; pages: 0 }
 
 export type PrintLayoutSummary = {
   totalPages: number
@@ -117,3 +146,9 @@ export const LABEL_SUBTITLE_CHAR_MM = 1.35
 export const MIN_LABEL_WIDTH_MM = 14
 export const APPENDIX_COL_GAP_MM = 8
 export const SUN_TILE_PREVIEW_CAP = 50
+/** Reserved above tiled disks so the tile label stays inside the printable area. */
+export const TILE_HEADER_MM = 9
+/** Height of the page-1 scale check bar, including its label. */
+export const SCALE_BAR_HEIGHT_MM = 10
+/** Width reserved for the page-1 scale check bar. */
+export const SCALE_BAR_BOX_WIDTH_MM = 64

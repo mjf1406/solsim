@@ -90,6 +90,75 @@ export type OversizedAnchorDragEntry = {
  * viewport: uses the left-sliver anchor when oversized, otherwise the frozen
  * center (skip if frozen is not set yet for that id).
  */
+export type DiskDragClampEntry = OversizedAnchorDragEntry & {
+  /**
+   * When false, a star stays on its frozen center even if it is oversized.
+   * Stack layout uses this so concentric disks are not pulled to the left edge.
+   */
+  anchorOversized?: boolean
+}
+
+/**
+ * Clamps every dragged disk so it still intersects the padded viewport.
+ * Oversized stars use the left-sliver anchor unless `anchorOversized` is false.
+ */
+export function clampAllDiskDragsInViewport(
+  entries: DiskDragClampEntry[],
+  wCss: number,
+  hCss: number,
+  inset: OversizedViewportInset,
+  dragOffsetById: Map<string, { x: number; y: number }>,
+  frozenCenterById: ReadonlyMap<string, { cx: number; cy: number }>,
+  options?: {
+    visibleArcPx?: number
+    thresholdFrac?: number
+  }
+): void {
+  const visibleArcPx = options?.visibleArcPx ?? OVERSIZED_DISK_VISIBLE_ARC_PX
+  const thresholdFrac = options?.thresholdFrac ?? OVERSIZED_DISK_THRESHOLD_FRAC
+
+  for (const e of entries) {
+    if (e.diameterPx < 1) continue
+
+    const anchorOversized = e.anchorOversized !== false && e.kind === "star"
+    let baseCx: number
+    let baseCy: number
+    if (
+      anchorOversized &&
+      shouldAnchorDiskOnLeft(e.diameterPx, wCss, hCss, thresholdFrac)
+    ) {
+      const anchor = leftSliverAnchorCenter(
+        e.diameterPx,
+        hCss,
+        visibleArcPx,
+        inset.left
+      )
+      baseCx = anchor.cx
+      baseCy = anchor.cy
+    } else {
+      const frozen = frozenCenterById.get(e.id)
+      if (!frozen) continue
+      baseCx = frozen.cx
+      baseCy = frozen.cy
+    }
+
+    const d = dragOffsetById.get(e.id) ?? { x: 0, y: 0 }
+    const clamped = clampDragOffsetForLeftAnchoredDisk(
+      baseCx,
+      baseCy,
+      e.diameterPx,
+      d.x,
+      d.y,
+      wCss,
+      hCss,
+      inset
+    )
+    if (clamped.x !== d.x || clamped.y !== d.y) {
+      dragOffsetById.set(e.id, clamped)
+    }
+  }
+}
+
 export function clampStarDiskDragsInViewport(
   entries: OversizedAnchorDragEntry[],
   wCss: number,

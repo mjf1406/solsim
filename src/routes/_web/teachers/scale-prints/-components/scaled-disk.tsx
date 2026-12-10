@@ -2,7 +2,9 @@ import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
 import { cn } from "@/lib/utils"
 
-import type { PrintArtMode } from "../-print-types"
+import type { PrintArtMode, TileCoverage, TileNeighbors } from "../-print-types"
+
+const INSIDE_GREY = "#9ca3af"
 
 export type ScaledDiskProps = {
   name: string
@@ -24,7 +26,10 @@ export function ScaledDisk({
   if (artMode === "outline") {
     return (
       <div
-        className={cn("box-border rounded-full border-black bg-transparent", className)}
+        className={cn(
+          "box-border rounded-full border-black bg-transparent",
+          className
+        )}
         style={{
           width: `${diameterMm}mm`,
           height: `${diameterMm}mm`,
@@ -69,6 +74,32 @@ export type ClippedScaledDiskSvgProps = ClippedScaledDiskProps & {
   sheetWidthMm: number
   sheetHeightMm: number
   clipId: string
+  tileCoverage?: TileCoverage
+  tileRow?: number
+  tileCol?: number
+  tileOverlapMm?: number
+  tileNeighbors?: TileNeighbors
+}
+
+function insideMarkerPoint(
+  centerXMm: number,
+  centerYMm: number,
+  radius: number,
+  clipLeftMm: number,
+  clipTopMm: number,
+  clipWidthMm: number,
+  clipHeightMm: number
+): { x: number; y: number } | null {
+  const minX = clipLeftMm + 12
+  const maxX = clipLeftMm + clipWidthMm - 12
+  const minY = clipTopMm + 8
+  const maxY = clipTopMm + clipHeightMm - 8
+  if (minX > maxX || minY > maxY) return null
+  const x = Math.min(Math.max(centerXMm, minX), maxX)
+  const y = Math.min(Math.max(centerYMm, minY), maxY)
+  const dist = Math.hypot(x - centerXMm, y - centerYMm)
+  if (dist + 4 > radius) return null
+  return { x, y }
 }
 
 /** SVG-based tile clip for print — reliable in Chrome PDF vs nested overflow divs. */
@@ -86,10 +117,33 @@ export function ClippedScaledDiskSvg({
   sheetWidthMm,
   sheetHeightMm,
   clipId,
+  tileCoverage,
+  tileRow,
+  tileCol,
+  tileOverlapMm = 0,
+  tileNeighbors,
 }: ClippedScaledDiskSvgProps) {
   const radius = diameterMm / 2
   const viewportClipId = `${clipId}-viewport`
   const circleClipId = `${clipId}-circle`
+  const showInsideMarks = artMode === "outline" && tileCoverage !== "full"
+  const showFullLabel = artMode === "outline" && tileCoverage === "full"
+  const insidePoint = showInsideMarks
+    ? insideMarkerPoint(
+        centerXMm,
+        centerYMm,
+        radius,
+        clipLeftMm,
+        clipTopMm,
+        clipWidthMm,
+        clipHeightMm
+      )
+    : null
+  const clipRight = clipLeftMm + clipWidthMm
+  const clipBottom = clipTopMm + clipHeightMm
+  const overlap = Math.max(0, tileOverlapMm)
+  const midX = clipLeftMm + clipWidthMm / 2
+  const midY = clipTopMm + clipHeightMm / 2
 
   return (
     <svg
@@ -136,52 +190,144 @@ export function ClippedScaledDiskSvg({
             />
           </g>
         )}
+        {showInsideMarks && radius > 6 ? (
+          <circle
+            cx={centerXMm}
+            cy={centerYMm}
+            r={radius - 3}
+            fill="none"
+            stroke={INSIDE_GREY}
+            strokeWidth={0.3}
+            strokeDasharray="2 2"
+          />
+        ) : null}
+        {insidePoint ? (
+          <text
+            x={insidePoint.x}
+            y={insidePoint.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill={INSIDE_GREY}
+            fontSize="3.5"
+            fontFamily="sans-serif"
+          >
+            {`Inside ${name}`}
+          </text>
+        ) : null}
+        {showFullLabel ? (
+          <text
+            x={midX}
+            y={midY}
+            textAnchor="middle"
+            fill={INSIDE_GREY}
+            fontSize="4.5"
+            fontFamily="sans-serif"
+          >
+            <tspan x={midX} dy="-3">
+              {name}
+            </tspan>
+            <tspan x={midX} dy="6">
+              {tileRow != null && tileCol != null
+                ? `Row ${tileRow + 1}, Col ${tileCol + 1} — Color entire area`
+                : "Color entire area"}
+            </tspan>
+          </text>
+        ) : null}
+        {overlap > 0 && tileNeighbors?.left ? (
+          <line
+            x1={clipLeftMm + overlap}
+            y1={clipTopMm}
+            x2={clipLeftMm + overlap}
+            y2={clipBottom}
+            stroke={INSIDE_GREY}
+            strokeWidth={0.25}
+            strokeDasharray="2 2"
+          />
+        ) : null}
+        {overlap > 0 && tileNeighbors?.right ? (
+          <line
+            x1={clipRight - overlap}
+            y1={clipTopMm}
+            x2={clipRight - overlap}
+            y2={clipBottom}
+            stroke={INSIDE_GREY}
+            strokeWidth={0.25}
+            strokeDasharray="2 2"
+          />
+        ) : null}
+        {overlap > 0 && tileNeighbors?.top ? (
+          <line
+            x1={clipLeftMm}
+            y1={clipTopMm + overlap}
+            x2={clipRight}
+            y2={clipTopMm + overlap}
+            stroke={INSIDE_GREY}
+            strokeWidth={0.25}
+            strokeDasharray="2 2"
+          />
+        ) : null}
+        {overlap > 0 && tileNeighbors?.bottom ? (
+          <line
+            x1={clipLeftMm}
+            y1={clipBottom - overlap}
+            x2={clipRight}
+            y2={clipBottom - overlap}
+            stroke={INSIDE_GREY}
+            strokeWidth={0.25}
+            strokeDasharray="2 2"
+          />
+        ) : null}
+        {tileNeighbors?.top ? (
+          <text
+            x={midX}
+            y={clipTopMm + 4}
+            textAnchor="middle"
+            fill={INSIDE_GREY}
+            fontSize="2.4"
+            fontFamily="sans-serif"
+          >
+            {`↑ ${tileNeighbors.top}`}
+          </text>
+        ) : null}
+        {tileNeighbors?.bottom ? (
+          <text
+            x={midX}
+            y={clipBottom - 2}
+            textAnchor="middle"
+            fill={INSIDE_GREY}
+            fontSize="2.4"
+            fontFamily="sans-serif"
+          >
+            {`↓ ${tileNeighbors.bottom}`}
+          </text>
+        ) : null}
+        {tileNeighbors?.left ? (
+          <text
+            x={clipLeftMm + 2}
+            y={midY}
+            textAnchor="start"
+            dominantBaseline="middle"
+            fill={INSIDE_GREY}
+            fontSize="2.4"
+            fontFamily="sans-serif"
+          >
+            {`← ${tileNeighbors.left}`}
+          </text>
+        ) : null}
+        {tileNeighbors?.right ? (
+          <text
+            x={clipRight - 2}
+            y={midY}
+            textAnchor="end"
+            dominantBaseline="middle"
+            fill={INSIDE_GREY}
+            fontSize="2.4"
+            fontFamily="sans-serif"
+          >
+            {`→ ${tileNeighbors.right}`}
+          </text>
+        ) : null}
       </g>
     </svg>
-  )
-}
-
-/** Disk positioned in sheet space, clipped to a viewport (sun tiles / limb). */
-export function ClippedScaledDisk({
-  name,
-  kind,
-  diameterMm,
-  artMode,
-  centerXMm,
-  centerYMm,
-  clipLeftMm,
-  clipTopMm,
-  clipWidthMm,
-  clipHeightMm,
-}: ClippedScaledDiskProps) {
-  const radius = diameterMm / 2
-  const left = centerXMm - radius
-  const top = centerYMm - radius
-
-  return (
-    <div
-      className="absolute overflow-hidden"
-      style={{
-        left: `${clipLeftMm}mm`,
-        top: `${clipTopMm}mm`,
-        width: `${clipWidthMm}mm`,
-        height: `${clipHeightMm}mm`,
-      }}
-    >
-      <div
-        className="absolute"
-        style={{
-          left: `${left - clipLeftMm}mm`,
-          top: `${top - clipTopMm}mm`,
-        }}
-      >
-        <ScaledDisk
-          name={name}
-          kind={kind}
-          diameterMm={diameterMm}
-          artMode={artMode}
-        />
-      </div>
-    </div>
   )
 }

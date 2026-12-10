@@ -12,6 +12,7 @@ import {
   classifyBodyTypePreset,
   cycleBodyTypePreset,
   defaultSizeBodyDisplayFilter,
+  ensureBodyVisibleInFilter,
   filterSizeCanvasBodiesForDisplay,
   isRenderableAtScale,
   presetCycleButtonLabel,
@@ -132,6 +133,31 @@ describe("bodyPassesDisplayFilter planetsOnly moons", () => {
     )
     expect(visible).toHaveLength(2)
     expect(new Set(visible.map((b) => b.canvasId)).size).toBe(2)
+  })
+})
+
+describe("ensureBodyVisibleInFilter", () => {
+  const jupiter = planet("jup", 140_000)
+  const pluto = dwarf("plu", 2376.6)
+  const charon = moon("char", 4000, "plu")
+  const io = moon("io", 3600, "jup")
+  const bodies = [jupiter, pluto, charon, io]
+
+  it("turns the body's kind on and leaves an already-visible filter alone", () => {
+    const planets = applyBodyTypePreset("planets")
+    const next = ensureBodyVisibleInFilter(planets, io, bodies)
+    expect(next.kindVisibility.moon).toBe("visible")
+    expect(next.kindVisibility.planet).toBe("visible")
+    expect(ensureBodyVisibleInFilter(next, io, bodies)).toBe(next)
+  })
+
+  it("turns dwarf planets on for a moon of a dwarf under Planets and moons", () => {
+    const planetsAndMoons = applyBodyTypePreset("planetsAndMoons")
+    const next = ensureBodyVisibleInFilter(planetsAndMoons, charon, bodies)
+    expect(next.kindVisibility.dwarf).toBe("visible")
+    expect(next.kindVisibility.moon).toBe("visible")
+    expect(next.moonParentPolicy).toBe("planetsOnly")
+    expect(bodyPassesDisplayFilter(charon, next, bodies, 1, 1)).toBe(true)
   })
 })
 

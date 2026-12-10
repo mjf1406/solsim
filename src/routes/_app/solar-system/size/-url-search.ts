@@ -16,7 +16,17 @@ import {
   type SliderRange,
 } from "@/lib/solar-system/scale/scale-presets"
 
-import type { SizeBodyKind, SizeCanvasLabelMode } from "./-data"
+import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
+import type { SizeLayoutMode } from "@/lib/solar-system/size/size-layout"
+
+import {
+  makeSizeCanvasId,
+  type SizeBodyKind,
+  type SizeCanvasLabelMode,
+} from "./-data"
+
+/** Omitted from the URL. The sidebar treats a missing compare as Earth. */
+const DEFAULT_COMPARE_CANVAS_ID = makeSizeCanvasId("planet", EARTH_CATALOG_ID)
 
 /** Validated `/solar-system/size` search shape (flat for URL serialization). */
 export type SizeRouteSearch = {
@@ -26,6 +36,9 @@ export type SizeRouteSearch = {
   k?: string
   moon?: MoonParentPolicy
   zoom?: number
+  layout?: SizeLayoutMode
+  /** Canvas id to compare the selected body with. Omitted when unset or Earth. */
+  compare?: string
 }
 
 /** Minimal validated search for `<Link to="/solar-system/size">` without query params. */
@@ -43,6 +56,8 @@ const PRESETS = new Set<BodyTypePresetId>([
 
 const MOON_POLICIES = new Set<MoonParentPolicy>(["any", "planetsOnly"])
 
+const LAYOUT_MODES = new Set<SizeLayoutMode>(["orbit", "size", "stack"])
+
 export function defaultMoonPxPerKm(): number {
   return pxPerKmForMoonOnePx()
 }
@@ -57,7 +72,10 @@ export function zoomDiffSignificant(zoom: number): boolean {
   return rel > ZOOM_OMIT_EPSILON_REL
 }
 
-export function moonLadderPxPerKmBounds(): { minPxPerKm: number; maxPxPerKm: number } {
+export function moonLadderPxPerKmBounds(): {
+  minPxPerKm: number
+  maxPxPerKm: number
+} {
   return {
     minPxPerKm: sliderValueToPxPerKmMoonLadder(0),
     maxPxPerKm: sliderValueToPxPerKmMoonLadder(1),
@@ -85,11 +103,7 @@ export function pxPerKmToSliderForCalibration(opts: {
   if (!(pxPerKm > 0)) return 0
   if (isCalibrated) {
     const range = computeSliderRange(pxPerMm)
-    const clamped = clampPxPerKm(
-      pxPerKm,
-      range.minPxPerKm,
-      range.maxPxPerKm
-    )
+    const clamped = clampPxPerKm(pxPerKm, range.minPxPerKm, range.maxPxPerKm)
     return pxPerKmToSliderValue(clamped, range)
   }
   const { minPxPerKm, maxPxPerKm } = moonLadderPxPerKmBounds()
@@ -124,6 +138,12 @@ function parseMoon(value: unknown): MoonParentPolicy | undefined {
   return undefined
 }
 
+function parseLayout(value: unknown): SizeLayoutMode | undefined {
+  const s = parseStringParam(value)
+  if (s && LAYOUT_MODES.has(s as SizeLayoutMode)) return s as SizeLayoutMode
+  return undefined
+}
+
 function parseZoom(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
     return value
@@ -135,10 +155,9 @@ function parseZoom(value: unknown): number | undefined {
   return undefined
 }
 
-function decodeKindVisibilityString(k: string): Record<
-  SizeBodyKind,
-  "visible" | "hidden"
-> | null {
+function decodeKindVisibilityString(
+  k: string
+): Record<SizeBodyKind, "visible" | "hidden"> | null {
   if (k.length !== SIZE_BODY_KIND_ORDER.length) return null
   const out = {} as Record<SizeBodyKind, "visible" | "hidden">
   for (let i = 0; i < SIZE_BODY_KIND_ORDER.length; i++) {
@@ -151,7 +170,9 @@ function decodeKindVisibilityString(k: string): Record<
 }
 
 /** Build filter from validated search fields (`preset` overrides `k` / `moon`). */
-export function sizeSearchToBodyDisplayFilter(search: SizeRouteSearch): SizeBodyDisplayFilter {
+export function sizeSearchToBodyDisplayFilter(
+  search: SizeRouteSearch
+): SizeBodyDisplayFilter {
   const preset = search.preset
   if (preset) return applyBodyTypePreset(preset)
 
@@ -166,9 +187,7 @@ export function sizeSearchToBodyDisplayFilter(search: SizeRouteSearch): SizeBody
   return applyBodyTypePreset("planets")
 }
 
-function encodeKindVisibilityString(
-  filter: SizeBodyDisplayFilter
-): string {
+function encodeKindVisibilityString(filter: SizeBodyDisplayFilter): string {
   return SIZE_BODY_KIND_ORDER.map((kind) =>
     filter.kindVisibility[kind] === "visible" ? "v" : "h"
   ).join("")
@@ -183,6 +202,8 @@ export function serializeSizePageSearch(opts: {
   labelMode: SizeCanvasLabelMode
   bodyDisplayFilter: SizeBodyDisplayFilter
   debouncedPxPerKm: number
+  layoutMode?: SizeLayoutMode
+  compareCanvasId?: string | null
 }): Partial<SizeRouteSearch> {
   const out: Partial<SizeRouteSearch> = {}
 
@@ -203,6 +224,17 @@ export function serializeSizePageSearch(opts: {
   const z = opts.debouncedPxPerKm
   if (zoomDiffSignificant(z)) {
     out.zoom = Number(z.toPrecision(9))
+  }
+
+  if (opts.layoutMode && opts.layoutMode !== "orbit") {
+    out.layout = opts.layoutMode
+  }
+
+  if (
+    opts.compareCanvasId &&
+    opts.compareCanvasId !== DEFAULT_COMPARE_CANVAS_ID
+  ) {
+    out.compare = opts.compareCanvasId
   }
 
   return out
@@ -237,6 +269,8 @@ export function parseSizeRouteSearch(
   const kRaw = parseStringParam(search.k)
   const moon = parseMoon(search.moon)
   const zoom = parseZoom(search.zoom)
+  const layout = parseLayout(search.layout)
+  const compare = parseStringParam(search.compare)
 
   const out: SizeRouteSearch = {
     labels: parseLabels(search.labels),
@@ -246,6 +280,9 @@ export function parseSizeRouteSearch(
       k: kRaw,
       moon,
       zoom,
+      layout,
+      compare:
+        compare && compare !== DEFAULT_COMPARE_CANVAS_ID ? compare : undefined,
     }),
   }
 

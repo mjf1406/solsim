@@ -122,6 +122,56 @@ describe("serializeSizePageSearch + finalizeNavigateSearch", () => {
     ).toBe(true)
   })
 
+  it("omits the default orbit layout and round-trips size layout", () => {
+    const omitted = serializeSizePageSearch({
+      selectedBodyId: null,
+      labelMode: "on",
+      bodyDisplayFilter: applyBodyTypePreset("planets"),
+      debouncedPxPerKm: pxPerKmForMoonOnePx(),
+      layoutMode: "orbit",
+    })
+    expect(omitted.layout).toBeUndefined()
+
+    const partial = serializeSizePageSearch({
+      selectedBodyId: null,
+      labelMode: "on",
+      bodyDisplayFilter: applyBodyTypePreset("planets"),
+      debouncedPxPerKm: pxPerKmForMoonOnePx(),
+      layoutMode: "stack",
+    })
+    expect(partial.layout).toBe("stack")
+    expect(finalizeNavigateSearch(partial).layout).toBe("stack")
+    expect(parseSizeRouteSearch({ layout: "nope" }).layout).toBeUndefined()
+  })
+
+  it("omits compare when unset or Earth and round-trips another body", () => {
+    const base = {
+      selectedBodyId: null,
+      labelMode: "on" as const,
+      bodyDisplayFilter: applyBodyTypePreset("planets"),
+      debouncedPxPerKm: pxPerKmForMoonOnePx(),
+    }
+    expect(
+      serializeSizePageSearch({ ...base, compareCanvasId: null }).compare
+    ).toBeUndefined()
+    expect(
+      serializeSizePageSearch({ ...base, compareCanvasId: "planet:399" })
+        .compare
+    ).toBeUndefined()
+    const partial = serializeSizePageSearch({
+      ...base,
+      compareCanvasId: "planet:499",
+    })
+    expect(partial.compare).toBe("planet:499")
+    expect(finalizeNavigateSearch(partial).compare).toBe("planet:499")
+    expect(parseSizeRouteSearch({ compare: "planet:499" }).compare).toBe(
+      "planet:499"
+    )
+    expect(parseSizeRouteSearch({ compare: "planet:399" }).compare).toBe(
+      undefined
+    )
+  })
+
   it("round-trips custom filter via k", () => {
     const custom: SizeBodyDisplayFilter = {
       ...defaultSizeBodyDisplayFilter(),

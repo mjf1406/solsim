@@ -33,10 +33,7 @@ export type SizeBodyDisplayFilter = {
 export type BodyTypePresetId = "planets" | "planetsAndMoons" | "auto"
 
 /** Horizons-backed kinds visible; Sci-fi stays hidden until the user enables it. */
-const horizonsKindsVisible = (): Record<
-  SizeBodyKind,
-  KindRowVisibility
-> => ({
+const horizonsKindsVisible = (): Record<SizeBodyKind, KindRowVisibility> => ({
   star: "visible",
   planet: "visible",
   moon: "visible",
@@ -161,12 +158,19 @@ export function hostKindForMoonParentCatalogId(
   bodies: SizeCanvasBody[],
   parentCatalogId: string
 ): SizeBodyKind | undefined {
-  const host = bodies.find(
-    (b) =>
-      (b.kind === "planet" || b.kind === "dwarf") &&
-      b.row.id === parentCatalogId
-  )
-  return host?.kind
+  return hostKindByCatalogId(bodies).get(parentCatalogId)
+}
+
+function hostKindByCatalogId(
+  bodies: readonly SizeCanvasBody[]
+): Map<string, SizeBodyKind> {
+  const hosts = new Map<string, SizeBodyKind>()
+  for (const body of bodies) {
+    if (body.kind === "planet" || body.kind === "dwarf") {
+      hosts.set(body.row.id, body.kind)
+    }
+  }
+  return hosts
 }
 
 export function statsByKindForModel(
@@ -205,10 +209,54 @@ export function bodyPassesDisplayFilter(
   pxPerKm: number,
   minPx: number
 ): boolean {
+  return bodyPassesDisplayFilterWithHosts(
+    body,
+    filter,
+    hostKindByCatalogId(bodies),
+    pxPerKm,
+    minPx
+  )
+}
+
+/**
+ * Filter that can draw `body`: its kind is visible, and a dwarf-planet moon
+ * also turns dwarf planets on (they stay hidden under Planets and Planets+).
+ * Returns the same object when nothing needs to change.
+ */
+export function ensureBodyVisibleInFilter(
+  filter: SizeBodyDisplayFilter,
+  body: SizeCanvasBody,
+  allBodies: readonly SizeCanvasBody[]
+): SizeBodyDisplayFilter {
+  const kindHidden = filter.kindVisibility[body.kind] === "hidden"
+  const parentKind =
+    body.kind === "moon" && body.parentPlanetId
+      ? hostKindByCatalogId(allBodies).get(body.parentPlanetId)
+      : undefined
+  const dwarfHidden =
+    parentKind === "dwarf" && filter.kindVisibility.dwarf === "hidden"
+  if (!kindHidden && !dwarfHidden) return filter
+  return {
+    ...filter,
+    kindVisibility: {
+      ...filter.kindVisibility,
+      [body.kind]: "visible",
+      ...(dwarfHidden ? { dwarf: "visible" as const } : {}),
+    },
+  }
+}
+
+function bodyPassesDisplayFilterWithHosts(
+  body: SizeCanvasBody,
+  filter: SizeBodyDisplayFilter,
+  hosts: Map<string, SizeBodyKind>,
+  pxPerKm: number,
+  minPx: number
+): boolean {
   if (filter.kindVisibility[body.kind] === "hidden") return false
   if (!isRenderableAtScale(body.row.diameterKm, pxPerKm, minPx)) return false
   if (body.kind === "moon" && body.parentPlanetId) {
-    const parentKind = hostKindForMoonParentCatalogId(bodies, body.parentPlanetId)
+    const parentKind = hosts.get(body.parentPlanetId)
     if (parentKind === "dwarf" && filter.kindVisibility.dwarf === "hidden") {
       return false
     }
@@ -218,10 +266,7 @@ export function bodyPassesDisplayFilter(
     body.parentPlanetId &&
     filter.moonParentPolicy === "planetsOnly"
   ) {
-    const parentKind = hostKindForMoonParentCatalogId(
-      bodies,
-      body.parentPlanetId
-    )
+    const parentKind = hosts.get(body.parentPlanetId)
     if (parentKind !== "planet") {
       if (parentKind === "dwarf" && filter.kindVisibility.dwarf === "visible") {
         return true
@@ -259,6 +304,24 @@ export function bodyCanvasInclusion(
   minPx: number,
   distanceContext?: DistanceInclusionContext
 ): BodyCanvasInclusion {
+  return bodyCanvasInclusionWithHosts(
+    body,
+    filter,
+    hostKindByCatalogId(bodies),
+    pxPerKm,
+    minPx,
+    distanceContext
+  )
+}
+
+function bodyCanvasInclusionWithHosts(
+  body: SizeCanvasBody,
+  filter: SizeBodyDisplayFilter,
+  hosts: Map<string, SizeBodyKind>,
+  pxPerKm: number,
+  minPx: number,
+  distanceContext?: DistanceInclusionContext
+): BodyCanvasInclusion {
   if (filter.kindVisibility[body.kind] === "hidden") {
     return { onCanvas: false, reasonLabel: LABEL_KIND_HIDDEN }
   }
@@ -266,7 +329,7 @@ export function bodyCanvasInclusion(
     return { onCanvas: false, reasonLabel: LABEL_UNDER_MIN_PX }
   }
   if (body.kind === "moon" && body.parentPlanetId) {
-    const parentKind = hostKindForMoonParentCatalogId(bodies, body.parentPlanetId)
+    const parentKind = hosts.get(body.parentPlanetId)
     if (parentKind === "dwarf" && filter.kindVisibility.dwarf === "hidden") {
       return { onCanvas: false, reasonLabel: LABEL_MOON_PARENT_DWARF_DISABLED }
     }
@@ -276,10 +339,7 @@ export function bodyCanvasInclusion(
     body.parentPlanetId &&
     filter.moonParentPolicy === "planetsOnly"
   ) {
-    const parentKind = hostKindForMoonParentCatalogId(
-      bodies,
-      body.parentPlanetId
-    )
+    const parentKind = hosts.get(body.parentPlanetId)
     if (parentKind !== "planet") {
       if (parentKind === "dwarf" && filter.kindVisibility.dwarf === "visible") {
         return { onCanvas: true, reasonLabel: LABEL_ON_CANVAS }
@@ -300,7 +360,10 @@ export function bodyCanvasInclusion(
         distanceContext.insetLeftPx
       )
     ) {
-      return { onCanvas: false, reasonLabel: LABEL_BEYOND_DISTANCE_RENDER_LIMIT }
+      return {
+        onCanvas: false,
+        reasonLabel: LABEL_BEYOND_DISTANCE_RENDER_LIMIT,
+      }
     }
   }
   return { onCanvas: true, reasonLabel: LABEL_ON_CANVAS }
@@ -309,11 +372,11 @@ export function bodyCanvasInclusion(
 function bodyEligibleUnderFilterIgnoringScale(
   body: SizeCanvasBody,
   filter: SizeBodyDisplayFilter,
-  bodies: SizeCanvasBody[]
+  hosts: Map<string, SizeBodyKind>
 ): boolean {
   if (filter.kindVisibility[body.kind] === "hidden") return false
   if (body.kind === "moon" && body.parentPlanetId) {
-    const parentKind = hostKindForMoonParentCatalogId(bodies, body.parentPlanetId)
+    const parentKind = hosts.get(body.parentPlanetId)
     if (parentKind === "dwarf" && filter.kindVisibility.dwarf === "hidden") {
       return false
     }
@@ -334,6 +397,7 @@ export function statsByKindForModelUnderFilter(
   pxPerKm: number
 ): Record<SizeBodyKind, { total: number; renderable: number }> {
   const bodies = collectSizeCanvasBodies(model)
+  const hosts = hostKindByCatalogId(bodies)
   const empty = (): Record<
     SizeBodyKind,
     { total: number; renderable: number }
@@ -348,7 +412,7 @@ export function statsByKindForModelUnderFilter(
   })
   const out = empty()
   for (const b of bodies) {
-    if (!bodyEligibleUnderFilterIgnoringScale(b, filter, bodies)) continue
+    if (!bodyEligibleUnderFilterIgnoringScale(b, filter, hosts)) continue
     const s = out[b.kind]
     s.total += 1
     if (isRenderableAtScale(b.row.diameterKm, pxPerKm, minPx)) {
@@ -364,9 +428,40 @@ export function filterSizeCanvasBodiesForDisplay(
   pxPerKm: number,
   minPx: number
 ): SizeCanvasBody[] {
-  return bodies.filter((b) =>
-    bodyPassesDisplayFilter(b, filter, bodies, pxPerKm, minPx)
-  )
+  const hosts = hostKindByCatalogId(bodies)
+  const visible: SizeCanvasBody[] = []
+  for (const body of bodies) {
+    if (bodyPassesDisplayFilterWithHosts(body, filter, hosts, pxPerKm, minPx)) {
+      visible.push(body)
+    }
+  }
+  return visible
+}
+
+/** Inclusion for every body, using one host index for the whole list. */
+export function bodyCanvasInclusionById(
+  bodies: SizeCanvasBody[],
+  filter: SizeBodyDisplayFilter,
+  pxPerKm: number,
+  minPx: number,
+  distanceContext?: DistanceInclusionContext
+): Map<string, BodyCanvasInclusion> {
+  const hosts = hostKindByCatalogId(bodies)
+  const out = new Map<string, BodyCanvasInclusion>()
+  for (const body of bodies) {
+    out.set(
+      body.canvasId,
+      bodyCanvasInclusionWithHosts(
+        body,
+        filter,
+        hosts,
+        pxPerKm,
+        minPx,
+        distanceContext
+      )
+    )
+  }
+  return out
 }
 
 /** Whether this id would be drawn on the size canvas under the filter (same rules as canvas). */

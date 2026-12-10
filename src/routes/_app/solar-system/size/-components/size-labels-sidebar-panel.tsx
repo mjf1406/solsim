@@ -1,3 +1,4 @@
+import { memo } from "react"
 import { createPortal } from "react-dom"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
@@ -25,14 +26,16 @@ type LabelsSidebarPanelProps = {
   selectedBodyLabel: string | null
 }
 
-export function SizePageLabelsSidebarPortal(props: LabelsSidebarPanelProps) {
-  const { rightSidebarContentMount } = useAppHeaderSlots()
-  if (!rightSidebarContentMount) return null
-  return createPortal(
-    <SizeLabelsCollapsibleSection {...props} />,
-    rightSidebarContentMount
-  )
-}
+export const SizePageLabelsSidebarPortal = memo(
+  function SizePageLabelsSidebarPortal(props: LabelsSidebarPanelProps) {
+    const { rightSidebarContentMount } = useAppHeaderSlots()
+    if (!rightSidebarContentMount) return null
+    return createPortal(
+      <SizeLabelsCollapsibleSection {...props} />,
+      rightSidebarContentMount
+    )
+  }
+)
 
 function SizeLabelsCollapsibleSection({
   labelMode,

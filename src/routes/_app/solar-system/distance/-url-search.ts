@@ -78,10 +78,9 @@ function parseOrbit(value: unknown): boolean | undefined {
   return undefined
 }
 
-function decodeKindVisibilityString(k: string): Record<
-  SizeBodyKind,
-  "visible" | "hidden"
-> | null {
+function decodeKindVisibilityString(
+  k: string
+): Record<SizeBodyKind, "visible" | "hidden"> | null {
   if (k.length !== SIZE_BODY_KIND_ORDER.length) return null
   const out = {} as Record<SizeBodyKind, "visible" | "hidden">
   for (let i = 0; i < SIZE_BODY_KIND_ORDER.length; i++) {
@@ -211,4 +210,3 @@ export function parseDistanceRouteSearch(
 
   return out
 }
-

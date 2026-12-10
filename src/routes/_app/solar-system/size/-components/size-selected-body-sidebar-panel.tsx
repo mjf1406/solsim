@@ -1,13 +1,25 @@
-import { Fragment, useState, type ReactNode } from "react"
-import { ChevronUp } from "lucide-react"
+import { Fragment, memo, useMemo, type ReactNode } from "react"
+import { ChevronUp, Ruler, Scan } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import {
   ReadingNumberButton,
@@ -19,6 +31,7 @@ import {
 } from "@/components/solar-system/body-diameter-stats-section"
 import { spokenNumberEnUsFromEnUsDisplay } from "@/lib/reading/spoken-number-en-us"
 import {
+  EARTH_CATALOG_ID,
   sizeMeasurementRows,
   type SizeMeasurementRow,
 } from "@/lib/solar-system/size/body-size-math"
@@ -37,15 +50,20 @@ import {
   scaledDiameterMm,
   spokenScaledDiameterSentence,
 } from "@/lib/solar-system/scale/scaled-diameter-format"
+import { useReadingUnitSystem } from "@/hooks/use-reading-unit-system"
 import { cn } from "@/lib/utils"
 
 import {
+  collectSizeCanvasBodies,
   findEarthSizeReference,
   findSizeBodyDetail,
   kindLabel,
+  makeSizeCanvasId,
   type SizeBodyDetail,
   type SizePageModel,
 } from "../-data"
+
+const QUICK_PICK_NAMES = ["Sun", "Earth", "Moon", "Jupiter", "Saturn"] as const
 
 const READING_POPOVER_CLASS =
   "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
@@ -61,133 +79,322 @@ type SelectedBodySidebarProps = {
   isCalibrated: boolean
   /** Opens the display calibration dialog (same as Scale panel). */
   onOpenCalibration: () => void
+  /** Canvas id of the comparison body. Null means Earth. */
+  compareCanvasId: string | null
+  onSelectBody: (canvasId: string) => void
 }
 
-export function SizeSelectedBodySidebarContent({
-  model,
-  selectedBodyId,
-  pxPerKm,
-  pxPerMm,
-  isCalibrated,
-  onOpenCalibration,
-}: SelectedBodySidebarProps) {
-  const [unitSystem, setUnitSystem] = useState<ReadingUnitSystem>("metric")
-  const detail = findSizeBodyDetail(model, selectedBodyId, pxPerKm)
-
-  if (!detail) {
-    return (
-      <p className="text-base leading-snug text-sidebar-foreground/70">
-        Select a body to learn about it!
-      </p>
+export const SizeSelectedBodySidebarContent = memo(
+  function SizeSelectedBodySidebarContent({
+    model,
+    selectedBodyId,
+    pxPerKm,
+    pxPerMm,
+    isCalibrated,
+    onOpenCalibration,
+    compareCanvasId,
+    onSelectBody,
+  }: SelectedBodySidebarProps) {
+    const { unitSystem, setUnitSystem } = useReadingUnitSystem()
+    const detail = useMemo(
+      () => findSizeBodyDetail(model, selectedBodyId, pxPerKm),
+      [model, selectedBodyId, pxPerKm]
     )
-  }
-
-  const earth = findEarthSizeReference(model)
-  const lesson = earth
-    ? sizeLesson({
+    const compareOptions = useMemo(
+      () =>
+        collectSizeCanvasBodies(model)
+          .slice()
+          .sort((a, b) => a.row.name.localeCompare(b.row.name)),
+      [model]
+    )
+    const earthCanvasId = makeSizeCanvasId("planet", EARTH_CATALOG_ID)
+    const compareId =
+      compareCanvasId &&
+      compareOptions.some((body) => body.canvasId === compareCanvasId)
+        ? compareCanvasId
+        : earthCanvasId
+    const earth = useMemo(() => findEarthSizeReference(model), [model])
+    const compareBody = useMemo(
+      () => compareOptions.find((body) => body.canvasId === compareId) ?? null,
+      [compareId, compareOptions]
+    )
+    const lesson = useMemo(() => {
+      if (!detail || !earth || !compareBody) return null
+      return sizeLesson({
         catalogId: detail.catalogId,
         name: detail.name,
         diameterKm: detail.diameterKm,
         radiusKm: detail.radiusKm,
         earthDiameterKm: earth.diameterKm,
         earthRadiusKm: earth.radiusKm,
+        compare: {
+          catalogId: compareBody.row.id,
+          name: compareBody.row.name,
+          diameterKm: compareBody.row.diameterKm,
+          radiusKm: compareBody.row.radiusKm ?? compareBody.row.diameterKm / 2,
+        },
       })
-    : null
-  const measurements = sizeMeasurementRows({
-    diameterKm: detail.diameterKm,
-    radiusKm: detail.radiusKm,
-    massKg: detail.massKg,
-    unitSystem,
-  })
-  const titleSymbolHref = planetSymbolHrefForDisplayName(detail.name)
-  const runningName = bodyRunningName(detail.name)
+    }, [compareBody, detail, earth])
+    const measurements = useMemo(() => {
+      if (!detail) return []
+      return sizeMeasurementRows({
+        diameterKm: detail.diameterKm,
+        radiusKm: detail.radiusKm,
+        massKg: detail.massKg,
+        unitSystem,
+      })
+    }, [detail, unitSystem])
 
-  return (
-    <div className="flex w-full min-w-0 flex-col gap-3">
-      <h1 className="flex flex-wrap items-center justify-between gap-2 font-heading text-2xl font-semibold tracking-tight text-sidebar-foreground">
-        <span className="flex min-w-0 items-center gap-2">
-          {titleSymbolHref ? (
-            <img
-              src={titleSymbolHref}
-              alt=""
-              aria-hidden
-              className="size-9 shrink-0 dark:filter-[invert(1)_brightness(1.1)]"
-              draggable={false}
-            />
-          ) : null}
-          <span className="min-w-0 break-words">{detail.name}</span>
-        </span>
-        <Badge variant="secondary" className="w-fit shrink-0">
-          {kindLabel(detail.kind)}
-        </Badge>
-      </h1>
-      <h2 className="mt-2 font-heading text-lg font-semibold text-sidebar-foreground">
-        Size
-      </h2>
-      {lesson ? (
+    if (!detail) {
+      const picks = QUICK_PICK_NAMES.flatMap((name) => {
+        const body = collectSizeCanvasBodies(model).find(
+          (item) => item.row.name === name
+        )
+        return body ? [body] : []
+      })
+      return (
         <div className="flex flex-col gap-3">
-          {lesson.paragraphs.map((paragraph, index) => (
-            <p
-              key={index}
-              className="text-base leading-snug break-words text-sidebar-foreground/90"
-            >
-              {paragraph.map((part, partIndex) => (
-                <LessonPartView
-                  key={partIndex}
-                  part={part}
-                  unitSystem={unitSystem}
-                  onSystemChange={setUnitSystem}
-                />
-              ))}
-            </p>
-          ))}
-          <p className="text-base leading-snug break-words text-sidebar-foreground/90">
-            {lesson.screen}
+          <p className="text-base leading-snug text-sidebar-foreground/90">
+            Pick a body, then drag the circles on top of each other to compare
+            their sizes.
           </p>
+          <div className="flex flex-wrap gap-2">
+            {picks.map((body) => (
+              <Button
+                key={body.canvasId}
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => onSelectBody(body.canvasId)}
+              >
+                {body.row.name}
+              </Button>
+            ))}
+          </div>
         </div>
-      ) : (
-        <p className="text-base leading-snug break-words text-sidebar-foreground/90">
-          Earth's size is missing from this snapshot, so this page can't compare
-          with Earth yet.
-        </p>
-      )}
+      )
+    }
 
-      <DisclosureSection title="Measurements">
-        <p className="mb-2 text-xs leading-snug text-sidebar-foreground/60">
-          Real size of {runningName}.
-        </p>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm text-sidebar-foreground/90">
-          {measurements.map((row) => (
-            <Fragment key={row.label}>
-              <dt className="text-sidebar-foreground/60">{row.label}</dt>
-              <dd className="min-w-0 text-right font-medium text-sidebar-foreground">
-                <ReadingNumberButton
-                  spoken={row.spoken}
-                  expanded={row.expanded ?? undefined}
-                  expandedSpoken={row.expandedSpoken ?? undefined}
-                  system={unitSystem}
-                  onSystemChange={setUnitSystem}
-                  className="whitespace-nowrap"
-                >
-                  <MeasurementFigure row={row} />
-                </ReadingNumberButton>
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-      </DisclosureSection>
+    const titleSymbolHref = planetSymbolHrefForDisplayName(detail.name)
+    const runningName = bodyRunningName(detail.name)
 
-      <OnScreenSize
-        detail={detail}
-        runningName={runningName}
-        pxPerKm={pxPerKm}
-        pxPerMm={pxPerMm}
-        isCalibrated={isCalibrated}
-        onOpenCalibration={onOpenCalibration}
-        unitSystem={unitSystem}
-        onSystemChange={setUnitSystem}
-      />
-    </div>
+    return (
+      <div className="flex w-full min-w-0 flex-col gap-3">
+        <h1 className="flex flex-wrap items-center justify-between gap-2 font-heading text-2xl font-semibold tracking-tight text-sidebar-foreground">
+          <span className="flex min-w-0 items-center gap-2">
+            {titleSymbolHref ? (
+              <img
+                src={titleSymbolHref}
+                alt=""
+                aria-hidden
+                className="size-9 shrink-0 dark:filter-[invert(1)_brightness(1.1)]"
+                draggable={false}
+              />
+            ) : null}
+            <span className="min-w-0 break-words">{detail.name}</span>
+          </span>
+          <Badge variant="secondary" className="w-fit shrink-0">
+            {kindLabel(detail.kind)}
+          </Badge>
+        </h1>
+        <h2 className="mt-2 font-heading text-lg font-semibold text-sidebar-foreground">
+          Size
+        </h2>
+        {lesson ? (
+          <div className="flex flex-col gap-3">
+            {lesson.paragraphs.map((paragraph, index) => (
+              <p
+                key={index}
+                className="text-base leading-snug break-words text-sidebar-foreground/90"
+              >
+                {paragraph.map((part, partIndex) => (
+                  <LessonPartView
+                    key={partIndex}
+                    part={part}
+                    unitSystem={unitSystem}
+                    onSystemChange={setUnitSystem}
+                  />
+                ))}
+              </p>
+            ))}
+            <p className="text-base leading-snug break-words text-sidebar-foreground/90">
+              {lesson.screen}
+            </p>
+          </div>
+        ) : (
+          <p className="text-base leading-snug break-words text-sidebar-foreground/90">
+            Earth's size is missing from this snapshot, so this page can't
+            compare with Earth yet.
+          </p>
+        )}
+
+        <DisclosureSection title="Measurements">
+          <p className="mb-2 text-xs leading-snug text-sidebar-foreground/60">
+            Real size of {runningName}.
+          </p>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm text-sidebar-foreground/90">
+            {measurements.map((row) => (
+              <Fragment key={row.label}>
+                <dt className="text-sidebar-foreground/60">{row.label}</dt>
+                <dd className="min-w-0 text-right font-medium text-sidebar-foreground">
+                  <ReadingNumberButton
+                    spoken={row.spoken}
+                    expanded={row.expanded ?? undefined}
+                    expandedSpoken={row.expandedSpoken ?? undefined}
+                    system={unitSystem}
+                    onSystemChange={setUnitSystem}
+                    className="whitespace-nowrap"
+                  >
+                    <MeasurementFigure row={row} />
+                  </ReadingNumberButton>
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
+        </DisclosureSection>
+
+        <OnScreenSize
+          detail={detail}
+          runningName={runningName}
+          pxPerKm={pxPerKm}
+          pxPerMm={pxPerMm}
+          isCalibrated={isCalibrated}
+          onOpenCalibration={onOpenCalibration}
+          unitSystem={unitSystem}
+          onSystemChange={setUnitSystem}
+        />
+      </div>
+    )
+  }
+)
+
+type SelectedBodySidebarFooterProps = {
+  model: SizePageModel
+  selectedBodyId: string | null
+  pxPerKm: number
+  compareCanvasId: string | null
+  onCompareCanvasIdChange: (canvasId: string) => void
+  onZoomToFit: () => void
+  onMeasureWithBody: () => void
+  /** True while the canvas is waiting for a measure target. */
+  measureArmed: boolean
+}
+
+export const SizeSelectedBodySidebarFooter = memo(
+  function SizeSelectedBodySidebarFooter({
+    model,
+    selectedBodyId,
+    pxPerKm,
+    compareCanvasId,
+    onCompareCanvasIdChange,
+    onZoomToFit,
+    onMeasureWithBody,
+    measureArmed,
+  }: SelectedBodySidebarFooterProps) {
+    const detail = useMemo(
+      () => findSizeBodyDetail(model, selectedBodyId, pxPerKm),
+      [model, selectedBodyId, pxPerKm]
+    )
+    const compareOptions = useMemo(
+      () =>
+        collectSizeCanvasBodies(model)
+          .slice()
+          .sort((a, b) => a.row.name.localeCompare(b.row.name)),
+      [model]
+    )
+    const earthCanvasId = makeSizeCanvasId("planet", EARTH_CATALOG_ID)
+    const compareId =
+      compareCanvasId &&
+      compareOptions.some((body) => body.canvasId === compareCanvasId)
+        ? compareCanvasId
+        : earthCanvasId
+
+    if (!detail) return null
+
+    const runningName = bodyRunningName(detail.name)
+    const measureLabel = `Measure with ${runningName}`
+
+    return (
+      <div className="flex flex-col gap-2 border-t border-sidebar-border p-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1">
+            <FooterIconButton label="Zoom to fit" onClick={onZoomToFit}>
+              <Scan />
+            </FooterIconButton>
+            <FooterIconButton
+              label={measureLabel}
+              pressed={measureArmed}
+              onClick={onMeasureWithBody}
+            >
+              <Ruler />
+            </FooterIconButton>
+          </div>
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <label
+              htmlFor="size-compare-with"
+              className="text-sm font-medium text-sidebar-foreground"
+            >
+              Compare with
+            </label>
+            {compareId !== earthCanvasId ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => onCompareCanvasIdChange(earthCanvasId)}
+              >
+                Use Earth
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <Select value={compareId} onValueChange={onCompareCanvasIdChange}>
+          <SelectTrigger id="size-compare-with" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="max-h-72">
+            {compareOptions.map((body) => (
+              <SelectItem key={body.canvasId} value={body.canvasId}>
+                {body.row.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    )
+  }
+)
+
+function FooterIconButton({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string
+  pressed?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant={pressed ? "default" : "outline"}
+          aria-label={label}
+          aria-pressed={pressed}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 

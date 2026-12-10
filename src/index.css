@@ -17,7 +17,11 @@
 
 @utility scrollbar-sidebar {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--sidebar-foreground) 35%, transparent)
+  scrollbar-color: color-mix(
+      in oklab,
+      var(--sidebar-foreground) 35%,
+      transparent
+    )
     transparent;
 
   &::-webkit-scrollbar {
@@ -224,4 +228,17 @@
     stroke-dashoffset: 0 !important;
     opacity: 0.45;
   }
+}
+
+/* Radix Select locks body scroll and hides the page scrollbar. Dialogs and
+   sheets still lock. This wins on specificity over the injected lock styles. */
+html:has([data-slot="select-content"]):not(
+    :has([data-slot="dialog-content"], [data-slot="sheet-content"])
+  )
+  body[data-scroll-locked] {
+  overflow: visible !important;
+  margin-right: 0 !important;
+  overscroll-behavior: auto !important;
+  position: static !important;
+  pointer-events: auto !important;
 }

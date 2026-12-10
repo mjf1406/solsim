@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 
 import { BodySymbolBarTrack } from "@/components/solar-system/body-symbol-bar-shell"
 import { Button } from "@/components/ui/button"
@@ -8,10 +8,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import {
-  ASSUMED_LEFT_SIDEBAR_PX_CSS,
-  DISTANCE_CANVAS_BASE_INSET_PX,
-} from "@/hooks/use-distance-scale"
-import {
   DISTANCE_REGIONS,
   type DistanceRegion,
 } from "@/lib/solar-system/distance-regions"
@@ -19,10 +15,6 @@ import {
   isSizeBodyIdVisibleUnderFilter,
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
-import {
-  isBodyBeyondDistanceRenderLimit,
-  MAX_SAFE_DISTANCE_RENDER_PX,
-} from "@/lib/solar-system/distance-render-limit"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import { cn } from "@/lib/utils"
 
@@ -37,142 +29,20 @@ function symbolHref(body: DistanceBody): string | null {
   return planetSymbolHrefForDisplayName(body.row.name)
 }
 
-function isSymbolBarBody(b: DistanceBody): boolean {
-  if (b.kind === "star") return b.row.name === "Sun"
-  if (b.kind === "planet" || b.kind === "dwarf") {
-    return planetSymbolHrefForDisplayName(b.row.name) != null
+function isSymbolBarBody(body: DistanceBody): boolean {
+  if (body.kind === "star") return body.row.name === "Sun"
+  if (body.kind === "planet" || body.kind === "dwarf") {
+    return planetSymbolHrefForDisplayName(body.row.name) != null
   }
   return false
 }
 
-const INSET_LEFT_CSS =
-  ASSUMED_LEFT_SIDEBAR_PX_CSS + DISTANCE_CANVAS_BASE_INSET_PX
-
 type SymbolBarRow =
-  | { kind: "body"; body: DistanceBody; href: string }
-  | { kind: "region"; region: DistanceRegion }
+  | { kind: "body"; body: DistanceBody; href: string; sortKm: number }
+  | { kind: "region"; region: DistanceRegion; sortKm: number }
 
-function DistanceSymbolBarEntry({
-  b,
-  href,
-  selected,
-  beyondLimit,
-  tooltipPlain,
-  tooltipBeyond,
-  onSelectBody,
-}: {
-  b: DistanceBody
-  href: string
-  selected: boolean
-  beyondLimit: boolean
-  tooltipPlain: string
-  tooltipBeyond: string
-  onSelectBody: (bodyId: string) => void
-}) {
-  const [tooltipOpen, setTooltipOpen] = useState(false)
-
-  return (
-    <Tooltip
-      open={beyondLimit ? tooltipOpen : undefined}
-      onOpenChange={beyondLimit ? setTooltipOpen : undefined}
-    >
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "size-9 shrink-0 rounded-full p-0",
-            selected &&
-              "ring-2 ring-primary ring-offset-2 ring-offset-background",
-            beyondLimit && "cursor-default opacity-40 grayscale"
-          )}
-          aria-label={b.row.name}
-          aria-pressed={selected}
-          aria-disabled={beyondLimit}
-          onClick={(e) => {
-            if (beyondLimit) {
-              e.preventDefault()
-              setTooltipOpen((v) => !v)
-              return
-            }
-            onSelectBody(b.canvasId)
-          }}
-        >
-          <img
-            src={href}
-            alt=""
-            className="size-7 dark:filter-[invert(1)_brightness(1.1)]"
-            draggable={false}
-          />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6}>
-        {beyondLimit ? tooltipBeyond : tooltipPlain}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
-function DistanceSymbolBarRegionEntry({
-  region,
-  selected,
-  beyondLimit,
-  onSelectBody,
-}: {
-  region: DistanceRegion
-  selected: boolean
-  beyondLimit: boolean
-  onSelectBody: (bodyId: string) => void
-}) {
-  const [tooltipOpen, setTooltipOpen] = useState(false)
-  const tooltipBeyond = `${region.label} — beyond the render limit at this scale. Try a smaller Distance scale.`
-
-  return (
-    <Tooltip
-      open={beyondLimit ? tooltipOpen : undefined}
-      onOpenChange={beyondLimit ? setTooltipOpen : undefined}
-    >
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "size-9 shrink-0 rounded-full p-0",
-            selected &&
-              "ring-2 ring-primary ring-offset-2 ring-offset-background",
-            beyondLimit && "cursor-default opacity-40 grayscale"
-          )}
-          aria-label={region.label}
-          aria-pressed={selected}
-          aria-disabled={beyondLimit}
-          onClick={(e) => {
-            if (beyondLimit) {
-              e.preventDefault()
-              setTooltipOpen((v) => !v)
-              return
-            }
-            onSelectBody(region.canvasId)
-          }}
-        >
-          <img
-            src={region.iconSrc}
-            alt=""
-            className={cn(
-              "size-7",
-              !region.iconKeepColors &&
-                "dark:filter-[invert(1)_brightness(1.1)]"
-            )}
-            draggable={false}
-          />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6}>
-        {beyondLimit ? tooltipBeyond : region.label}
-      </TooltipContent>
-    </Tooltip>
-  )
+function rowKey(row: SymbolBarRow): string {
+  return row.kind === "body" ? row.body.canvasId : row.region.canvasId
 }
 
 export function DistanceSymbolBar({
@@ -180,7 +50,7 @@ export function DistanceSymbolBar({
   json,
   bodyDisplayFilter,
   pxPerKmSize,
-  pxPerKmDistance,
+  centerKmFromSun = null,
   selectedBodyId,
   onSelectBody,
 }: {
@@ -188,7 +58,8 @@ export function DistanceSymbolBar({
   json: SolarSystemJson
   bodyDisplayFilter: SizeBodyDisplayFilter
   pxPerKmSize: number
-  pxPerKmDistance: number
+  /** Km at the map center. The closest symbol gets a soft ring. */
+  centerKmFromSun?: number | null
   selectedBodyId: string | null
   onSelectBody: (bodyId: string) => void
 }) {
@@ -199,35 +70,31 @@ export function DistanceSymbolBar({
 
   const rows = useMemo(() => {
     const filtered = distanceBodies.filter(
-      (b) =>
-        isSymbolBarBody(b) &&
+      (body) =>
+        isSymbolBarBody(body) &&
         isSizeBodyIdVisibleUnderFilter(
           model,
           bodyDisplayFilter,
-          b.canvasId,
+          body.canvasId,
           pxPerKmSize,
           0
         )
     )
-    const sun = filtered.find((b) => b.kind === "star")
+    const sun = filtered.find((body) => body.kind === "star")
     const nonSun = filtered
-      .filter((b) => b.kind !== "star")
+      .filter((body) => body.kind !== "star")
       .slice()
       .sort((a, b) => a.distanceFromSunKm - b.distanceFromSunKm)
 
-    type Sortable =
-      | { kind: "body"; body: DistanceBody; href: string; sortKm: number }
-      | { kind: "region"; region: DistanceRegion; sortKm: number }
-
-    const merged: Sortable[] = []
-    for (const b of nonSun) {
-      const href = symbolHref(b)
+    const merged: SymbolBarRow[] = []
+    for (const body of nonSun) {
+      const href = symbolHref(body)
       if (!href) continue
       merged.push({
         kind: "body",
-        body: b,
+        body,
         href,
-        sortKm: b.distanceFromSunKm,
+        sortKm: body.distanceFromSunKm,
       })
     }
     for (const region of DISTANCE_REGIONS) {
@@ -242,65 +109,83 @@ export function DistanceSymbolBar({
     const out: SymbolBarRow[] = []
     if (sun) {
       const href = symbolHref(sun)
-      if (href) out.push({ kind: "body", body: sun, href })
+      if (href) out.push({ kind: "body", body: sun, href, sortKm: 0 })
     }
-    for (const m of merged) {
-      if (m.kind === "body") {
-        out.push({ kind: "body", body: m.body, href: m.href })
-      } else {
-        out.push({ kind: "region", region: m.region })
-      }
-    }
-
+    out.push(...merged)
     return out
   }, [distanceBodies, model, bodyDisplayFilter, pxPerKmSize])
+
+  const nearestKey = useMemo(() => {
+    if (centerKmFromSun == null || rows.length === 0) return null
+    let bestKey: string | null = null
+    let bestDist = Infinity
+    for (const row of rows) {
+      const dist = Math.abs(row.sortKm - centerKmFromSun)
+      if (dist < bestDist) {
+        bestDist = dist
+        bestKey = rowKey(row)
+      }
+    }
+    return bestKey
+  }, [centerKmFromSun, rows])
 
   if (rows.length === 0) return null
 
   return (
     <BodySymbolBarTrack>
-        {rows.map((row) => {
-          if (row.kind === "region") {
-            const r = row.region
-            const beyondLimit =
-              pxPerKmDistance > 0 &&
-              INSET_LEFT_CSS + r.outerKm * pxPerKmDistance >
-                MAX_SAFE_DISTANCE_RENDER_PX
-            return (
-              <DistanceSymbolBarRegionEntry
-                key={`symbol-bar-${r.canvasId}`}
-                region={r}
-                selected={selectedBodyId === r.canvasId}
-                beyondLimit={beyondLimit}
-                onSelectBody={onSelectBody}
-              />
-            )
-          }
-
-          const b = row.body
-          const selected = b.canvasId === selectedBodyId
-          const beyondLimit =
-            pxPerKmDistance > 0 &&
-            isBodyBeyondDistanceRenderLimit(
-              b,
-              distanceBodies,
-              pxPerKmDistance,
-              INSET_LEFT_CSS
-            )
-          const tooltipBeyond = `${b.row.name} — beyond the render limit at this scale. Try a smaller Distance scale.`
-          return (
-            <DistanceSymbolBarEntry
-              key={b.canvasId}
-              b={b}
-              href={row.href}
-              selected={selected}
-              beyondLimit={beyondLimit}
-              tooltipPlain={b.row.name}
-              tooltipBeyond={tooltipBeyond}
-              onSelectBody={onSelectBody}
-            />
-          )
-        })}
+      {rows.map((row) => {
+        const key = rowKey(row)
+        const selected =
+          row.kind === "body"
+            ? row.body.canvasId === selectedBodyId
+            : row.region.canvasId === selectedBodyId
+        const nearest = key === nearestKey && !selected
+        const label = row.kind === "body" ? row.body.row.name : row.region.label
+        const href = row.kind === "body" ? row.href : row.region.iconSrc
+        const keepColors = row.kind === "region" && row.region.iconKeepColors
+        return (
+          <Tooltip key={key}>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "size-9 shrink-0 rounded-full p-0",
+                  selected &&
+                    "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                  nearest &&
+                    "ring-1 ring-sky-300/80 ring-offset-1 ring-offset-background"
+                )}
+                aria-label={
+                  nearest ? `${label}, closest to the map center` : label
+                }
+                aria-pressed={selected}
+                onClick={() =>
+                  onSelectBody(
+                    row.kind === "body"
+                      ? row.body.canvasId
+                      : row.region.canvasId
+                  )
+                }
+              >
+                <img
+                  src={href}
+                  alt=""
+                  className={cn(
+                    "size-7",
+                    !keepColors && "dark:filter-[invert(1)_brightness(1.1)]"
+                  )}
+                  draggable={false}
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" sideOffset={6}>
+              {nearest ? `${label} · in view` : label}
+            </TooltipContent>
+          </Tooltip>
+        )
+      })}
     </BodySymbolBarTrack>
   )
 }

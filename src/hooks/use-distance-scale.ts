@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 
+import { useSidebarHorizontalInsetPx } from "@/hooks/use-sidebar-horizontal-inset-px"
+
 /** Matches left sidebar `md:[--sidebar-width:30.75rem]` on wide solar-system routes (`/size`, `/distance`, `/orbits`) at 16px/rem; only `/distance` reads this for canvas inset math. */
 export const ASSUMED_LEFT_SIDEBAR_PX_CSS = 492
 /** Right sidebar default `--sidebar-width:16rem` at 16px/rem. */
@@ -40,6 +42,23 @@ export function assumedDistanceFitViewportWidthPx(): number {
       ASSUMED_RIGHT_SIDEBAR_PX_CSS -
       DISTANCE_CANVAS_INNER_PAD_PX
   )
+}
+
+/** Live width between the open sidebars. Used for Fit-* presets on `/distance`. */
+export function useDistanceGutterWidthPx(): number {
+  const insets = useSidebarHorizontalInsetPx()
+  const [viewportW, setViewportW] = useState(() =>
+    typeof window === "undefined" ? 1200 : window.innerWidth
+  )
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const onResize = () => setViewportW(window.innerWidth)
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
+
+  return Math.max(200, viewportW - insets.left - insets.right)
 }
 
 /** Hook: recomputes assumed fit width on window resize. */
