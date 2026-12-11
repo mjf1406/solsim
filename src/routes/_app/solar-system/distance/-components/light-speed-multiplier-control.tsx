@@ -17,6 +17,9 @@ import {
   findTravelSpeedPreset,
   TRAVEL_SPEED_PRESETS,
 } from "@/lib/solar-system/distance/light-speed"
+import type { TravelAutoPauseConfig } from "@/lib/solar-system/distance/travel-auto-pause"
+
+import { TravelAutoPausePopover } from "./travel-auto-pause-control"
 
 export function LightSpeedMultiplierControl({
   presetId,
@@ -27,6 +30,8 @@ export function LightSpeedMultiplierControl({
   onStop,
   distanceUnit,
   pxPerKmDistance,
+  autoPauseConfig,
+  onAutoPauseConfigChange,
 }: {
   presetId: string
   paused: boolean
@@ -36,6 +41,8 @@ export function LightSpeedMultiplierControl({
   onStop: () => void
   distanceUnit: DistanceUnitOrAll
   pxPerKmDistance: number
+  autoPauseConfig: TravelAutoPauseConfig
+  onAutoPauseConfigChange: (next: TravelAutoPauseConfig) => void
 }) {
   const preset = findTravelSpeedPreset(presetId)
   const unitForSpeed: DistanceUnit =
@@ -73,6 +80,10 @@ export function LightSpeedMultiplierControl({
         <SunMedium className="size-3.5" />
         From Sun
       </Button>
+      <TravelAutoPausePopover
+        config={autoPauseConfig}
+        onConfigChange={onAutoPauseConfigChange}
+      />
       <Select value={preset.id} onValueChange={onPresetIdChange}>
         <SelectTrigger
           size="sm"

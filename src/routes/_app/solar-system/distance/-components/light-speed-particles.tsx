@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
+import { useLayoutEffect, useRef, type RefObject } from "react"
 
 import {
   LIGHT_SPEED_PARTICLE_COUNT,
@@ -32,22 +32,51 @@ function initParticles(viewportW: number, viewportH: number): Particle[] {
   })
 }
 
+function drawParticles(
+  ctx: CanvasRenderingContext2D,
+  particles: Particle[],
+  width: number,
+  height: number,
+  kmPerSecond: number
+) {
+  const baseLength = travelStreakLengthPx(kmPerSecond)
+  const intensity = travelParticleIntensity(kmPerSecond)
+  ctx.clearRect(0, 0, width, height)
+  for (const p of particles) {
+    const streakLen = baseLength * p.lengthJitter
+    const x0 = p.x
+    const x1 = p.x + streakLen
+    const grad = ctx.createLinearGradient(x0, p.y, x1, p.y)
+    grad.addColorStop(0, `rgba(255,255,255,0)`)
+    grad.addColorStop(0.35, `rgba(254,240,138,${p.opacity * 0.5 * intensity})`)
+    grad.addColorStop(1, `rgba(251,191,36,${p.opacity * intensity})`)
+    ctx.strokeStyle = grad
+    ctx.lineWidth = 1 + Math.min(2, streakLen / 80)
+    ctx.lineCap = "round"
+    ctx.beginPath()
+    ctx.moveTo(x0, p.y)
+    ctx.lineTo(x1, p.y)
+    ctx.stroke()
+  }
+}
+
 export function LightSpeedParticles({
   wrapperRef,
   active,
+  paused = false,
   kmPerSecond,
 }: {
   wrapperRef: RefObject<HTMLDivElement | null>
   active: boolean
+  paused?: boolean
   kmPerSecond: number
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const kmPerSecondRef = useRef(kmPerSecond)
+  const pausedRef = useRef(paused)
   const particlesRef = useRef<Particle[]>([])
-
-  useEffect(() => {
-    kmPerSecondRef.current = kmPerSecond
-  }, [kmPerSecond])
+  kmPerSecondRef.current = kmPerSecond
+  pausedRef.current = paused
 
   useLayoutEffect(() => {
     if (!active) return
@@ -62,6 +91,17 @@ export function LightSpeedParticles({
     let last = performance.now()
     let width = 0
     let height = 0
+
+    const paint = () => {
+      if (width <= 0 || height <= 0) return
+      drawParticles(
+        ctx,
+        particlesRef.current,
+        width,
+        height,
+        kmPerSecondRef.current
+      )
+    }
 
     const resize = () => {
       const w = wrapper.clientWidth
@@ -78,6 +118,7 @@ export function LightSpeedParticles({
       if (particlesRef.current.length === 0) {
         particlesRef.current = initParticles(w, h)
       }
+      paint()
     }
 
     resize()
@@ -92,21 +133,24 @@ export function LightSpeedParticles({
         return
       }
 
+      if (pausedRef.current) {
+        last = now
+        paint()
+        raf = requestAnimationFrame(tick)
+        return
+      }
+
       const dt = Math.min(0.08, Math.max(0, (now - last) / 1000))
       last = now
 
       const kmPerSec = kmPerSecondRef.current
       const speed = travelParticleSpeedPxPerSec(kmPerSec)
       const baseLength = travelStreakLengthPx(kmPerSec)
-      const intensity = travelParticleIntensity(kmPerSec)
       const particles = particlesRef.current
-
-      ctx.clearRect(0, 0, width, height)
 
       for (const p of particles) {
         p.x -= speed * dt
         const streakLen = baseLength * p.lengthJitter
-
         if (p.x + streakLen < 0) {
           const next = spawnParticle(width, height)
           p.x = next.x
@@ -114,26 +158,9 @@ export function LightSpeedParticles({
           p.lengthJitter = next.lengthJitter
           p.opacity = next.opacity
         }
-
-        const x0 = p.x
-        const x1 = p.x + streakLen
-        const grad = ctx.createLinearGradient(x0, p.y, x1, p.y)
-        grad.addColorStop(0, `rgba(255,255,255,0)`)
-        grad.addColorStop(
-          0.35,
-          `rgba(254,240,138,${p.opacity * 0.5 * intensity})`
-        )
-        grad.addColorStop(1, `rgba(251,191,36,${p.opacity * intensity})`)
-
-        ctx.strokeStyle = grad
-        ctx.lineWidth = 1 + Math.min(2, streakLen / 80)
-        ctx.lineCap = "round"
-        ctx.beginPath()
-        ctx.moveTo(x0, p.y)
-        ctx.lineTo(x1, p.y)
-        ctx.stroke()
       }
 
+      paint()
       raf = requestAnimationFrame(tick)
     }
 

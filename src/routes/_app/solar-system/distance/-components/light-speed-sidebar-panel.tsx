@@ -7,19 +7,26 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { Button } from "@/components/ui/button"
+import type { TravelAutoPauseConfig } from "@/lib/solar-system/distance/travel-auto-pause"
 import { cn } from "@/lib/utils"
 import { ChevronUp } from "lucide-react"
+
+import { TravelAutoPauseControls } from "./travel-auto-pause-control"
 
 const TOGGLE_WIDTH_REF = "Turn off"
 
 export type LightSpeedSidebarPortalProps = {
   lightSpeedOn: boolean
   onLightSpeedOnChange: (next: boolean) => void
+  autoPauseConfig: TravelAutoPauseConfig
+  onAutoPauseConfigChange: (next: TravelAutoPauseConfig) => void
 }
 
 export function LightSpeedSidebarPortal({
   lightSpeedOn,
   onLightSpeedOnChange,
+  autoPauseConfig,
+  onAutoPauseConfigChange,
 }: LightSpeedSidebarPortalProps) {
   const { rightSidebarContentMount } = useAppHeaderSlots()
   if (!rightSidebarContentMount) return null
@@ -27,6 +34,8 @@ export function LightSpeedSidebarPortal({
     <LightSpeedCollapsibleSection
       lightSpeedOn={lightSpeedOn}
       onLightSpeedOnChange={onLightSpeedOnChange}
+      autoPauseConfig={autoPauseConfig}
+      onAutoPauseConfigChange={onAutoPauseConfigChange}
     />,
     rightSidebarContentMount
   )
@@ -35,6 +44,8 @@ export function LightSpeedSidebarPortal({
 function LightSpeedCollapsibleSection({
   lightSpeedOn,
   onLightSpeedOnChange,
+  autoPauseConfig,
+  onAutoPauseConfigChange,
 }: LightSpeedSidebarPortalProps) {
   const toggleLabel = lightSpeedOn ? "Turn off" : "Turn on"
 
@@ -100,8 +111,17 @@ function LightSpeedCollapsibleSection({
               pick a jet, Voyager 1, or the Parker Solar Probe to see how much
               slower they are. While it plays, drag and scroll are locked. Pause
               to look around. The trip stops at the outer edge of the Oort
-              Cloud.
+              Cloud, or sooner if auto-pause is on.
             </p>
+            <div className="mt-3 border-t border-sidebar-border/80 pt-3">
+              <p className="mb-2 text-sm font-medium text-sidebar-foreground">
+                Auto-pause at
+              </p>
+              <TravelAutoPauseControls
+                config={autoPauseConfig}
+                onConfigChange={onAutoPauseConfigChange}
+              />
+            </div>
           </div>
         </CollapsibleContent>
       </Collapsible>

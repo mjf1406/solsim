@@ -10,8 +10,15 @@ import {
   formatLightTimeFromKm,
 } from "@/lib/solar-system/distance/distance-units"
 import { findTravelSpeedPreset } from "@/lib/solar-system/distance/light-speed"
+import type { TravelAutoPauseStop } from "@/lib/solar-system/distance/travel-auto-pause"
 
 import type { DistanceBody } from "../-data"
+
+type EtaTarget = {
+  canvasId: string
+  name: string
+  distanceFromSunKm: number
+}
 
 export function LightSpeedEtaReadout({
   distanceBodies,
@@ -20,6 +27,7 @@ export function LightSpeedEtaReadout({
   centerKmFromSun,
   presetId,
   onSelectBody,
+  autoPauseStops = [],
 }: {
   distanceBodies: DistanceBody[]
   bodyDisplayFilter: SizeBodyDisplayFilter
@@ -28,6 +36,8 @@ export function LightSpeedEtaReadout({
   presetId: string
   /** Selects the ETA target body so the left sidebar shows its details. */
   onSelectBody: (canvasId: string) => void
+  /** When set, the countdown uses the next auto-pause stop instead of the next visible body. */
+  autoPauseStops?: readonly TravelAutoPauseStop[]
 }) {
   const insets = useSidebarHorizontalInsetPx()
   const preset = findTravelSpeedPreset(presetId)
@@ -48,14 +58,31 @@ export function LightSpeedEtaReadout({
       .sort((a, b) => a.distanceFromSunKm - b.distanceFromSunKm)
   }, [distanceBodies, bodyDisplayFilter, pxPerKmSize])
 
-  const next = useMemo(() => {
+  const next = useMemo((): EtaTarget | null => {
     if (centerKmFromSun == null) return null
-    return (
+    if (autoPauseStops.length > 0) {
+      const stop = autoPauseStops.find(
+        (item) => item.worldKm > centerKmFromSun + 1
+      )
+      return stop
+        ? {
+            canvasId: stop.canvasId,
+            name: stop.name,
+            distanceFromSunKm: stop.worldKm,
+          }
+        : null
+    }
+    const body =
       targets.find(
         (target) => target.distanceFromSunKm > centerKmFromSun + 1
       ) ?? null
-    )
-  }, [targets, centerKmFromSun])
+    if (!body) return null
+    return {
+      canvasId: body.canvasId,
+      name: body.row.name,
+      distanceFromSunKm: body.distanceFromSunKm,
+    }
+  }, [autoPauseStops, targets, centerKmFromSun])
 
   if (next == null) return null
 
@@ -114,9 +141,9 @@ export function LightSpeedEtaReadout({
           type="button"
           className="mt-2 w-full rounded-md text-end text-[11px] tracking-wide text-muted-foreground uppercase transition-colors hover:text-sky-400 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={() => onSelectBody(next.canvasId)}
-          aria-label={`Select ${next.row.name} in the sidebar`}
+          aria-label={`Select ${next.name} in the sidebar`}
         >
-          until {next.row.name}
+          until {next.name}
         </button>
       </div>
     </div>

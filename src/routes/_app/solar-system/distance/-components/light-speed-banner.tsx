@@ -6,15 +6,27 @@ import { useSidebarHorizontalInsetPx } from "@/hooks/use-sidebar-horizontal-inse
 import { findTravelSpeedPreset } from "@/lib/solar-system/distance/light-speed"
 import { cn } from "@/lib/utils"
 
-export function LightSpeedBanner({ presetId }: { presetId: string }) {
+export function LightSpeedBanner({
+  presetId,
+  paused = false,
+  pausedAtBodyName = null,
+}: {
+  presetId: string
+  paused?: boolean
+  pausedAtBodyName?: string | null
+}) {
   const insets = useSidebarHorizontalInsetPx()
   const [open, setOpen] = useState(false)
   const preset = findTravelSpeedPreset(presetId)
-  const title = preset.fasterThanLight
-    ? `You are traveling at ${preset.shortLabel}`
-    : preset.id === "c1"
-      ? "You are now traveling at the speed of light"
-      : `You are traveling at ${preset.label} speed`
+  const title = paused
+    ? pausedAtBodyName
+      ? `Paused at ${pausedAtBodyName}`
+      : "Travel paused"
+    : preset.fasterThanLight
+      ? `You are traveling at ${preset.shortLabel}`
+      : preset.id === "c1"
+        ? "You are now traveling at the speed of light"
+        : `You are traveling at ${preset.label} speed`
 
   return (
     <div

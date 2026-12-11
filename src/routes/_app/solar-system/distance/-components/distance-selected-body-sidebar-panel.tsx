@@ -8,6 +8,7 @@ import {
   Scan,
 } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,
@@ -21,7 +22,8 @@ import {
 } from "@/components/ui/collapsible"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { SwitchableReadingNumber } from "@/components/reading/switchable-reading-number"
-import { BodyDiameterStatsSection } from "@/components/solar-system/body-diameter-stats-section"
+import { formatLightTimeFromKm } from "@/lib/solar-system/distance/distance-units"
+import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import {
   formatScaledDiameter,
   scaledDiameterMm,
@@ -40,6 +42,7 @@ import {
   findDistanceBodyDetail,
   formatDistanceNumber,
   formatDistancePx,
+  KM_PER_AU,
   spokenDistanceSentence,
   type DistanceBodyDetail,
   type SolarSystemJson,
@@ -227,6 +230,8 @@ type DistanceFromSunSidebarSectionProps = {
   pxPerMm: number
   isCalibrated: boolean
   onOpenCalibration: () => void
+  /** When true, add how long light takes to travel from the Sun. */
+  showLightTravelFromSun?: boolean
 }
 
 /** "Distance from the Sun" (or parent) prose + orbit distances collapsible — shared with orbits page. */
@@ -239,6 +244,7 @@ export function DistanceFromSunSidebarSection({
   pxPerMm,
   isCalibrated,
   onOpenCalibration,
+  showLightTravelFromSun = false,
 }: DistanceFromSunSidebarSectionProps) {
   const [distanceUnit, setDistanceUnit] = useState<"km" | "mi">("km")
   const [scaledUnitSystem, setScaledUnitSystem] =
@@ -413,6 +419,12 @@ export function DistanceFromSunSidebarSection({
               ? "."
               : `: the mean distance from the Sun along its orbit.`}
           </p>
+          {showLightTravelFromSun && Number.isFinite(kmFromSun) ? (
+            <p className="text-base leading-snug text-sidebar-foreground/90">
+              Light from the Sun takes {formatLightTimeFromKm(kmFromSun)} to
+              reach {detailSize.name}.
+            </p>
+          ) : null}
           <p className="text-base leading-snug text-sidebar-foreground/90">
             {detailSize.name}&apos;s orbit has two special spots. The first is
             when {detailSize.name} is farthest from the Sun in its orbit.
@@ -696,7 +708,7 @@ export function DistanceSelectedBodySidebarContent({
     return (
       <div className="flex flex-col gap-3">
         <p className="text-base leading-snug text-sidebar-foreground/90">
-          Select a body to learn about it!
+          Select a body to see how far it is from the Sun.
         </p>
         {picks.length > 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -718,33 +730,27 @@ export function DistanceSelectedBodySidebarContent({
   }
 
   const positionIntro = bodyDiameterPositionIntro(model, detailSize)
+  const isMoon = detailDistance.kind === "moon"
+  const isStar = detailDistance.kind === "star"
 
   return (
     <div className="flex flex-col gap-3">
-      <BodyDiameterStatsSection
-        detail={{
-          name: detailSize.name,
-          kind: detailSize.kind,
-          kindLabel: detailDistance.kindLabel,
-          diameterKm: detailSize.diameterKm,
-          diameterPx: detailSize.diameterPx,
-          parentPlanetName: detailSize.parentPlanetName,
-          positionIntro,
-        }}
-        pxPerKm={pxPerKmSize}
-        pxPerMm={pxPerMm}
-        isCalibrated={isCalibrated}
-        onOpenCalibration={onOpenCalibration}
-        pixelDiameterFootnote={
-          detailSize.diameterPx < 1
-            ? "You can't see this one, can you? It's too small!"
-            : undefined
-        }
-        wrapStatsListInCollapsible
-        statsListCollapsibleTitle="Size on this screen"
+      <DistanceBodyHeader
+        name={detailSize.name}
+        kindLabel={detailDistance.kindLabel}
       />
-
-      {detailDistance.kind !== "star" ? (
+      <p className="text-base leading-snug text-sidebar-foreground/90">
+        {positionIntro}
+      </p>
+      {isStar ? <SunDistanceFromSunSection /> : null}
+      {isMoon ? (
+        <MoonDistanceFromSunSummary
+          name={detailSize.name}
+          parentName={detailDistance.parentPlanetName}
+          distanceFromSunKm={detailDistance.distanceFromSunKm}
+        />
+      ) : null}
+      {!isStar ? (
         <DistanceFromSunSidebarSection
           detailSize={detailSize}
           detailDistance={detailDistance}
@@ -754,9 +760,112 @@ export function DistanceSelectedBodySidebarContent({
           pxPerMm={pxPerMm}
           isCalibrated={isCalibrated}
           onOpenCalibration={onOpenCalibration}
+          showLightTravelFromSun={!isMoon}
         />
       ) : null}
     </div>
+  )
+}
+
+function DistanceBodyHeader({
+  name,
+  kindLabel,
+}: {
+  name: string
+  kindLabel: string
+}) {
+  const titleSymbolHref = planetSymbolHrefForDisplayName(name)
+  return (
+    <h1 className="flex items-center justify-between gap-2 font-heading text-2xl font-semibold tracking-tight text-sidebar-foreground">
+      <span className="flex min-w-0 items-center gap-2">
+        {titleSymbolHref ? (
+          <img
+            src={titleSymbolHref}
+            alt=""
+            aria-hidden
+            className="size-9 shrink-0 dark:filter-[invert(1)_brightness(1.1)]"
+            draggable={false}
+          />
+        ) : null}
+        <span className="min-w-0">{name}</span>
+      </span>
+      <Badge variant="secondary" className="w-fit shrink-0">
+        {kindLabel}
+      </Badge>
+    </h1>
+  )
+}
+
+function SunDistanceFromSunSection() {
+  const [distanceUnit, setDistanceUnit] = useState<"km" | "mi">("km")
+  const earthLightTime = formatLightTimeFromKm(KM_PER_AU)
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-heading text-lg font-semibold text-sidebar-foreground">
+        Distance from the Sun
+      </h2>
+      <p className="text-base leading-snug text-sidebar-foreground/90">
+        This map measures every distance from the Sun. The Sun is the starting
+        point, so its distance from itself is 0 km (0 AU).
+      </p>
+      <p className="text-base leading-snug text-sidebar-foreground/90">
+        One astronomical unit (AU) is Earth&apos;s average distance from the
+        Sun:{" "}
+        <InlineOrbitDistanceNumber
+          km={KM_PER_AU}
+          distanceUnit={distanceUnit}
+          onToggleUnit={() =>
+            setDistanceUnit((unit) => (unit === "km" ? "mi" : "km"))
+          }
+          sayThisTitle="Say this Earth distance from the Sun"
+        />
+        . Light from the Sun takes {earthLightTime} to reach Earth.
+      </p>
+    </section>
+  )
+}
+
+function MoonDistanceFromSunSummary({
+  name,
+  parentName,
+  distanceFromSunKm,
+}: {
+  name: string
+  parentName: string | null
+  distanceFromSunKm: number
+}) {
+  const [distanceUnit, setDistanceUnit] = useState<"km" | "mi">("km")
+  const parent = parentName ?? "its parent"
+  const lead = name.trim().toLowerCase() === "moon" ? "The Moon" : name
+  const kmOk = Number.isFinite(distanceFromSunKm) && distanceFromSunKm >= 0
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-heading text-lg font-semibold text-sidebar-foreground">
+        Distance from the Sun
+      </h2>
+      <p className="text-base leading-snug text-sidebar-foreground/90">
+        {lead} orbits {parent}, so on this map it sits about as far from the Sun
+        as {parent}.
+        {kmOk ? (
+          <>
+            {" "}
+            That distance is{" "}
+            <InlineOrbitDistanceNumber
+              km={distanceFromSunKm}
+              distanceUnit={distanceUnit}
+              onToggleUnit={() =>
+                setDistanceUnit((unit) => (unit === "km" ? "mi" : "km"))
+              }
+              sayThisTitle={`Say this distance from the Sun to ${name}`}
+            />
+            . Light from the Sun takes{" "}
+            {formatLightTimeFromKm(distanceFromSunKm)} to reach {name}.
+          </>
+        ) : (
+          " The catalog does not list a distance from the Sun for this moon."
+        )}
+      </p>
+    </section>
   )
 }
 
@@ -1165,8 +1274,8 @@ function ScaledDistanceExplainerSection({
         {spoken}
       </p>
       <p className="mt-3 text-sm leading-snug text-accent-foreground/60">
-        That is how far this distance is on your screen right now. Try the Scale
-        Distance slider on the right to make it bigger or smaller.
+        That is how far this distance is on your screen right now. Try the
+        Distance scale slider on the right to make it bigger or smaller.
       </p>
     </section>
   )

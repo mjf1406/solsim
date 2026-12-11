@@ -53,6 +53,10 @@ import {
   parentKmByCatalogId,
 } from "@/lib/solar-system/distance/distance-measure"
 import {
+  findCrossedAutoPauseStop,
+  type TravelAutoPauseStop,
+} from "@/lib/solar-system/distance/travel-auto-pause"
+import {
   applyBodyTypePreset,
   filterSizeCanvasBodiesForDisplay,
   type SizeBodyDisplayFilter,
@@ -883,6 +887,8 @@ export function DistanceCanvas({
   travelKmPerSecond = 0,
   travelEndKm = 0,
   onTravelReachedEnd,
+  autoPauseStops = [],
+  onTravelAutoPause,
   onPinchZoomStart,
   onPinchZoomTo,
   onPinchZoomEnd,
@@ -910,6 +916,9 @@ export function DistanceCanvas({
   /** Stop travel when the camera center reaches this km. */
   travelEndKm?: number
   onTravelReachedEnd?: () => void
+  /** Ordered stops. The trip pauses at the first one it crosses. */
+  autoPauseStops?: readonly TravelAutoPauseStop[]
+  onTravelAutoPause?: (stop: TravelAutoPauseStop) => void
   onPinchZoomStart?: () => void
   onPinchZoomTo?: (factor: number) => void
   onPinchZoomEnd?: () => void
@@ -963,6 +972,9 @@ export function DistanceCanvas({
   const travelKmPerSecondRef = useRef(travelKmPerSecond)
   const travelEndKmRef = useRef(travelEndKm)
   const onTravelReachedEndRef = useRef(onTravelReachedEnd)
+  const autoPauseStopsRef = useRef(autoPauseStops)
+  const onTravelAutoPauseRef = useRef(onTravelAutoPause)
+  const lastAutoPausedStopIdRef = useRef<string | null>(null)
   const onPinchZoomStartRef = useRef(onPinchZoomStart)
   const onPinchZoomToRef = useRef(onPinchZoomTo)
   const onPinchZoomEndRef = useRef(onPinchZoomEnd)
@@ -986,6 +998,8 @@ export function DistanceCanvas({
   travelKmPerSecondRef.current = travelKmPerSecond
   travelEndKmRef.current = travelEndKm
   onTravelReachedEndRef.current = onTravelReachedEnd
+  autoPauseStopsRef.current = autoPauseStops
+  onTravelAutoPauseRef.current = onTravelAutoPause
   rulerUnitRef.current = rulerUnit
   measureSpanRef.current = measureSpan
   measureArmedRef.current = measureArmed
@@ -1040,6 +1054,7 @@ export function DistanceCanvas({
       }
       stopAnimation()
       cameraReadyRef.current = true
+      lastAutoPausedStopIdRef.current = null
       const playing = travelActiveRef.current && !travelPausedRef.current
       if (command.type === "home") {
         cameraRef.current = initialCameraCenterKm(
@@ -1193,7 +1208,27 @@ export function DistanceCanvas({
         raf = requestAnimationFrame(tick)
         return
       }
-      let km = cameraRef.current + travelKmPerSecondRef.current * dt
+      const prevKm = cameraRef.current
+      const km = prevKm + travelKmPerSecondRef.current * dt
+      const crossed = findCrossedAutoPauseStop(
+        autoPauseStopsRef.current,
+        prevKm,
+        km,
+        lastAutoPausedStopIdRef.current
+      )
+      if (crossed) {
+        cameraRef.current = clampCameraCenterKm(
+          crossed.worldKm,
+          width,
+          DISTANCE_CANVAS_BASE_INSET_PX,
+          px
+        )
+        lastAutoPausedStopIdRef.current = crossed.canvasId
+        bumpCamera()
+        ended = true
+        onTravelAutoPauseRef.current?.(crossed)
+        return
+      }
       const endKm = travelEndKmRef.current
       if (endKm > 0 && km >= endKm) {
         cameraRef.current = clampCameraCenterKm(
@@ -1222,6 +1257,10 @@ export function DistanceCanvas({
       cancelAnimationFrame(raf)
     }
   }, [bumpCamera, travelActive, travelPaused])
+
+  useLayoutEffect(() => {
+    if (!travelActive) lastAutoPausedStopIdRef.current = null
+  }, [travelActive])
 
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current
@@ -1709,6 +1748,7 @@ export function DistanceCanvas({
             : 1
       stopAnimation()
       homeFollowPxRef.current = false
+      lastAutoPausedStopIdRef.current = null
       cameraRef.current = clampCamera(
         panCameraByScreenPx(
           cameraRef.current,
@@ -1765,6 +1805,7 @@ export function DistanceCanvas({
       setGrabbing(true)
       stopAnimation()
       homeFollowPxRef.current = false
+      lastAutoPausedStopIdRef.current = null
     }
     cameraRef.current = clampCamera(
       panCameraByScreenPx(pan.originCamera, dx, pxPerKmDistanceRef.current)
@@ -1890,6 +1931,7 @@ export function DistanceCanvas({
       <LightSpeedParticles
         wrapperRef={wrapperRef}
         active={travelActive}
+        paused={travelPaused}
         kmPerSecond={travelKmPerSecond}
       />
     </div>
