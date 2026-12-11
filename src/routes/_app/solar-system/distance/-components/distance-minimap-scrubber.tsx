@@ -8,6 +8,10 @@ import {
   kmFromMinimapT,
   minimapTFromKm,
 } from "@/lib/solar-system/distance/distance-camera"
+import {
+  useDistanceCameraKm,
+  type DistanceCameraKmStore,
+} from "@/lib/solar-system/distance/distance-camera-km"
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
 import { cn } from "@/lib/utils"
 
@@ -18,17 +22,17 @@ function percent(km: number): string {
 }
 
 export function DistanceMinimapScrubber({
-  centerKm,
+  cameraKmStore,
   markerKm,
   onSeek,
 }: {
-  /** Km at the map center. */
-  centerKm: number | null
+  cameraKmStore: DistanceCameraKmStore
   /** Distances to mark, in km from the Sun. */
   markerKm: number[]
   onSeek: (km: number) => void
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
+  const centerKm = useDistanceCameraKm(cameraKmStore)
 
   const seekFromClientX = (clientX: number) => {
     const track = trackRef.current

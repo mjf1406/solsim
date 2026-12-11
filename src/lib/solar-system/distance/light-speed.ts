@@ -1,4 +1,7 @@
-import { LIGHT_SPEED_KM_PER_S } from "@/lib/solar-system/distance/distance-units"
+import {
+  KM_PER_MILE,
+  LIGHT_SPEED_KM_PER_S,
+} from "@/lib/solar-system/distance/distance-units"
 
 /** Visualizer speed multiplier options (sidebar / control). */
 export const LIGHT_SPEED_MULTIPLIERS = [1, 2, 4, 8, 16, 32, 64, 128] as const
@@ -30,6 +33,19 @@ export function lightSpeedParticleSpeedPxPerSec(multiplier: number): number {
   return travelParticleSpeedPxPerSec(lightSpeedKmPerSecond(multiplier))
 }
 
+/** Bitmap drawn at the travel cursor. Sizes are declared so layout does not wait on the file. */
+export type TravelCraftSprite = {
+  /** Public path. The glowing disc is used when this file is missing. */
+  src: string
+  widthPx: number
+  heightPx: number
+  /**
+   * Pixels of the bitmap that sit to the right of the nose.
+   * 0 means the right edge of the image is the nose.
+   */
+  frontInsetPx: number
+}
+
 export type TravelSpeedPreset = {
   id: string
   label: string
@@ -38,16 +54,50 @@ export type TravelSpeedPreset = {
   kmPerSecond: number
   /** True when this preset is faster than light. 1× c is false. */
   fasterThanLight: boolean
+  craft: TravelCraftSprite
+}
+
+function travelCraft(
+  id: string,
+  widthPx: number,
+  heightPx: number
+): TravelCraftSprite {
+  return {
+    src: `/assets/travel/${id}.png`,
+    widthPx,
+    heightPx,
+    frontInsetPx: 0,
+  }
+}
+
+/** Layout size for each light multiple. 1× stays the 10px disc until its image exists. */
+const LIGHT_CRAFT_PX: Record<
+  LightSpeedMultiplier,
+  { widthPx: number; heightPx: number }
+> = {
+  1: { widthPx: 10, heightPx: LIGHT_SPEED_PHOTON_DIAMETER_PX },
+  2: { widthPx: 40, heightPx: 16 },
+  4: { widthPx: 52, heightPx: 20 },
+  8: { widthPx: 64, heightPx: 24 },
+  16: { widthPx: 80, heightPx: 28 },
+  32: { widthPx: 96, heightPx: 32 },
+  64: { widthPx: 112, heightPx: 36 },
+  128: { widthPx: 136, heightPx: 44 },
 }
 
 const LIGHT_PRESETS: TravelSpeedPreset[] = LIGHT_SPEED_MULTIPLIERS.map(
-  (multiplier) => ({
-    id: multiplier === 1 ? "c1" : `c${multiplier}`,
-    label: multiplier === 1 ? "Speed of light" : `${multiplier}× light`,
-    shortLabel: `${multiplier}× c`,
-    kmPerSecond: LIGHT_SPEED_KM_PER_S * multiplier,
-    fasterThanLight: multiplier > 1,
-  })
+  (multiplier) => {
+    const id = multiplier === 1 ? "c1" : `c${multiplier}`
+    const size = LIGHT_CRAFT_PX[multiplier]
+    return {
+      id,
+      label: multiplier === 1 ? "Speed of light" : `${multiplier}× light`,
+      shortLabel: `${multiplier}× c`,
+      kmPerSecond: LIGHT_SPEED_KM_PER_S * multiplier,
+      fasterThanLight: multiplier > 1,
+      craft: travelCraft(id, size.widthPx, size.heightPx),
+    }
+  }
 )
 
 /** Real craft first, then light and multiples. Default is 1× c (`c1`). */
@@ -58,6 +108,7 @@ export const TRAVEL_SPEED_PRESETS: readonly TravelSpeedPreset[] = [
     shortLabel: "Jet",
     kmPerSecond: 0.25,
     fasterThanLight: false,
+    craft: travelCraft("jet", 72, 28),
   },
   {
     id: "voyager",
@@ -65,6 +116,7 @@ export const TRAVEL_SPEED_PRESETS: readonly TravelSpeedPreset[] = [
     shortLabel: "Voyager 1",
     kmPerSecond: 17,
     fasterThanLight: false,
+    craft: travelCraft("voyager", 96, 32),
   },
   {
     id: "parker",
@@ -72,6 +124,7 @@ export const TRAVEL_SPEED_PRESETS: readonly TravelSpeedPreset[] = [
     shortLabel: "Parker",
     kmPerSecond: 192,
     fasterThanLight: false,
+    craft: travelCraft("parker", 112, 36),
   },
   ...LIGHT_PRESETS,
 ]
@@ -92,6 +145,16 @@ export function findTravelSpeedPreset(
 export function travelSpeedRatioToC(kmPerSecond: number): number {
   if (!(LIGHT_SPEED_KM_PER_S > 0) || !(kmPerSecond > 0)) return 0
   return kmPerSecond / LIGHT_SPEED_KM_PER_S
+}
+
+/** Light multiple for this preset, or null for jet, Voyager, Parker, and anything slower than 1× c. */
+export function lightSpeedMultiplierFromPreset(
+  preset: TravelSpeedPreset
+): LightSpeedMultiplier | null {
+  const ratio = travelSpeedRatioToC(preset.kmPerSecond)
+  const rounded = Math.round(ratio)
+  if (Math.abs(ratio - rounded) > 1e-6) return null
+  return isLightSpeedMultiplier(rounded) ? rounded : null
 }
 
 /**
@@ -117,4 +180,19 @@ export function travelParticleSpeedPxPerSec(kmPerSecond: number): number {
   const ratio = travelSpeedRatioToC(kmPerSecond)
   if (ratio < 1) return 16 + 80 * Math.sqrt(ratio)
   return 120 + 90 * Math.log2(Math.max(1, ratio))
+}
+
+export type TravelSpeedUnit = "km" | "mi"
+
+/** Human-readable travel speed in km/s or mi/s. */
+export function formatTravelSpeed(
+  kmPerSecond: number,
+  unit: TravelSpeedUnit
+): string {
+  const value = unit === "km" ? kmPerSecond : kmPerSecond / KM_PER_MILE
+  const maximumFractionDigits = value >= 100 ? 0 : value >= 10 ? 1 : 2
+  const formatted = new Intl.NumberFormat(undefined, {
+    maximumFractionDigits,
+  }).format(value)
+  return `${formatted} ${unit}/s`
 }

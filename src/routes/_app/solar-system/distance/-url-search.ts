@@ -22,6 +22,8 @@ export type DistanceRouteSearch = {
   zoom_dist?: number
   /** When true, show perihelion/aphelion range overlay for the selected body. */
   orbit?: boolean
+  /** When false, story notes are hidden. Omitted means they are shown. */
+  story?: boolean
 }
 
 /** Minimal validated search for `<Link to="/solar-system/distance">` without query params. */
@@ -135,12 +137,14 @@ export function serializeDistancePageSearch(opts: {
   debouncedPxPerKmSize: number
   debouncedPxPerKmDistance: number
   orbitOn: boolean
+  storyOn: boolean
 }): Partial<DistanceRouteSearch> {
   const out: Partial<DistanceRouteSearch> = {}
 
   if (opts.selectedBodyId) out.body = opts.selectedBodyId
 
   if (opts.orbitOn) out.orbit = true
+  if (!opts.storyOn) out.story = false
 
   const classified = classifyBodyTypePreset(opts.bodyDisplayFilter)
   if (classified === "custom") {
@@ -184,6 +188,7 @@ export function parseDistanceRouteSearch(
   const zoomSize = parseZoom(search.zoom_size)
   const zoomDist = parseZoom(search.zoom_dist)
   const orbit = parseOrbit(search.orbit)
+  const storyHidden = parseOrbit(search.story) === false
 
   const out: DistanceRouteSearch = {
     labels: "on",
@@ -195,6 +200,7 @@ export function parseDistanceRouteSearch(
       zoom_size: zoomSize,
       zoom_dist: zoomDist,
       orbit,
+      story: storyHidden ? false : undefined,
     }),
   }
 

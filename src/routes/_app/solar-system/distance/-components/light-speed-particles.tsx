@@ -75,6 +75,11 @@ export function LightSpeedParticles({
   const kmPerSecondRef = useRef(kmPerSecond)
   const pausedRef = useRef(paused)
   const particlesRef = useRef<Particle[]>([])
+  const loopRef = useRef<{
+    start: () => void
+    stop: () => void
+    paint: () => void
+  } | null>(null)
   kmPerSecondRef.current = kmPerSecond
   pausedRef.current = paused
 
@@ -91,6 +96,7 @@ export function LightSpeedParticles({
     let last = performance.now()
     let width = 0
     let height = 0
+    let loopRunning = false
 
     const paint = () => {
       if (width <= 0 || height <= 0) return
@@ -121,22 +127,28 @@ export function LightSpeedParticles({
       paint()
     }
 
-    resize()
-    const ro = new ResizeObserver(resize)
-    ro.observe(wrapper)
+    const stop = () => {
+      loopRunning = false
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
 
     const tick = (now: number) => {
       const w = wrapperRef.current
       const c = canvasRef.current
       if (!w || !c || width <= 0 || height <= 0) {
+        if (pausedRef.current) {
+          loopRunning = false
+          return
+        }
         raf = requestAnimationFrame(tick)
         return
       }
 
       if (pausedRef.current) {
-        last = now
+        loopRunning = false
+        raf = 0
         paint()
-        raf = requestAnimationFrame(tick)
         return
       }
 
@@ -164,13 +176,43 @@ export function LightSpeedParticles({
       raf = requestAnimationFrame(tick)
     }
 
-    raf = requestAnimationFrame(tick)
+    const start = () => {
+      if (loopRunning || pausedRef.current) return
+      loopRunning = true
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+
+    resize()
+    const ro = new ResizeObserver(resize)
+    ro.observe(wrapper)
+    loopRef.current = { start, stop, paint }
+    if (!pausedRef.current) start()
+
     return () => {
-      cancelAnimationFrame(raf)
+      loopRef.current = null
+      stop()
       ro.disconnect()
       particlesRef.current = []
     }
   }, [active, wrapperRef])
+
+  useLayoutEffect(() => {
+    if (!active) return
+    const loop = loopRef.current
+    if (!loop) return
+    if (paused) {
+      loop.stop()
+      loop.paint()
+      return
+    }
+    loop.start()
+  }, [active, paused])
+
+  useLayoutEffect(() => {
+    if (!active || !paused) return
+    loopRef.current?.paint()
+  }, [active, kmPerSecond, paused])
 
   if (!active) return null
 

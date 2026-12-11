@@ -250,18 +250,34 @@ export function useCanvasScale({
 
   const isPending = pxPerKm !== debouncedPxPerKm
 
-  return {
-    mode,
-    cycleButtonLabel,
-    sliderValue,
-    pxPerKm,
-    debouncedPxPerKm,
-    readout,
-    range,
-    snapStops,
-    isPending,
-    setSliderValue,
-    cycleMode,
-    selectMode,
-  }
+  return useMemo(
+    () => ({
+      mode,
+      cycleButtonLabel,
+      sliderValue,
+      pxPerKm,
+      debouncedPxPerKm,
+      readout,
+      range,
+      snapStops,
+      isPending,
+      setSliderValue,
+      cycleMode,
+      selectMode,
+    }),
+    [
+      cycleButtonLabel,
+      cycleMode,
+      debouncedPxPerKm,
+      isPending,
+      mode,
+      pxPerKm,
+      range,
+      readout,
+      selectMode,
+      setSliderValue,
+      sliderValue,
+      snapStops,
+    ]
+  )
 }

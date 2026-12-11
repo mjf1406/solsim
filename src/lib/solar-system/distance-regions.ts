@@ -36,12 +36,26 @@ export const ASTEROID_BELT_REGION: DistanceRegion = {
   strokeBodyClass: "asteroid",
 }
 
+/**
+ * Neptune's aphelion in `public/data/solar_system_data.json` (id 899,
+ * `elements.apoapsis_au`). The lesson rounds that distance to the nearest
+ * kilometer.
+ */
+const NEPTUNE_APHELION_AU = 30.41843403013705
+
+/**
+ * One kilometer past Neptune's rounded aphelion. The belt is the icy bodies
+ * beyond Neptune's orbit, so the planet's farthest point stays in the outer
+ * solar system.
+ */
+const KUIPER_BELT_INNER_KM = Math.round(NEPTUNE_APHELION_AU * KM_PER_AU) + 1
+
 export const KUIPER_BELT_REGION: DistanceRegion = {
   canvasId: "meta:kuiper-belt",
   label: "Kuiper Belt",
-  innerAu: 30,
+  innerAu: KUIPER_BELT_INNER_KM / KM_PER_AU,
   outerAu: 50,
-  innerKm: 30 * KM_PER_AU,
+  innerKm: KUIPER_BELT_INNER_KM,
   outerKm: 50 * KM_PER_AU,
   labelIntervalPx: 5000,
   description:
@@ -72,11 +86,59 @@ export const DISTANCE_REGIONS: readonly DistanceRegion[] = [
   OORT_CLOUD_REGION,
 ]
 
+export type DistancePlace = {
+  id: string
+  label: string
+}
+
+const INNER_SOLAR_SYSTEM_PLACE: DistancePlace = {
+  id: "inner-solar-system",
+  label: "Inner Solar System",
+}
+
+const OUTER_SOLAR_SYSTEM_PLACE: DistancePlace = {
+  id: "outer-solar-system",
+  label: "Outer Solar System",
+}
+
+const BEYOND_KUIPER_BELT_PLACE: DistancePlace = {
+  id: "beyond-kuiper-belt",
+  label: "Beyond the Kuiper Belt",
+}
+
+const BEYOND_OORT_CLOUD_PLACE: DistancePlace = {
+  id: "beyond-oort-cloud",
+  label: "Beyond the Oort Cloud",
+}
+
+/**
+ * Zone at a distance from the Sun. Belt edges are inclusive, so the map
+ * center sitting on a strip boundary keeps that belt's name.
+ * Not part of {@link DISTANCE_REGIONS}: this is a label only.
+ */
+export function distancePlaceAtKm(km: number): DistancePlace {
+  if (!(km >= ASTEROID_BELT_REGION.innerKm)) return INNER_SOLAR_SYSTEM_PLACE
+  if (km <= ASTEROID_BELT_REGION.outerKm) {
+    return { id: "asteroid-belt", label: ASTEROID_BELT_REGION.label }
+  }
+  if (km < KUIPER_BELT_REGION.innerKm) return OUTER_SOLAR_SYSTEM_PLACE
+  if (km <= KUIPER_BELT_REGION.outerKm) {
+    return { id: "kuiper-belt", label: KUIPER_BELT_REGION.label }
+  }
+  if (km < OORT_CLOUD_REGION.innerKm) return BEYOND_KUIPER_BELT_PLACE
+  if (km <= OORT_CLOUD_REGION.outerKm) {
+    return { id: "oort-cloud", label: OORT_CLOUD_REGION.label }
+  }
+  return BEYOND_OORT_CLOUD_PLACE
+}
+
 const REGION_BY_ID = new Map(
   DISTANCE_REGIONS.map((r) => [r.canvasId, r] as const)
 )
 
-export function isDistanceRegionCanvasId(id: string | null | undefined): boolean {
+export function isDistanceRegionCanvasId(
+  id: string | null | undefined
+): boolean {
   return id != null && REGION_BY_ID.has(id)
 }
 
@@ -122,8 +184,14 @@ export function computeDistanceRegionStripLayout(opts: {
   labelMeasure: { w: number; h: number }
   maxRenderPx: number
 }): DistanceRegionStripLayout | null {
-  const { region, insetLeftPx, pxPerKmDistance, midY, labelMeasure, maxRenderPx } =
-    opts
+  const {
+    region,
+    insetLeftPx,
+    pxPerKmDistance,
+    midY,
+    labelMeasure,
+    maxRenderPx,
+  } = opts
   if (!(pxPerKmDistance > 0)) return null
 
   const xInnerRaw = insetLeftPx + region.innerKm * pxPerKmDistance

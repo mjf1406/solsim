@@ -2,6 +2,11 @@ import {
   bodyWorldKm,
   parentKmByCatalogId,
 } from "@/lib/solar-system/distance/distance-measure"
+import {
+  DISTANCE_STORY_BEATS,
+  storyBeatVisibleAtLightSpeed,
+} from "@/lib/solar-system/distance/distance-story"
+import type { LightSpeedMultiplier } from "@/lib/solar-system/distance/light-speed"
 import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
 import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
 
@@ -12,6 +17,7 @@ export type TravelAutoPauseConfig = {
   moons: boolean
   asteroids: boolean
   comets: boolean
+  story: boolean
 }
 
 export const TRAVEL_AUTO_PAUSE_OFF: TravelAutoPauseConfig = {
@@ -20,6 +26,7 @@ export const TRAVEL_AUTO_PAUSE_OFF: TravelAutoPauseConfig = {
   moons: false,
   asteroids: false,
   comets: false,
+  story: false,
 }
 
 export type TravelAutoPausePresetId =
@@ -27,6 +34,8 @@ export type TravelAutoPausePresetId =
   | "planets"
   | "planetsAndDwarfs"
   | "planetsAndMoons"
+  | "story"
+  | "planetsAndStory"
 
 export const TRAVEL_AUTO_PAUSE_PRESETS: readonly {
   id: TravelAutoPausePresetId
@@ -36,13 +45,95 @@ export const TRAVEL_AUTO_PAUSE_PRESETS: readonly {
   { id: "planets", label: "Planets" },
   { id: "planetsAndDwarfs", label: "Planets + dwarfs" },
   { id: "planetsAndMoons", label: "Planets + moons" },
+  { id: "story", label: "Story" },
+  { id: "planetsAndStory", label: "Planets + story" },
 ]
 
 export type TravelAutoPauseStop = {
   canvasId: string
   name: string
-  kind: SizeBodyKind
+  kind: SizeBodyKind | "story"
   worldKm: number
+  /** Body diameter in km. Story notes use 0. Used to keep the nose clear of a disk. */
+  diameterKm: number
+}
+
+/**
+ * Gap between the ship nose and the target's near edge, in CSS px.
+ * Wide enough that the craft glow does not sit on the disk.
+ */
+export const TRAVEL_AUTO_PAUSE_GAP_PX = 80
+
+/**
+ * On-screen diameter. Matches the distance canvas: under 1px draws as a 1px proxy.
+ */
+export function bodyDrawDiameterPx(
+  diameterKm: number,
+  pxPerKmSize: number
+): number {
+  if (!(pxPerKmSize > 0) || !Number.isFinite(diameterKm) || !(diameterKm > 0)) {
+    return 1
+  }
+  const raw = diameterKm * pxPerKmSize
+  if (!(raw >= 1)) return 1
+  return raw
+}
+
+/** Pixels to stop short of the body center. */
+export function travelAutoPauseLeadPx(
+  drawDiameterPx: number,
+  frontInsetPx: number
+): number {
+  const inset =
+    Number.isFinite(frontInsetPx) && frontInsetPx > 0 ? frontInsetPx : 0
+  const radius =
+    Number.isFinite(drawDiameterPx) && drawDiameterPx > 0
+      ? drawDiameterPx / 2
+      : 0
+  return TRAVEL_AUTO_PAUSE_GAP_PX + radius + inset
+}
+
+/** Kilometers to stop short of the body center at the current scales. */
+export function travelAutoPauseLeadKm(args: {
+  diameterKm: number
+  pxPerKmSize: number
+  pxPerKmDistance: number
+  frontInsetPx: number
+}): number {
+  const { diameterKm, pxPerKmSize, pxPerKmDistance, frontInsetPx } = args
+  if (!(pxPerKmDistance > 0)) return 0
+  const draw = bodyDrawDiameterPx(diameterKm, pxPerKmSize)
+  return travelAutoPauseLeadPx(draw, frontInsetPx) / pxPerKmDistance
+}
+
+/**
+ * Kilometers to stop short of a target.
+ * Story notes stop with the note centered on the ship. Bodies keep a gap.
+ */
+export function travelStopLeadKm(
+  stop: TravelAutoPauseStop,
+  args: {
+    pxPerKmSize: number
+    pxPerKmDistance: number
+    frontInsetPx: number
+  }
+): number {
+  if (stop.kind === "story") return 0
+  return travelAutoPauseLeadKm({
+    diameterKm: stop.diameterKm,
+    pxPerKmSize: args.pxPerKmSize,
+    pxPerKmDistance: args.pxPerKmDistance,
+    frontInsetPx: args.frontInsetPx,
+  })
+}
+
+/** Camera km where the nose should stop for this body. */
+export function travelAutoPauseApproachKm(
+  worldKm: number,
+  leadKm: number
+): number {
+  const lead = Number.isFinite(leadKm) && leadKm > 0 ? leadKm : 0
+  return worldKm - lead
 }
 
 export function travelAutoPausePreset(
@@ -57,6 +148,10 @@ export function travelAutoPausePreset(
       return { ...TRAVEL_AUTO_PAUSE_OFF, planets: true, dwarfs: true }
     case "planetsAndMoons":
       return { ...TRAVEL_AUTO_PAUSE_OFF, planets: true, moons: true }
+    case "story":
+      return { ...TRAVEL_AUTO_PAUSE_OFF, story: true }
+    case "planetsAndStory":
+      return { ...TRAVEL_AUTO_PAUSE_OFF, planets: true, story: true }
   }
 }
 
@@ -69,7 +164,8 @@ export function sameTravelAutoPauseConfig(
     a.dwarfs === b.dwarfs &&
     a.moons === b.moons &&
     a.asteroids === b.asteroids &&
-    a.comets === b.comets
+    a.comets === b.comets &&
+    a.story === b.story
   )
 }
 
@@ -92,7 +188,8 @@ export function travelAutoPauseIsActive(
     config.dwarfs ||
     config.moons ||
     config.asteroids ||
-    config.comets
+    config.comets ||
+    config.story
   )
 }
 
@@ -152,7 +249,8 @@ function bodyMatchesAutoPause(
 /** Bodies the trip should stop at, nearest to the Sun first. */
 export function collectAutoPauseStops(
   bodies: readonly DistanceBody[],
-  config: TravelAutoPauseConfig
+  config: TravelAutoPauseConfig,
+  lightMultiple: LightSpeedMultiplier | null = null
 ): TravelAutoPauseStop[] {
   if (!travelAutoPauseIsActive(config)) return []
   const parents = parentKmByCatalogId(bodies)
@@ -166,7 +264,22 @@ export function collectAutoPauseStops(
       name: body.row.name,
       kind: body.kind,
       worldKm,
+      diameterKm: body.row.diameterKm,
     })
+  }
+  if (config.story) {
+    for (const beat of DISTANCE_STORY_BEATS) {
+      if (!storyBeatVisibleAtLightSpeed(beat.lightSpeeds, lightMultiple)) {
+        continue
+      }
+      stops.push({
+        canvasId: beat.id,
+        name: "Story note",
+        kind: "story",
+        worldKm: beat.km,
+        diameterKm: 0,
+      })
+    }
   }
   stops.sort(
     (a, b) => a.worldKm - b.worldKm || a.canvasId.localeCompare(b.canvasId)
@@ -182,7 +295,8 @@ export function findCrossedAutoPauseStop(
   stops: readonly TravelAutoPauseStop[],
   prevKm: number,
   nextKm: number,
-  lastPausedStopId: string | null
+  lastPausedStopId: string | null,
+  leadKmForStop: (stop: TravelAutoPauseStop) => number = () => 0
 ): TravelAutoPauseStop | null {
   if (
     !(Number.isFinite(prevKm) && Number.isFinite(nextKm)) ||
@@ -191,10 +305,18 @@ export function findCrossedAutoPauseStop(
     return null
   }
   let best: TravelAutoPauseStop | null = null
+  let bestApproach = Infinity
   for (const stop of stops) {
-    if (!(stop.worldKm > prevKm) || stop.worldKm > nextKm) continue
+    const approachKm = travelAutoPauseApproachKm(
+      stop.worldKm,
+      leadKmForStop(stop)
+    )
+    if (!(approachKm > prevKm) || approachKm > nextKm) continue
     if (lastPausedStopId != null && stop.canvasId === lastPausedStopId) continue
-    if (best == null || stop.worldKm < best.worldKm) best = stop
+    if (approachKm < bestApproach) {
+      best = stop
+      bestApproach = approachKm
+    }
   }
   return best
 }

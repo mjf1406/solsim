@@ -8,6 +8,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import {
+  useDistanceCameraKm,
+  type DistanceCameraKmStore,
+} from "@/lib/solar-system/distance/distance-camera-km"
+import {
   DISTANCE_REGIONS,
   type DistanceRegion,
 } from "@/lib/solar-system/distance-regions"
@@ -50,7 +54,7 @@ export function DistanceSymbolBar({
   json,
   bodyDisplayFilter,
   pxPerKmSize,
-  centerKmFromSun = null,
+  cameraKmStore,
   selectedBodyId,
   onSelectBody,
 }: {
@@ -59,10 +63,11 @@ export function DistanceSymbolBar({
   bodyDisplayFilter: SizeBodyDisplayFilter
   pxPerKmSize: number
   /** Km at the map center. The closest symbol gets a soft ring. */
-  centerKmFromSun?: number | null
+  cameraKmStore: DistanceCameraKmStore
   selectedBodyId: string | null
   onSelectBody: (bodyId: string) => void
 }) {
+  const centerKmFromSun = useDistanceCameraKm(cameraKmStore)
   const distanceBodies = useMemo(
     () => collectDistanceBodies(model, json),
     [model, json]

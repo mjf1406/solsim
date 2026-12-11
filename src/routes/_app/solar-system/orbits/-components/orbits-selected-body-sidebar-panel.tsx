@@ -17,10 +17,7 @@ import {
   DistanceRegionSidebarPanel,
   SidebarStatsDataCollapsible,
 } from "../../distance/-components/distance-selected-body-sidebar-panel"
-import {
-  bodyDiameterPositionIntro,
-  findSizeBodyDetail,
-} from "../../size/-data"
+import { bodyDiameterPositionIntro, findSizeBodyDetail } from "../../size/-data"
 
 const ORBIT_KEYWORD_POPOVER_PROPS = {
   side: "bottom" as const,
@@ -72,8 +69,8 @@ function KeplerianOrbitExplainer() {
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         A Keplerian orbit follows the rules Johannes Kepler discovered centuries
         ago. Real paths in space are usually ellipses, not perfect circles, and
-        bodies move a little faster when they are closer and a little slower when
-        they are farther away.
+        bodies move a little faster when they are closer and a little slower
+        when they are farther away.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Kepler%27s_laws_of_planetary_motion",
@@ -94,7 +91,10 @@ function EllipseExplainer() {
         elliptical: the Sun (or a planet, for a moon) sits at one special point
         called a focus, not in the middle of the oval.
       </p>
-      {orbitExplainerLink("https://en.wikipedia.org/wiki/Ellipse", "Wikipedia — ellipse")}
+      {orbitExplainerLink(
+        "https://en.wikipedia.org/wiki/Ellipse",
+        "Wikipedia — ellipse"
+      )}
     </section>
   )
 }
@@ -106,9 +106,9 @@ function FocusExplainer() {
         Focus
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        On an elliptical path, a focus is one of two &quot;anchor points&quot; that
-        define the shape. For a planet around the Sun, the Sun sits at one focus.
-        The other focus is empty space.
+        On an elliptical path, a focus is one of two &quot;anchor points&quot;
+        that define the shape. For a planet around the Sun, the Sun sits at one
+        focus. The other focus is empty space.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Ellipse#Focus",
@@ -126,8 +126,8 @@ function EccentricityExplainer() {
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         Eccentricity is a number that tells you how squished an orbit is. Zero
-        means a perfect circle. Bigger numbers (closer to 1) mean a longer, thinner
-        ellipse.
+        means a perfect circle. Bigger numbers (closer to 1) mean a longer,
+        thinner ellipse.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Orbital_eccentricity",
@@ -145,8 +145,8 @@ function PrecessionExplainer() {
       </h3>
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         Precession is a slow, gentle turning of an orbit over a very long time.
-        The closest and farthest points can drift around the path, like a hula hoop
-        that slowly wobbles. Mercury&apos;s orbit is a famous example.
+        The closest and farthest points can drift around the path, like a hula
+        hoop that slowly wobbles. Mercury&apos;s orbit is a famous example.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Apsidal_precession",
@@ -194,8 +194,8 @@ function OrbitSidebarSection({
         >
           Keplerian
         </ReadingKeyword>{" "}
-        path (a squished oval that better matches real motion). Right now you are
-        viewing <span className="font-medium">{pathLabel}</span> paths.
+        path (a squished oval that better matches real motion). Right now you
+        are viewing <span className="font-medium">{pathLabel}</span> paths.
       </p>
       <p className="text-base leading-snug text-sidebar-foreground/90">
         Most real orbits are{" "}
@@ -227,7 +227,9 @@ function OrbitSidebarSection({
           <>
             {" "}
             For {bodyName}, eccentricity is about{" "}
-            <span className="font-medium tabular-nums">{eccentricity.toPrecision(4)}</span>
+            <span className="font-medium tabular-nums">
+              {eccentricity.toPrecision(4)}
+            </span>
             {eccentricity < 0.01
               ? " — very close to a circle!"
               : eccentricity < 0.2
@@ -254,7 +256,7 @@ function OrbitSidebarSection({
         <dl className="space-y-2 text-base text-sidebar-foreground/90">
           <div>
             <dt className="text-sidebar-foreground/60">Eccentricity</dt>
-            <dd className="mt-0.5 font-medium tabular-nums text-sidebar-foreground">
+            <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
               {eOk ? eccentricity.toPrecision(6) : "—"}
             </dd>
           </div>
@@ -332,8 +334,7 @@ export function OrbitsSelectedBodySidebarContent({
   const positionIntro = bodyDiameterPositionIntro(model, detailSize)
   const selectedBody = bodies.find((b) => b.canvasId === selectedBodyId)
   const rawE = selectedBody?.raw?.elements?.e
-  const eccentricity =
-    rawE != null && Number.isFinite(rawE) ? rawE : null
+  const eccentricity = rawE != null && Number.isFinite(rawE) ? rawE : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -362,7 +363,6 @@ export function OrbitsSelectedBodySidebarContent({
 
       {detailDistance.kind !== "star" ? (
         <DistanceFromSunSidebarSection
-          detailSize={detailSize}
           detailDistance={detailDistance}
           model={model}
           distanceKmById={distanceKmById}

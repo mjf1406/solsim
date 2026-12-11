@@ -4,10 +4,15 @@ import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
 import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
 
 import {
+  bodyDrawDiameterPx,
   classifyTravelAutoPausePreset,
   collectAutoPauseStops,
   findCrossedAutoPauseStop,
+  travelAutoPauseApproachKm,
+  travelAutoPauseLeadKm,
+  travelAutoPauseLeadPx,
   travelAutoPausePreset,
+  travelStopLeadKm,
   TRAVEL_AUTO_PAUSE_OFF,
   type TravelAutoPauseConfig,
   type TravelAutoPauseStop,
@@ -122,7 +127,12 @@ describe("collectAutoPauseStops", () => {
   })
 
   it("stops at major planets, nearest first, and skips the Sun", () => {
-    expect(names(travelAutoPausePreset("planets"))).toEqual(["Earth", "Mars"])
+    const stops = collectAutoPauseStops(
+      catalog,
+      travelAutoPausePreset("planets")
+    )
+    expect(stops.map((stop) => stop.name)).toEqual(["Earth", "Mars"])
+    expect(stops[0]?.diameterKm).toBe(1000)
     expect(
       classifyTravelAutoPausePreset(travelAutoPausePreset("planets"))
     ).toBe("planets")
@@ -180,6 +190,58 @@ describe("collectAutoPauseStops", () => {
     ).toBe("custom")
   })
 
+  it("adds story notes, nearest first, when story pause is on", () => {
+    const stops = collectAutoPauseStops(catalog, {
+      ...TRAVEL_AUTO_PAUSE_OFF,
+      story: true,
+    })
+    const storyStops = stops.filter((stop) => stop.kind === "story")
+    expect(storyStops.length).toBeGreaterThan(80)
+    expect(storyStops.every((stop) => stop.diameterKm === 0)).toBe(true)
+    expect(storyStops.every((stop) => stop.name === "Story note")).toBe(true)
+    const km = stops.map((stop) => stop.worldKm)
+    expect(km).toEqual([...km].sort((a, b) => a - b))
+  })
+
+  it("uses the story and planets + story presets", () => {
+    const storyOnly = collectAutoPauseStops(
+      catalog,
+      travelAutoPausePreset("story")
+    )
+    expect(storyOnly.every((stop) => stop.kind === "story")).toBe(true)
+    expect(classifyTravelAutoPausePreset(travelAutoPausePreset("story"))).toBe(
+      "story"
+    )
+
+    const both = collectAutoPauseStops(
+      catalog,
+      travelAutoPausePreset("planetsAndStory")
+    )
+    expect(both.some((stop) => stop.name === "Earth")).toBe(true)
+    expect(both.some((stop) => stop.kind === "story")).toBe(true)
+    expect(
+      classifyTravelAutoPausePreset(travelAutoPausePreset("planetsAndStory"))
+    ).toBe("planetsAndStory")
+  })
+
+  it("does not stop again on the story note travel just paused at", () => {
+    const stops = collectAutoPauseStops(catalog, travelAutoPausePreset("story"))
+    const first = stops[0]!
+    const second = stops[1]!
+    expect(
+      findCrossedAutoPauseStop(stops, first.worldKm - 1, first.worldKm, null)
+        ?.canvasId
+    ).toBe(first.canvasId)
+    expect(
+      findCrossedAutoPauseStop(
+        stops,
+        first.worldKm,
+        second.worldKm,
+        first.canvasId
+      )?.canvasId
+    ).toBe(second.canvasId)
+  })
+
   it("drops bodies with no distance", () => {
     expect(names({ ...TRAVEL_AUTO_PAUSE_OFF, planets: true })).not.toContain(
       "Missing"
@@ -189,9 +251,27 @@ describe("collectAutoPauseStops", () => {
 
 describe("findCrossedAutoPauseStop", () => {
   const stops: TravelAutoPauseStop[] = [
-    { canvasId: "planet:399", name: "Earth", kind: "planet", worldKm: 100 },
-    { canvasId: "planet:499", name: "Mars", kind: "planet", worldKm: 200 },
-    { canvasId: "dwarf:999", name: "Pluto", kind: "dwarf", worldKm: 400 },
+    {
+      canvasId: "planet:399",
+      name: "Earth",
+      kind: "planet",
+      worldKm: 100,
+      diameterKm: 1000,
+    },
+    {
+      canvasId: "planet:499",
+      name: "Mars",
+      kind: "planet",
+      worldKm: 200,
+      diameterKm: 1000,
+    },
+    {
+      canvasId: "dwarf:999",
+      name: "Pluto",
+      kind: "dwarf",
+      worldKm: 400,
+      diameterKm: 1000,
+    },
   ]
 
   it("snaps to a stop the camera lands on exactly", () => {
@@ -212,5 +292,76 @@ describe("findCrossedAutoPauseStop", () => {
   it("ignores a stop the camera is already on or moving back from", () => {
     expect(findCrossedAutoPauseStop(stops, 100, 150, null)).toBeNull()
     expect(findCrossedAutoPauseStop(stops, 200, 100, null)).toBeNull()
+  })
+
+  it("crosses the approach line before the body center", () => {
+    expect(findCrossedAutoPauseStop(stops, 80, 90, null, () => 15)?.name).toBe(
+      "Earth"
+    )
+    expect(findCrossedAutoPauseStop(stops, 80, 84, null, () => 15)).toBeNull()
+    expect(
+      findCrossedAutoPauseStop(stops, 110, 130, null, (stop) =>
+        stop.name === "Mars" ? 80 : 0
+      )?.name
+    ).toBe("Mars")
+  })
+})
+
+describe("travelAutoPauseLeadKm", () => {
+  it("stops 80px before the near edge, including small bodies", () => {
+    expect(bodyDrawDiameterPx(0.1, 1)).toBe(1)
+    expect(bodyDrawDiameterPx(100, 0.1)).toBe(10)
+    expect(travelAutoPauseLeadPx(10, 0)).toBe(85)
+    expect(travelAutoPauseLeadPx(48, 0)).toBe(104)
+    expect(travelAutoPauseLeadPx(100, 4)).toBe(134)
+    expect(
+      travelAutoPauseLeadKm({
+        diameterKm: 10,
+        pxPerKmSize: 1,
+        pxPerKmDistance: 2,
+        frontInsetPx: 0,
+      })
+    ).toBe(42.5)
+    expect(
+      travelAutoPauseLeadKm({
+        diameterKm: 100,
+        pxPerKmSize: 1,
+        pxPerKmDistance: 2,
+        frontInsetPx: 0,
+      })
+    ).toBe(65)
+    expect(
+      travelAutoPauseLeadKm({
+        diameterKm: 100,
+        pxPerKmSize: 1,
+        pxPerKmDistance: 0,
+        frontInsetPx: 0,
+      })
+    ).toBe(0)
+    expect(travelAutoPauseApproachKm(100, 65)).toBe(35)
+  })
+
+  it("stops on a story note with no lead, and short of a planet", () => {
+    const story: TravelAutoPauseStop = {
+      canvasId: "story:test",
+      name: "Story note",
+      kind: "story",
+      worldKm: 500,
+      diameterKm: 0,
+    }
+    const planet: TravelAutoPauseStop = {
+      canvasId: "planet:399",
+      name: "Earth",
+      kind: "planet",
+      worldKm: 100,
+      diameterKm: 100,
+    }
+    const scales = {
+      pxPerKmSize: 1,
+      pxPerKmDistance: 2,
+      frontInsetPx: 0,
+    }
+    expect(travelStopLeadKm(story, scales)).toBe(0)
+    expect(travelStopLeadKm(planet, scales)).toBe(65)
   })
 })

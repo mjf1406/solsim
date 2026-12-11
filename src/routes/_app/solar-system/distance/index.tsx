@@ -26,6 +26,7 @@ import {
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
 
+import { createDistanceCameraKmStore } from "@/lib/solar-system/distance/distance-camera-km"
 import {
   findDistanceRegionByCanvasId,
   isDistanceRegionCanvasId,
@@ -48,6 +49,7 @@ import {
 import {
   DEFAULT_TRAVEL_PRESET_ID,
   findTravelSpeedPreset,
+  lightSpeedMultiplierFromPreset,
 } from "@/lib/solar-system/distance/light-speed"
 import {
   collectAutoPauseStops,
@@ -70,6 +72,7 @@ import { isDistancePageBodySelectable } from "./-distance-page-select"
 import type { DistanceUnitOrAll } from "@/lib/solar-system/distance/distance-units"
 
 import { DistanceCanvas } from "./-components/distance-canvas"
+import { DistanceStorySidebarPortal } from "./-components/distance-story-sidebar-panel"
 import { DistanceMeasureSidebarPortal } from "./-components/distance-measure-sidebar-panel"
 import { DistanceMinimapScrubber } from "./-components/distance-minimap-scrubber"
 import { LightSpeedBanner } from "./-components/light-speed-banner"
@@ -229,10 +232,22 @@ function SolarSystemDistancePage() {
       distanceSearchToBodyDisplayFilter(search)
     )
   const [orbitOn, setOrbitOn] = useState(() => search.orbit === true)
-  const [centerKmFromSun, setCenterKmFromSun] = useState<number | null>(null)
+  const cameraKmStoreRef = useRef<ReturnType<
+    typeof createDistanceCameraKmStore
+  > | null>(null)
+  if (cameraKmStoreRef.current == null) {
+    cameraKmStoreRef.current = createDistanceCameraKmStore()
+  }
+  const cameraKmStore = cameraKmStoreRef.current
   const [distanceUnit, setDistanceUnit] = useState<DistanceUnitOrAll>("km")
   const [travelOn, setTravelOn] = useState(false)
   const [travelPaused, setTravelPaused] = useState(false)
+  useEffect(() => {
+    cameraKmStore.setTraveling(travelOn && !travelPaused)
+    return () => {
+      cameraKmStore.setTraveling(false)
+    }
+  }, [cameraKmStore, travelOn, travelPaused])
   const [travelPresetId, setTravelPresetId] = useState(DEFAULT_TRAVEL_PRESET_ID)
   const [autoPauseConfig, setAutoPauseConfig] = useState<TravelAutoPauseConfig>(
     TRAVEL_AUTO_PAUSE_OFF
@@ -240,6 +255,14 @@ function SolarSystemDistancePage() {
   const [autoPausedBodyName, setAutoPausedBodyName] = useState<string | null>(
     null
   )
+  const [autoPausedStopId, setAutoPausedStopId] = useState<string | null>(null)
+  const [pausedStoryId, setPausedStoryId] = useState<string | null>(null)
+  const [storyOn, setStoryOn] = useState(() => search.story !== false)
+  const clearAutoPauseBanner = useCallback(() => {
+    setAutoPausedBodyName(null)
+    setAutoPausedStopId(null)
+    setPausedStoryId(null)
+  }, [])
   const [measureBodyAId, setMeasureBodyAId] = useState<string | null>(null)
   const [measureBodyBId, setMeasureBodyBId] = useState<string | null>(null)
   const [measureArmed, setMeasureArmed] = useState(false)
@@ -433,6 +456,7 @@ function SolarSystemDistancePage() {
     setBodyDisplayFilter(distanceSearchToBodyDisplayFilter(search))
     setSelectedBodyId(search.body ?? null)
     setOrbitOn(search.orbit === true)
+    setStoryOn(search.story !== false)
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [search])
 
@@ -460,6 +484,7 @@ function SolarSystemDistancePage() {
       debouncedPxPerKmSize: sizeScale.debouncedPxPerKm,
       debouncedPxPerKmDistance: distanceScale.debouncedPxPerKm,
       orbitOn,
+      storyOn,
     })
     const nextSearch = finalizeNavigateSearch(partial)
     const id = window.setTimeout(() => {
@@ -477,6 +502,7 @@ function SolarSystemDistancePage() {
     sizeScale.debouncedPxPerKm,
     distanceScale.debouncedPxPerKm,
     orbitOn,
+    storyOn,
   ])
 
   const orbitSidebarProps = useMemo(() => {
@@ -496,11 +522,14 @@ function SolarSystemDistancePage() {
     return { selectedBodyKind, hasOrbitData, distanceRegionLabel }
   }, [model, json, selectedBodyId])
 
-  const issueCameraCommand = useCallback((command: DistanceCameraRequest) => {
-    setAutoPausedBodyName(null)
-    cameraCommandTokenRef.current += 1
-    setCameraCommand({ ...command, token: cameraCommandTokenRef.current })
-  }, [])
+  const issueCameraCommand = useCallback(
+    (command: DistanceCameraRequest) => {
+      clearAutoPauseBanner()
+      cameraCommandTokenRef.current += 1
+      setCameraCommand({ ...command, token: cameraCommandTokenRef.current })
+    },
+    [clearAutoPauseBanner]
+  )
 
   const revealBody = useCallback(
     (bodyId: string) => {
@@ -515,7 +544,7 @@ function SolarSystemDistancePage() {
 
   const focusBody = useCallback(
     (bodyId: string, behavior: "smooth" | "instant" = "smooth") => {
-      setAutoPausedBodyName(null)
+      clearAutoPauseBanner()
       revealBody(bodyId)
       setSelectedBodyId(bodyId)
       const region = findDistanceRegionByCanvasId(bodyId)
@@ -533,7 +562,7 @@ function SolarSystemDistancePage() {
       if (km == null) return
       issueCameraCommand({ type: "center", km, behavior })
     },
-    [distanceBodies, issueCameraCommand, revealBody]
+    [clearAutoPauseBanner, distanceBodies, issueCameraCommand, revealBody]
   )
 
   const lastUrlBodyRef = useRef<string | null | undefined>(undefined)
@@ -550,19 +579,22 @@ function SolarSystemDistancePage() {
     }
   }, [focusBody, search.body, selectedBodyId])
 
-  const setTravelPausedFromUser = useCallback((paused: boolean) => {
-    setTravelPaused(paused)
-    if (!paused) setAutoPausedBodyName(null)
-  }, [])
+  const setTravelPausedFromUser = useCallback(
+    (paused: boolean) => {
+      setTravelPaused(paused)
+      if (!paused) clearAutoPauseBanner()
+    },
+    [clearAutoPauseBanner]
+  )
 
   const turnTravelOff = useCallback(() => {
     setTravelOn(false)
     setTravelPaused(false)
-    setAutoPausedBodyName(null)
+    clearAutoPauseBanner()
     const saved = priorDistanceUnitRef.current
     priorDistanceUnitRef.current = null
     if (saved != null) setDistanceUnit(saved)
-  }, [])
+  }, [clearAutoPauseBanner])
 
   const turnTravelOn = useCallback(() => {
     setDistanceUnit((current) => {
@@ -641,37 +673,54 @@ function SolarSystemDistancePage() {
     }
   }, [measure])
 
-  const onMeasurePick = useCallback((bodyId: string | null) => {
-    setMeasureArmed(false)
-    if (!bodyId || isDistanceRegionCanvasId(bodyId)) return
-    setMeasureBodyBId(bodyId)
-    setAutoPausedBodyName(null)
-    setSelectedBodyId(bodyId)
-  }, [])
+  const onMeasurePick = useCallback(
+    (bodyId: string | null) => {
+      setMeasureArmed(false)
+      if (!bodyId || isDistanceRegionCanvasId(bodyId)) return
+      setMeasureBodyBId(bodyId)
+      clearAutoPauseBanner()
+      setSelectedBodyId(bodyId)
+    },
+    [clearAutoPauseBanner]
+  )
 
   const selectBodyFromMap = useCallback(
     (bodyId: string | null) => {
-      setAutoPausedBodyName(null)
+      clearAutoPauseBanner()
       if (bodyId) revealBody(bodyId)
       setSelectedBodyId(bodyId)
     },
-    [revealBody]
+    [clearAutoPauseBanner, revealBody]
   )
 
-  const autoPauseStops = useMemo(
-    () => collectAutoPauseStops(distanceBodies, autoPauseConfig),
-    [autoPauseConfig, distanceBodies]
-  )
+  const autoPauseStops = useMemo(() => {
+    const lightMultiple = travelOn
+      ? lightSpeedMultiplierFromPreset(findTravelSpeedPreset(travelPresetId))
+      : null
+    return collectAutoPauseStops(distanceBodies, autoPauseConfig, lightMultiple)
+  }, [autoPauseConfig, distanceBodies, travelOn, travelPresetId])
 
   const handleTravelAutoPause = useCallback(
     (stop: TravelAutoPauseStop) => {
       setTravelPaused(true)
+      setAutoPausedStopId(stop.canvasId)
+      if (stop.kind === "story") {
+        setAutoPausedBodyName(null)
+        setPausedStoryId(stop.canvasId)
+        return
+      }
+      setPausedStoryId(null)
       setAutoPausedBodyName(stop.name)
       revealBody(stop.canvasId)
       setSelectedBodyId(stop.canvasId)
     },
     [revealBody]
   )
+
+  const onAutoPauseConfigChange = useCallback((next: TravelAutoPauseConfig) => {
+    setAutoPauseConfig(next)
+    if (next.story) setStoryOn(true)
+  }, [])
 
   const fitMeasureSpan = useCallback(() => {
     if (!measure || !(measure.gapKm > 0)) return
@@ -860,14 +909,17 @@ function SolarSystemDistancePage() {
           pxPerKmSize={sizeScale.debouncedPxPerKm}
           pxPerKmDistance={distanceScale.debouncedPxPerKm}
           orbitOn={orbitOn}
-          onCenterKmFromSunChange={setCenterKmFromSun}
+          cameraKmStore={cameraKmStore}
           travelActive={travelOn}
           travelPaused={travelPaused}
           travelKmPerSecond={travelPreset.kmPerSecond}
+          travelPresetId={travelPreset.id}
           travelEndKm={OORT_CLOUD_REGION.outerKm}
           onTravelReachedEnd={turnTravelOff}
           autoPauseStops={autoPauseStops}
           onTravelAutoPause={handleTravelAutoPause}
+          storyOn={storyOn}
+          pausedStoryId={pausedStoryId}
           onPinchZoomStart={onPinchZoomStart}
           onPinchZoomTo={onPinchZoomTo}
           onWheelZoomStep={onWheelZoomStep}
@@ -884,6 +936,7 @@ function SolarSystemDistancePage() {
             presetId={travelPreset.id}
             paused={travelPaused}
             pausedAtBodyName={autoPausedBodyName}
+            pausedForStory={pausedStoryId != null}
           />
         ) : null}
 
@@ -892,16 +945,18 @@ function SolarSystemDistancePage() {
             distanceBodies={distanceBodies}
             bodyDisplayFilter={bodyDisplayFilter}
             pxPerKmSize={sizeScale.debouncedPxPerKm}
-            centerKmFromSun={centerKmFromSun}
+            pxPerKmDistance={distanceScale.debouncedPxPerKm}
+            cameraKmStore={cameraKmStore}
             presetId={travelPreset.id}
             onSelectBody={focusBody}
             autoPauseStops={autoPauseStops}
+            pausedStopId={autoPausedStopId}
           />
         ) : null}
 
         <CanvasBottomHudStack aria-label="Distance canvas controls">
           <DistanceTraveledReadout
-            km={centerKmFromSun}
+            cameraKmStore={cameraKmStore}
             pxPerKmDistance={distanceScale.debouncedPxPerKm}
             unit={distanceUnit}
             onUnitChange={setDistanceUnit}
@@ -914,11 +969,11 @@ function SolarSystemDistancePage() {
                   onPresetIdChange={setTravelPresetId}
                   onPausedChange={setTravelPausedFromUser}
                   onStartFromSun={() => {
-                    setAutoPausedBodyName(null)
+                    clearAutoPauseBanner()
                     issueCameraCommand({ type: "home", behavior: "instant" })
                   }}
                   autoPauseConfig={autoPauseConfig}
-                  onAutoPauseConfigChange={setAutoPauseConfig}
+                  onAutoPauseConfigChange={onAutoPauseConfigChange}
                   onStop={turnTravelOff}
                   distanceUnit={distanceUnit}
                   pxPerKmDistance={distanceScale.debouncedPxPerKm}
@@ -928,10 +983,10 @@ function SolarSystemDistancePage() {
           />
 
           <DistanceMinimapScrubber
-            centerKm={centerKmFromSun}
+            cameraKmStore={cameraKmStore}
             markerKm={markerKm}
             onSeek={(km) => {
-              setAutoPausedBodyName(null)
+              clearAutoPauseBanner()
               issueCameraCommand({ type: "center", km, behavior: "instant" })
             }}
           />
@@ -941,7 +996,7 @@ function SolarSystemDistancePage() {
             json={json}
             bodyDisplayFilter={bodyDisplayFilter}
             pxPerKmSize={sizeScale.debouncedPxPerKm}
-            centerKmFromSun={centerKmFromSun}
+            cameraKmStore={cameraKmStore}
             selectedBodyId={selectedBodyId}
             onSelectBody={focusBody}
           />
@@ -1034,7 +1089,12 @@ function SolarSystemDistancePage() {
           lightSpeedOn={travelOn}
           onLightSpeedOnChange={onTravelSidebarChange}
           autoPauseConfig={autoPauseConfig}
-          onAutoPauseConfigChange={setAutoPauseConfig}
+          onAutoPauseConfigChange={onAutoPauseConfigChange}
+        />
+
+        <DistanceStorySidebarPortal
+          storyOn={storyOn}
+          onStoryOnChange={setStoryOn}
         />
 
         <DistancePageLeftSidebarPortal

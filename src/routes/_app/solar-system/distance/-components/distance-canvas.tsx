@@ -1,6 +1,7 @@
 import {
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -13,11 +14,8 @@ import {
   CANVAS_BODY_LABEL_FONT_LARGE,
   canvasLabelFitsInsideDiskHorizontalCount,
   inflateCanvasLabelRect,
-  leftSliverAnchorCenter,
   measureCanvasLabelBox,
-  OVERSIZED_DISK_VISIBLE_ARC_PX,
   resolveDistanceLabelLanes,
-  shouldAnchorDiskOnLeft,
   type CanvasBodyLabelRect,
   type DistanceLabelLeader,
   type DistanceLabelLeaderAttachment,
@@ -49,11 +47,24 @@ import {
   type DistanceRulerTick,
 } from "@/lib/solar-system/distance/distance-ruler"
 import {
+  layoutVisibleStoryBeats,
+  STORY_NOTE_FONT,
+} from "@/lib/solar-system/distance/distance-story"
+import type { DistanceCameraKmStore } from "@/lib/solar-system/distance/distance-camera-km"
+import {
   bodyWorldKm,
   parentKmByCatalogId,
 } from "@/lib/solar-system/distance/distance-measure"
 import {
+  DEFAULT_TRAVEL_PRESET_ID,
+  findTravelSpeedPreset,
+  lightSpeedMultiplierFromPreset,
+  type LightSpeedMultiplier,
+} from "@/lib/solar-system/distance/light-speed"
+import {
   findCrossedAutoPauseStop,
+  travelAutoPauseApproachKm,
+  travelStopLeadKm,
   type TravelAutoPauseStop,
 } from "@/lib/solar-system/distance/travel-auto-pause"
 import {
@@ -72,6 +83,12 @@ import {
 } from "../-data"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 
+import {
+  DistanceDiskSlice,
+  distanceDiskCenterX,
+  distanceDiskDpr,
+  distanceDiskUsesSlice,
+} from "./distance-disk-slice"
 import { LightSpeedParticles } from "./light-speed-particles"
 import { LightSpeedPhoton } from "./light-speed-photon"
 
@@ -155,12 +172,21 @@ type MeasureView = {
   label: string
 }
 
+type StoryNoteView = {
+  id: string
+  text: string
+  left: number
+  width: number
+  highlighted: boolean
+}
+
 type DistanceScene = {
   items: DistanceLayoutItem[]
   orbit: OrbitOverlayLayout | null
   regions: RegionView[]
   ticks: DistanceRulerTick[]
   measure: MeasureView | null
+  storyNotes: StoryNoteView[]
   view: MapView
 }
 
@@ -180,6 +206,7 @@ const EMPTY_SCENE: DistanceScene = {
   regions: [],
   ticks: [],
   measure: null,
+  storyNotes: [],
   view: EMPTY_VIEW,
 }
 
@@ -216,6 +243,54 @@ type LayoutEntry = DistanceBody & {
   trueDiameterPx: number
   drawDiameterPx: number
   isProxyDisk: boolean
+}
+
+type DistanceLayoutSource = {
+  bodiesAll: DistanceBody[]
+  entries: LayoutEntry[]
+  worldKmById: Map<string, number>
+  parents: Map<string, number>
+}
+
+/** Body disks and world km. Rebuilt when the catalog or size scale changes, not every camera frame. */
+function buildDistanceLayoutSource(
+  model: SizePageModel,
+  json: SolarSystemJson,
+  bodyDisplayFilter: SizeBodyDisplayFilter,
+  pxPerKmSize: number
+): DistanceLayoutSource {
+  const bodiesAll = collectDistanceBodies(model, json)
+  const bodiesFiltered = filterSizeCanvasBodiesForDisplay(
+    bodiesAll,
+    bodyDisplayFilter,
+    Math.max(pxPerKmSize, Number.EPSILON),
+    0
+  ) as DistanceBody[]
+  const parents = parentKmByCatalogId(bodiesAll)
+  const entries: LayoutEntry[] = bodiesFiltered
+    .map((b) => {
+      const raw = b.row.diameterKm * pxPerKmSize
+      const trueDiameterPx =
+        Number.isFinite(raw) && raw > 0 ? raw : Number.EPSILON
+      const isProxyDisk = trueDiameterPx < 1
+      const drawDiameterPx = isProxyDisk
+        ? PROXY_DISK_DIAMETER_PX
+        : Math.max(0.25, trueDiameterPx)
+      return {
+        ...b,
+        src: bodyDiskSrc(b.row.name, b.kind),
+        trueDiameterPx,
+        drawDiameterPx,
+        isProxyDisk,
+      }
+    })
+    .sort((a, b) => a.drawDiameterPx - b.drawDiameterPx)
+  const worldKmById = new Map<string, number>()
+  for (const entry of entries) {
+    const km = bodyWorldKm(entry, parents)
+    if (km != null) worldKmById.set(entry.canvasId, km)
+  }
+  return { bodiesAll, entries, worldKmById, parents }
 }
 
 type DistanceLayoutItem = {
@@ -343,11 +418,15 @@ function DistanceBodyLayers({
   item,
   interactive,
   selected,
+  viewportW,
+  viewportH,
   stackBase = 5,
 }: {
   item: DistanceLayoutItem
   interactive: boolean
   selected: boolean
+  viewportW: number
+  viewportH: number
   stackBase?: number
 }) {
   const [imgFailed, setImgFailed] = useState(false)
@@ -365,6 +444,39 @@ function DistanceBodyLayers({
     height: indicatorSize,
     pointerEvents: "none",
     zIndex: stackBase + 20,
+  }
+
+  if (
+    !item.isProxyDisk &&
+    distanceDiskUsesSlice(item.drawDiameterPx, distanceDiskDpr())
+  ) {
+    return (
+      <>
+        <DistanceDiskSlice
+          src={item.src}
+          canvasId={item.canvasId}
+          cx={item.cx}
+          cy={item.cy}
+          diameterPx={item.drawDiameterPx}
+          viewportW={viewportW}
+          viewportH={viewportH}
+          selected={selected}
+          interactive={interactive}
+          stackBase={stackBase}
+        />
+        {item.leader ? (
+          <DistanceLabelLeaderSvg leader={item.leader} zIndex={stackBase + 1} />
+        ) : null}
+        <LabelHitArea
+          canvasId={item.canvasId}
+          labelRect={item.labelRect}
+          hitRect={item.labelHitRect}
+          name={item.name}
+          interactive={interactive}
+          zIndex={stackBase + 5}
+        />
+      </>
+    )
   }
 
   if (item.isProxyDisk) {
@@ -794,15 +906,11 @@ function DistanceRulerOverlay({
         height: 36,
       }}
     >
-      {ticks.map((tick) => {
+      {ticks.map((tick, index) => {
         const local = tick.screenX - gutterLeft
         if (local < -8 || local > gutterRight - gutterLeft + 8) return null
         return (
-          <div
-            key={`${tick.major ? "M" : "m"}-${tick.km.toFixed(3)}`}
-            className="absolute top-0"
-            style={{ left: local }}
-          >
+          <div key={index} className="absolute top-0" style={{ left: local }}>
             <div
               className={cn(
                 "absolute -translate-x-1/2 bg-white/35",
@@ -818,6 +926,49 @@ function DistanceRulerOverlay({
         )
       })}
     </div>
+  )
+}
+
+/** Space between story-card text and the highlight ring. */
+const STORY_NOTE_CARD_PAD_X_PX = 12
+const STORY_NOTE_CARD_PAD_Y_PX = 8
+
+function DistanceStoryNotes({
+  notes,
+  top,
+}: {
+  notes: StoryNoteView[]
+  top: number
+}) {
+  if (notes.length === 0) return null
+  return (
+    <>
+      {notes.map((note) => (
+        <p
+          key={note.id}
+          data-story-id={note.id}
+          className={cn(
+            "pointer-events-none absolute z-[6] m-0 text-left text-sm leading-snug font-medium text-slate-100",
+            note.highlighted &&
+              "rounded-md bg-sky-400/10 ring-1 ring-sky-300/55"
+          )}
+          style={{
+            left: note.highlighted
+              ? note.left - STORY_NOTE_CARD_PAD_X_PX
+              : note.left,
+            top: note.highlighted ? top - STORY_NOTE_CARD_PAD_Y_PX : top,
+            width: note.width,
+            boxSizing: note.highlighted ? "content-box" : undefined,
+            padding: note.highlighted
+              ? `${STORY_NOTE_CARD_PAD_Y_PX}px ${STORY_NOTE_CARD_PAD_X_PX}px`
+              : undefined,
+            textShadow: "0 1px 2px #000000, 0 0 14px rgba(2, 6, 23, 0.95)",
+          }}
+        >
+          {note.text}
+        </p>
+      ))}
+    </>
   )
 }
 
@@ -881,14 +1032,17 @@ export function DistanceCanvas({
   pxPerKmSize,
   pxPerKmDistance,
   orbitOn = false,
-  onCenterKmFromSunChange,
+  cameraKmStore,
   travelActive = false,
   travelPaused = false,
   travelKmPerSecond = 0,
+  travelPresetId = DEFAULT_TRAVEL_PRESET_ID,
   travelEndKm = 0,
   onTravelReachedEnd,
   autoPauseStops = [],
   onTravelAutoPause,
+  storyOn = true,
+  pausedStoryId = null,
   onPinchZoomStart,
   onPinchZoomTo,
   onPinchZoomEnd,
@@ -908,17 +1062,23 @@ export function DistanceCanvas({
   pxPerKmSize: number
   pxPerKmDistance: number
   orbitOn?: boolean
-  /** Kilometers from the Sun at the center of the gutter between sidebars. */
-  onCenterKmFromSunChange?: (km: number | null) => void
+  /** HUD readouts subscribe to this. Travel frames are throttled inside the store. */
+  cameraKmStore: DistanceCameraKmStore
   travelActive?: boolean
   travelPaused?: boolean
   travelKmPerSecond?: number
+  /** Active travel speed. Picks the ship image and how far its nose sticks out. */
+  travelPresetId?: string
   /** Stop travel when the camera center reaches this km. */
   travelEndKm?: number
   onTravelReachedEnd?: () => void
   /** Ordered stops. The trip pauses at the first one it crosses. */
   autoPauseStops?: readonly TravelAutoPauseStop[]
   onTravelAutoPause?: (stop: TravelAutoPauseStop) => void
+  /** Story notes in the gaps. On unless the sidebar hides them. */
+  storyOn?: boolean
+  /** Story note the trip is paused on. That note stays visible. */
+  pausedStoryId?: string | null
   onPinchZoomStart?: () => void
   onPinchZoomTo?: (factor: number) => void
   onPinchZoomEnd?: () => void
@@ -935,6 +1095,13 @@ export function DistanceCanvas({
   } | null
 }) {
   const insets = useSidebarHorizontalInsetPx()
+  const layoutSource = useMemo(
+    () =>
+      buildDistanceLayoutSource(model, json, bodyDisplayFilter, pxPerKmSize),
+    [bodyDisplayFilter, json, model, pxPerKmSize]
+  )
+  const layoutSourceRef = useRef(layoutSource)
+  layoutSourceRef.current = layoutSource
   const wrapperRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef(0)
   const cameraReadyRef = useRef(false)
@@ -948,7 +1115,6 @@ export function DistanceCanvas({
   const appliedCommandTokenRef = useRef<number | null>(null)
   const pendingCommandRef = useRef<DistanceCameraCommand | null>(null)
   const gutterRef = useRef({ width: 0, centerX: 0 })
-  const bodiesRef = useRef<DistanceBody[]>([])
   const panRef = useRef<{
     pointerId: number
     startX: number
@@ -957,16 +1123,19 @@ export function DistanceCanvas({
     bodyId: string | null
   } | null>(null)
 
-  const [cameraTick, setCameraTick] = useState(0)
   const [grabbing, setGrabbing] = useState(false)
   const [scene, setScene] = useState<DistanceScene>(EMPTY_SCENE)
 
-  const bodyDisplayFilterRef = useRef(bodyDisplayFilter)
   const pxPerKmSizeRef = useRef(pxPerKmSize)
   const pxPerKmDistanceRef = useRef(pxPerKmDistance)
   const orbitOnRef = useRef(orbitOn)
   const selectedBodyIdRef = useRef(selectedBodyId)
-  const onCenterKmFromSunChangeRef = useRef(onCenterKmFromSunChange)
+  const cameraKmStoreRef = useRef(cameraKmStore)
+  const notifyImmediateRef = useRef(true)
+  const layingOutRef = useRef(false)
+  const applyCameraCommandRef = useRef<
+    (command: DistanceCameraCommand) => void
+  >(() => {})
   const travelActiveRef = useRef(travelActive)
   const travelPausedRef = useRef(travelPaused)
   const travelKmPerSecondRef = useRef(travelKmPerSecond)
@@ -974,7 +1143,12 @@ export function DistanceCanvas({
   const onTravelReachedEndRef = useRef(onTravelReachedEnd)
   const autoPauseStopsRef = useRef(autoPauseStops)
   const onTravelAutoPauseRef = useRef(onTravelAutoPause)
+  const storyOnRef = useRef(storyOn)
+  const pausedStoryIdRef = useRef(pausedStoryId)
   const lastAutoPausedStopIdRef = useRef<string | null>(null)
+  const pausedApproachKmRef = useRef<number | null>(null)
+  const travelFrontInsetPxRef = useRef(0)
+  const travelLightMultipleRef = useRef<LightSpeedMultiplier | null>(null)
   const onPinchZoomStartRef = useRef(onPinchZoomStart)
   const onPinchZoomToRef = useRef(onPinchZoomTo)
   const onPinchZoomEndRef = useRef(onPinchZoomEnd)
@@ -987,19 +1161,25 @@ export function DistanceCanvas({
   const insetsRef = useRef(insets)
   const syncLayoutRef = useRef<() => void>(() => {})
 
-  bodyDisplayFilterRef.current = bodyDisplayFilter
   pxPerKmSizeRef.current = pxPerKmSize
   pxPerKmDistanceRef.current = pxPerKmDistance
   orbitOnRef.current = orbitOn
   selectedBodyIdRef.current = selectedBodyId
-  onCenterKmFromSunChangeRef.current = onCenterKmFromSunChange
+  cameraKmStoreRef.current = cameraKmStore
   travelActiveRef.current = travelActive
   travelPausedRef.current = travelPaused
   travelKmPerSecondRef.current = travelKmPerSecond
+  const travelPreset = findTravelSpeedPreset(travelPresetId)
+  travelFrontInsetPxRef.current = travelPreset.craft.frontInsetPx
+  travelLightMultipleRef.current = travelActive
+    ? lightSpeedMultiplierFromPreset(travelPreset)
+    : null
   travelEndKmRef.current = travelEndKm
   onTravelReachedEndRef.current = onTravelReachedEnd
   autoPauseStopsRef.current = autoPauseStops
   onTravelAutoPauseRef.current = onTravelAutoPause
+  storyOnRef.current = storyOn
+  pausedStoryIdRef.current = pausedStoryId
   rulerUnitRef.current = rulerUnit
   measureSpanRef.current = measureSpan
   measureArmedRef.current = measureArmed
@@ -1012,10 +1192,6 @@ export function DistanceCanvas({
       cancelAnimationFrame(animRef.current)
       animRef.current = null
     }
-  }, [])
-
-  const bumpCamera = useCallback(() => {
-    setCameraTick((tick) => tick + 1)
   }, [])
 
   const clampCamera = useCallback((km: number) => {
@@ -1037,13 +1213,13 @@ export function DistanceCanvas({
         const u = Math.min(1, (now - t0) / CAMERA_ANIMATION_MS)
         const eased = 1 - (1 - u) ** 3
         cameraRef.current = clampCamera(start + (target - start) * eased)
-        bumpCamera()
+        syncLayoutRef.current()
         if (u < 1) animRef.current = requestAnimationFrame(step)
         else animRef.current = null
       }
       animRef.current = requestAnimationFrame(step)
     },
-    [bumpCamera, clampCamera, stopAnimation]
+    [clampCamera, stopAnimation]
   )
 
   const applyCameraCommand = useCallback(
@@ -1073,20 +1249,22 @@ export function DistanceCanvas({
             homeFollowTimerRef.current = null
           }, 500)
         }
-        bumpCamera()
+        syncLayoutRef.current()
         return
       }
       homeFollowPxRef.current = false
       const behavior = playing ? "instant" : command.behavior
       if (behavior === "instant") {
         cameraRef.current = clampCamera(command.km)
-        bumpCamera()
+        syncLayoutRef.current()
         return
       }
       animateCameraTo(command.km)
     },
-    [animateCameraTo, bumpCamera, clampCamera, stopAnimation]
+    [animateCameraTo, clampCamera, stopAnimation]
   )
+
+  applyCameraCommandRef.current = applyCameraCommand
 
   const setZoomAnchor = useCallback((center: PinchZoomCenter) => {
     const px = pxPerKmDistanceRef.current
@@ -1148,14 +1326,10 @@ export function DistanceCanvas({
   })
 
   useLayoutEffect(() => {
-    bodiesRef.current = collectDistanceBodies(model, json)
-  }, [model, json])
-
-  useLayoutEffect(() => {
     const px = pxPerKmDistance
     pxPerKmDistanceRef.current = px
     if (!cameraReadyRef.current || !(gutterRef.current.width > 0)) {
-      bumpCamera()
+      syncLayoutRef.current()
       return
     }
     const anchor = zoomAnchorRef.current
@@ -1179,8 +1353,8 @@ export function DistanceCanvas({
     } else {
       cameraRef.current = clampCamera(cameraRef.current)
     }
-    bumpCamera()
-  }, [bumpCamera, clampCamera, pxPerKmDistance])
+    syncLayoutRef.current()
+  }, [clampCamera, pxPerKmDistance])
 
   useLayoutEffect(() => {
     if (!cameraCommand) return
@@ -1210,21 +1384,30 @@ export function DistanceCanvas({
       }
       const prevKm = cameraRef.current
       const km = prevKm + travelKmPerSecondRef.current * dt
+      const leadKmForStop = (stop: TravelAutoPauseStop) =>
+        travelStopLeadKm(stop, {
+          pxPerKmSize: pxPerKmSizeRef.current,
+          pxPerKmDistance: px,
+          frontInsetPx: travelFrontInsetPxRef.current,
+        })
       const crossed = findCrossedAutoPauseStop(
         autoPauseStopsRef.current,
         prevKm,
         km,
-        lastAutoPausedStopIdRef.current
+        lastAutoPausedStopIdRef.current,
+        leadKmForStop
       )
       if (crossed) {
-        cameraRef.current = clampCameraCenterKm(
-          crossed.worldKm,
+        const approachKm = clampCameraCenterKm(
+          travelAutoPauseApproachKm(crossed.worldKm, leadKmForStop(crossed)),
           width,
           DISTANCE_CANVAS_BASE_INSET_PX,
           px
         )
+        cameraRef.current = approachKm
+        pausedApproachKmRef.current = approachKm
         lastAutoPausedStopIdRef.current = crossed.canvasId
-        bumpCamera()
+        syncLayoutRef.current()
         ended = true
         onTravelAutoPauseRef.current?.(crossed)
         return
@@ -1237,7 +1420,7 @@ export function DistanceCanvas({
           DISTANCE_CANVAS_BASE_INSET_PX,
           px
         )
-        bumpCamera()
+        syncLayoutRef.current()
         ended = true
         onTravelReachedEndRef.current?.()
         return
@@ -1248,7 +1431,8 @@ export function DistanceCanvas({
         DISTANCE_CANVAS_BASE_INSET_PX,
         px
       )
-      bumpCamera()
+      notifyImmediateRef.current = false
+      syncLayoutRef.current()
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -1256,23 +1440,62 @@ export function DistanceCanvas({
       ended = true
       cancelAnimationFrame(raf)
     }
-  }, [bumpCamera, travelActive, travelPaused])
+  }, [travelActive, travelPaused])
 
   useLayoutEffect(() => {
-    if (!travelActive) lastAutoPausedStopIdRef.current = null
+    if (!travelActive) {
+      lastAutoPausedStopIdRef.current = null
+      pausedApproachKmRef.current = null
+    }
   }, [travelActive])
 
   useLayoutEffect(() => {
+    if (!travelActive || !travelPaused) {
+      if (!travelPaused) pausedApproachKmRef.current = null
+      return
+    }
+    const stopId = lastAutoPausedStopIdRef.current
+    const anchored = pausedApproachKmRef.current
+    if (stopId == null || anchored == null) return
+    const px = pxPerKmDistance
+    const width = gutterRef.current.width
+    if (!(px > 0) || !(width > 0)) return
+    const deltaPx = Math.abs(cameraRef.current - anchored) * px
+    if (deltaPx > 2) return
+    const stop = autoPauseStopsRef.current.find(
+      (item) => item.canvasId === stopId
+    )
+    if (!stop) return
+    const leadKm = travelStopLeadKm(stop, {
+      pxPerKmSize,
+      pxPerKmDistance: px,
+      frontInsetPx: travelFrontInsetPxRef.current,
+    })
+    const next = clampCameraCenterKm(
+      travelAutoPauseApproachKm(stop.worldKm, leadKm),
+      width,
+      DISTANCE_CANVAS_BASE_INSET_PX,
+      px
+    )
+    pausedApproachKmRef.current = next
+    if (next === cameraRef.current) return
+    cameraRef.current = next
+    syncLayoutRef.current()
+  }, [pxPerKmDistance, pxPerKmSize, travelActive, travelPaused, travelPresetId])
+
+  const syncLayout = useCallback(() => {
+    if (layingOutRef.current) return
+    const immediate = notifyImmediateRef.current
+    notifyImmediateRef.current = true
     const wrapper = wrapperRef.current
     if (!wrapper) return
-
-    const syncLayout = () => {
-      const viewportW = wrapper.clientWidth ?? 0
-      const viewportH = wrapper.clientHeight ?? 0
-      if (viewportW < 16 || viewportH < 16) return
-      const ctx = getMeasureCtx()
-      if (!ctx) return
-
+    const viewportW = wrapper.clientWidth ?? 0
+    const viewportH = wrapper.clientHeight ?? 0
+    if (viewportW < 16 || viewportH < 16) return
+    const ctx = getMeasureCtx()
+    if (!ctx) return
+    layingOutRef.current = true
+    try {
       const liveInsets = insetsRef.current
       const gutterLeft = Math.max(0, liveInsets.left)
       const gutterRight = Math.max(gutterLeft + 1, viewportW - liveInsets.right)
@@ -1281,7 +1504,6 @@ export function DistanceCanvas({
       gutterRef.current = { width: gutterWidth, centerX: gutterCenterX }
 
       const pxD = pxPerKmDistanceRef.current
-      const pxS = pxPerKmSizeRef.current
       if (!cameraReadyRef.current && pxD > 0) {
         cameraRef.current = initialCameraCenterKm(
           gutterWidth,
@@ -1293,7 +1515,7 @@ export function DistanceCanvas({
       const pending = pendingCommandRef.current
       if (pending && gutterWidth > 0) {
         pendingCommandRef.current = null
-        applyCameraCommand(pending)
+        applyCameraCommandRef.current(pending)
       }
       if (pxD > 0) {
         cameraRef.current = clampCameraCenterKm(
@@ -1307,56 +1529,16 @@ export function DistanceCanvas({
       const project = (km: number) =>
         worldKmToScreenX(km, cameraRef.current, gutterCenterX, pxD)
 
-      const bodiesAll = bodiesRef.current
-      const bodiesFiltered = filterSizeCanvasBodiesForDisplay(
-        bodiesAll,
-        bodyDisplayFilterRef.current,
-        Math.max(pxS, Number.EPSILON),
-        0
-      ) as DistanceBody[]
-      const parents = parentKmByCatalogId(bodiesAll)
+      const { bodiesAll, entries, worldKmById, parents } =
+        layoutSourceRef.current
       const midY = viewportH / 2
       const margin = DISTANCE_VIEW_CULL_MARGIN_PX
 
-      const entries: LayoutEntry[] = bodiesFiltered
-        .map((b) => {
-          const raw = b.row.diameterKm * pxS
-          const trueDiameterPx =
-            Number.isFinite(raw) && raw > 0 ? raw : Number.EPSILON
-          const isProxyDisk = trueDiameterPx < 1
-          const drawDiameterPx = isProxyDisk
-            ? PROXY_DISK_DIAMETER_PX
-            : Math.max(0.25, trueDiameterPx)
-          return {
-            ...b,
-            src: bodyDiskSrc(b.row.name, b.kind),
-            trueDiameterPx,
-            drawDiameterPx,
-            isProxyDisk,
-          }
-        })
-        .sort((a, b) => a.drawDiameterPx - b.drawDiameterPx)
-
-      const worldKmById = new Map<string, number>()
       const posById = new Map<string, { cx: number; cy: number }>()
       for (const entry of entries) {
-        const km = bodyWorldKm(entry, parents)
+        const km = worldKmById.get(entry.canvasId)
         if (km == null) continue
-        worldKmById.set(entry.canvasId, km)
-        let cx = project(km)
-        if (
-          entry.kind === "star" &&
-          shouldAnchorDiskOnLeft(entry.drawDiameterPx, viewportW, viewportH)
-        ) {
-          const homeScreen = gutterLeft + DISTANCE_CANVAS_BASE_INSET_PX
-          const sliver = leftSliverAnchorCenter(
-            entry.drawDiameterPx,
-            viewportH,
-            OVERSIZED_DISK_VISIBLE_ARC_PX,
-            homeScreen
-          )
-          cx += sliver.cx - homeScreen
-        }
+        const cx = distanceDiskCenterX(project(km))
         posById.set(entry.canvasId, { cx, cy: midY })
       }
 
@@ -1414,14 +1596,10 @@ export function DistanceCanvas({
           entry.row.name,
           CANVAS_BODY_LABEL_FONT_LARGE
         )
-        const starAnchoredLeft =
-          entry.kind === "star" &&
-          shouldAnchorDiskOnLeft(entry.drawDiameterPx, viewportW, viewportH)
         const canTryInsideDisk =
           (entry.kind === "planet" ||
             entry.kind === "dwarf" ||
             entry.kind === "star") &&
-          !starAnchoredLeft &&
           canvasLabelFitsInsideDiskHorizontalCount(
             labelW,
             labelH,
@@ -1680,12 +1858,44 @@ export function DistanceCanvas({
         }
       }
 
+      const pausedStoryIdNow = pausedStoryIdRef.current
+      const storyNotes: StoryNoteView[] =
+        storyOnRef.current && pxD > 0
+          ? layoutVisibleStoryBeats({
+              cameraCenterKm: cameraRef.current,
+              gutterCenterX,
+              pxPerKmDistance: pxD,
+              viewportW,
+              marginPx: margin,
+              measureTextWidth: (text) => {
+                ctx.font = STORY_NOTE_FONT
+                return ctx.measureText(text).width
+              },
+              excludeSpans: resolvedItems.flatMap((item) => {
+                const radius = item.drawDiameterPx / 2
+                return [
+                  { left: item.cx - radius, right: item.cx + radius },
+                  { left: item.labelRect.left, right: item.labelRect.right },
+                ]
+              }),
+              pausedStoryId: pausedStoryIdNow,
+              lightMultiple: travelLightMultipleRef.current,
+            }).map((note) => ({
+              id: note.beat.id,
+              text: note.beat.text,
+              left: note.left,
+              width: note.width,
+              highlighted: note.beat.id === pausedStoryIdNow,
+            }))
+          : []
+
       setScene({
         items: resolvedItems,
         orbit,
         regions,
         ticks,
         measure,
+        storyNotes,
         view: {
           viewportW,
           viewportH,
@@ -1696,35 +1906,48 @@ export function DistanceCanvas({
           gutterWidth,
         },
       })
-      onCenterKmFromSunChangeRef.current?.(Math.max(0, cameraRef.current))
+      const km = Math.max(0, cameraRef.current)
+      cameraKmStoreRef.current.setKm(km, immediate)
+    } finally {
+      layingOutRef.current = false
     }
+  }, [])
 
-    syncLayoutRef.current = syncLayout
+  syncLayoutRef.current = syncLayout
+
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
     const resizeObserver = new ResizeObserver(() => {
       syncLayoutRef.current()
     })
     resizeObserver.observe(wrapper)
     const onWinResize = () => syncLayoutRef.current()
     window.addEventListener("resize", onWinResize)
-    syncLayout()
+    syncLayoutRef.current()
     return () => {
       resizeObserver.disconnect()
       window.removeEventListener("resize", onWinResize)
     }
+  }, [])
+
+  useLayoutEffect(() => {
+    syncLayoutRef.current()
   }, [
-    applyCameraCommand,
     bodyDisplayFilter,
-    cameraTick,
     insets.left,
     insets.right,
+    json,
     measureSpan,
     model,
     orbitOn,
-    pxPerKmDistance,
+    pausedStoryId,
     pxPerKmSize,
     rulerUnit,
     selectedBodyId,
-    json,
+    storyOn,
+    travelActive,
+    travelPresetId,
   ])
 
   useLayoutEffect(() => {
@@ -1756,11 +1979,11 @@ export function DistanceCanvas({
           pxPerKmDistanceRef.current
         )
       )
-      bumpCamera()
+      syncLayoutRef.current()
     }
     wrapper.addEventListener("wheel", onWheel, { passive: false })
     return () => wrapper.removeEventListener("wheel", onWheel)
-  }, [bumpCamera, clampCamera, stopAnimation])
+  }, [clampCamera, stopAnimation])
 
   useLayoutEffect(() => {
     return () => {
@@ -1810,7 +2033,7 @@ export function DistanceCanvas({
     cameraRef.current = clampCamera(
       panCameraByScreenPx(pan.originCamera, dx, pxPerKmDistanceRef.current)
     )
-    bumpCamera()
+    syncLayoutRef.current()
   }
 
   const finishPan = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -1874,6 +2097,13 @@ export function DistanceCanvas({
           top={travelActive ? 72 : 16}
         />
         {scene.orbit ? <OrbitUnderlay overlay={scene.orbit} /> : null}
+        <DistanceStoryNotes
+          notes={scene.storyNotes}
+          top={Math.max(
+            travelActive ? 118 : 64,
+            Math.min(view.midY - 168, Math.round(view.viewportH * 0.22))
+          )}
+        />
         {scene.regions.map((region) => (
           <DistanceRegionStrip
             key={region.region.canvasId}
@@ -1888,6 +2118,8 @@ export function DistanceCanvas({
             item={item}
             interactive={interactive}
             selected={item.canvasId === selectedBodyId}
+            viewportW={view.viewportW}
+            viewportH={view.viewportH}
             stackBase={scene.orbit && item.canvasId === selectedBodyId ? 10 : 5}
           />
         ))}
@@ -1903,6 +2135,7 @@ export function DistanceCanvas({
           screenX={view.gutterCenterX}
           screenY={view.midY}
           active={travelActive && view.viewportW > 0}
+          craft={findTravelSpeedPreset(travelPresetId).craft}
         />
       </div>
       {measureBanner ? (

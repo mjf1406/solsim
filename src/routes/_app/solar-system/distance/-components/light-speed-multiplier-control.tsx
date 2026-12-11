@@ -53,12 +53,12 @@ export function LightSpeedMultiplierControl({
       : `${formatDistance(preset.kmPerSecond, unitForSpeed, pxPerKmDistance)} / s`
 
   return (
-    <div className="flex min-w-0 shrink-0 flex-row items-center gap-1.5">
+    <div className="flex max-w-full min-w-0 flex-row items-center gap-1.5">
       <Button
         type="button"
         size="icon"
         variant="secondary"
-        className="size-7 rounded-full"
+        className="size-7 shrink-0 rounded-full"
         aria-label={paused ? "Play travel" : "Pause travel"}
         aria-pressed={!paused}
         onClick={() => onPausedChange(!paused)}
@@ -73,7 +73,7 @@ export function LightSpeedMultiplierControl({
         type="button"
         size="sm"
         variant="secondary"
-        className="h-7 rounded-full px-2 text-xs"
+        className="h-7 shrink-0 rounded-full px-2 text-xs"
         aria-label="Start travel from the Sun"
         onClick={onStartFromSun}
       >
@@ -100,14 +100,14 @@ export function LightSpeedMultiplierControl({
           ))}
         </SelectContent>
       </Select>
-      <span className="text-[11px] leading-none whitespace-nowrap text-muted-foreground">
+      <span className="min-w-0 truncate text-[11px] leading-none whitespace-nowrap text-muted-foreground">
         {speedLabel}
       </span>
       <Button
         type="button"
         size="icon"
         variant="secondary"
-        className="size-7 rounded-full"
+        className="size-7 shrink-0 rounded-full"
         aria-label="Stop travel"
         onClick={onStop}
       >

@@ -23,6 +23,7 @@ const KIND_TOGGLES: {
   { key: "moons", label: "Moons" },
   { key: "asteroids", label: "Asteroids" },
   { key: "comets", label: "Comets" },
+  { key: "story", label: "Story notes" },
 ]
 
 export function TravelAutoPauseControls({
@@ -39,8 +40,8 @@ export function TravelAutoPauseControls({
   return (
     <div className="space-y-3">
       <p className="text-xs leading-snug text-sidebar-foreground/80">
-        Stop the trip when the map reaches a body. Turn kinds on together. Moons
-        follow major planets, dwarf planets, or both.
+        Stop the trip when the map reaches a body or a story note. Turn kinds on
+        together. Moons follow major planets, dwarf planets, or both.
       </p>
       <div className="flex flex-wrap gap-1.5">
         {TRAVEL_AUTO_PAUSE_PRESETS.map((preset) => (
@@ -103,7 +104,7 @@ export function TravelAutoPausePopover({
           type="button"
           size="sm"
           variant={active ? "default" : "secondary"}
-          className={cn("h-7 rounded-full px-2 text-xs")}
+          className={cn("h-7 shrink-0 rounded-full px-2 text-xs")}
           aria-label={`Auto-pause: ${presetLabel}`}
           aria-pressed={active}
         >

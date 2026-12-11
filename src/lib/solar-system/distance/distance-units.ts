@@ -166,6 +166,28 @@ export function kmToUnitValue(
   }
 }
 
+const distanceNumberFormats = new Map<string, Intl.NumberFormat>()
+
+function distanceNumberFormat(
+  maximumSignificantDigits: number,
+  maximumFractionDigits: number
+): Intl.NumberFormat {
+  const key = `${maximumSignificantDigits}:${maximumFractionDigits}`
+  const cached = distanceNumberFormats.get(key)
+  if (cached) return cached
+  const format = new Intl.NumberFormat(undefined, {
+    maximumSignificantDigits,
+    maximumFractionDigits,
+  })
+  distanceNumberFormats.set(key, format)
+  return format
+}
+
+/** How many number formats {@link formatDistance} is reusing. */
+export function distanceNumberFormatCacheSize(): number {
+  return distanceNumberFormats.size
+}
+
 const UNIT_SUFFIX: Record<DistanceUnit, string> = {
   km: " km",
   px: " px",
@@ -194,17 +216,16 @@ export function formatDistance(
     return omitSuffix ? "—" : "— px"
   }
 
-  const formatted = new Intl.NumberFormat(undefined, {
-    maximumSignificantDigits: value !== 0 && Math.abs(value) < 1 ? 6 : 8,
-    maximumFractionDigits:
-      unit === "px"
-        ? 2
-        : value !== 0 && Math.abs(value) < 1
-          ? 8
-          : Math.abs(value) < 1000
-            ? 4
-            : 3,
-  }).format(value)
+  const formatted = distanceNumberFormat(
+    value !== 0 && Math.abs(value) < 1 ? 6 : 8,
+    unit === "px"
+      ? 2
+      : value !== 0 && Math.abs(value) < 1
+        ? 8
+        : Math.abs(value) < 1000
+          ? 4
+          : 3
+  ).format(value)
 
   return omitSuffix ? formatted : `${formatted}${UNIT_SUFFIX[unit]}`
 }

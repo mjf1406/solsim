@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
+
+type SidebarInsets = { left: number; right: number }
+
+const SERVER_INSETS: SidebarInsets = { left: 0, right: 0 }
 
 /** Horizontal overlap between a viewport rect and fixed sidebar panels. */
-export function measureSidebarOverlapCssPx(viewportRect: DOMRect): {
-  left: number
-  right: number
-} {
+export function measureSidebarOverlapCssPx(
+  viewportRect: DOMRect
+): SidebarInsets {
   let left = 0
   let right = 0
   if (viewportRect.width <= 0 || viewportRect.height <= 0) {
@@ -45,56 +48,86 @@ export function measureSidebarOverlapCssPx(viewportRect: DOMRect): {
   return { left, right }
 }
 
-function measureViewportSidebarInsets(): { left: number; right: number } {
-  if (typeof window === "undefined") return { left: 0, right: 0 }
+function measureViewportSidebarInsets(): SidebarInsets {
+  if (typeof window === "undefined") return SERVER_INSETS
   return measureSidebarOverlapCssPx(
     new DOMRect(0, 0, window.innerWidth, window.innerHeight)
   )
 }
 
+let currentInsets: SidebarInsets = SERVER_INSETS
+let insetsMeasured = false
+const insetListeners = new Set<() => void>()
+let insetWatchStarted = false
+let insetFrame = 0
+
+function getInsetSnapshot(): SidebarInsets {
+  if (!insetsMeasured && typeof window !== "undefined") {
+    currentInsets = measureViewportSidebarInsets()
+    insetsMeasured = true
+  }
+  return currentInsets
+}
+
+function emitInsets(next: SidebarInsets) {
+  if (next.left === currentInsets.left && next.right === currentInsets.right) {
+    return
+  }
+  currentInsets = next
+  for (const listener of insetListeners) listener()
+}
+
+function scheduleInsetMeasure() {
+  if (typeof window === "undefined") return
+  cancelAnimationFrame(insetFrame)
+  insetFrame = requestAnimationFrame(() => {
+    emitInsets(measureViewportSidebarInsets())
+  })
+}
+
+function onInsetTransitionEnd(event: Event) {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  if (
+    target.closest(
+      '[data-slot="sidebar-container"], [data-slot="sidebar"][data-mobile="true"]'
+    )
+  ) {
+    scheduleInsetMeasure()
+  }
+}
+
+function ensureInsetWatch() {
+  if (insetWatchStarted || typeof window === "undefined") return
+  insetWatchStarted = true
+  window.addEventListener("resize", scheduleInsetMeasure)
+  document.addEventListener("transitionend", onInsetTransitionEnd)
+  const observer = new MutationObserver(scheduleInsetMeasure)
+  observer.observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-state", "data-collapsible", "data-side"],
+  })
+  scheduleInsetMeasure()
+}
+
+function getServerInsetSnapshot(): SidebarInsets {
+  return SERVER_INSETS
+}
+
+function subscribeInsets(listener: () => void) {
+  insetListeners.add(listener)
+  ensureInsetWatch()
+  return () => {
+    insetListeners.delete(listener)
+  }
+}
+
 /** Live left/right insets (CSS px) for fixed overlays that should sit between open sidebars. */
-export function useSidebarHorizontalInsetPx(): { left: number; right: number } {
-  const [insets, setInsets] = useState(measureViewportSidebarInsets)
-
-  useEffect(() => {
-    let frame = 0
-    const schedule = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        setInsets(measureViewportSidebarInsets())
-      })
-    }
-
-    schedule()
-    window.addEventListener("resize", schedule)
-
-    const onTransitionEnd = (e: Event) => {
-      const t = e.target
-      if (!(t instanceof Element)) return
-      if (
-        t.closest(
-          '[data-slot="sidebar-container"], [data-slot="sidebar"][data-mobile="true"]'
-        )
-      ) {
-        schedule()
-      }
-    }
-    document.addEventListener("transitionend", onTransitionEnd)
-
-    const mo = new MutationObserver(schedule)
-    mo.observe(document.body, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-state", "data-collapsible", "data-side"],
-    })
-
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener("resize", schedule)
-      document.removeEventListener("transitionend", onTransitionEnd)
-      mo.disconnect()
-    }
-  }, [])
-
-  return insets
+export function useSidebarHorizontalInsetPx(): SidebarInsets {
+  return useSyncExternalStore(
+    subscribeInsets,
+    getInsetSnapshot,
+    getServerInsetSnapshot
+  )
 }

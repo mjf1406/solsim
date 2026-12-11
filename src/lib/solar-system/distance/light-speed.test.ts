@@ -4,6 +4,8 @@ import { LIGHT_SPEED_KM_PER_S } from "./distance-units"
 import {
   DEFAULT_TRAVEL_PRESET_ID,
   findTravelSpeedPreset,
+  formatTravelSpeed,
+  lightSpeedMultiplierFromPreset,
   TRAVEL_SPEED_PRESETS,
   travelParticleIntensity,
   travelParticleSpeedPxPerSec,
@@ -24,6 +26,29 @@ describe("travel speed presets", () => {
     expect(findTravelSpeedPreset("c2").fasterThanLight).toBe(true)
   })
 
+  it("maps light presets to their multiple and leaves real craft unset", () => {
+    expect(lightSpeedMultiplierFromPreset(findTravelSpeedPreset("c8"))).toBe(8)
+    expect(lightSpeedMultiplierFromPreset(findTravelSpeedPreset("jet"))).toBe(
+      null
+    )
+  })
+
+  it("gives every speed its own ship slot", () => {
+    const widths = new Set<number>()
+    for (const preset of TRAVEL_SPEED_PRESETS) {
+      expect(preset.craft.src).toBe(`/assets/travel/${preset.id}.png`)
+      expect(preset.craft.widthPx).toBeGreaterThan(0)
+      expect(preset.craft.heightPx).toBeGreaterThan(0)
+      expect(preset.craft.frontInsetPx).toBe(0)
+      widths.add(preset.craft.widthPx)
+    }
+    expect(widths.size).toBeGreaterThan(1)
+    expect(findTravelSpeedPreset("c1").craft.heightPx).toBe(10)
+    expect(findTravelSpeedPreset("c128").craft.widthPx).toBeGreaterThan(
+      findTravelSpeedPreset("c1").craft.widthPx
+    )
+  })
+
   it("keeps spacecraft streaks quieter than light", () => {
     const jet = findTravelSpeedPreset("jet").kmPerSecond
     const light = findTravelSpeedPreset("c1").kmPerSecond
@@ -36,5 +61,14 @@ describe("travel speed presets", () => {
       travelParticleSpeedPxPerSec(fast)
     )
     expect(travelStreakLengthPx(fast)).toBeLessThanOrEqual(220)
+  })
+
+  it("formats travel speed in km/s and mi/s", () => {
+    expect(formatTravelSpeed(0.25, "km")).toBe("0.25 km/s")
+    expect(formatTravelSpeed(0.25, "mi")).toBe("0.16 mi/s")
+    expect(formatTravelSpeed(17, "km")).toBe("17 km/s")
+    expect(formatTravelSpeed(17, "mi")).toBe("10.6 mi/s")
+    expect(formatTravelSpeed(LIGHT_SPEED_KM_PER_S, "km")).toBe("299,792 km/s")
+    expect(formatTravelSpeed(LIGHT_SPEED_KM_PER_S, "mi")).toBe("186,282 mi/s")
   })
 })

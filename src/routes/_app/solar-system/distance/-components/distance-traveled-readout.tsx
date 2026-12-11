@@ -1,6 +1,11 @@
 import type { ReactNode } from "react"
 
 import {
+  useDistanceCameraKm,
+  type DistanceCameraKmStore,
+} from "@/lib/solar-system/distance/distance-camera-km"
+import { distancePlaceAtKm } from "@/lib/solar-system/distance-regions"
+import {
   DISTANCE_UNIT_LABELS,
   DISTANCE_UNITS,
   formatDistance,
@@ -18,15 +23,26 @@ import { cn } from "@/lib/utils"
 
 const SELECT_ALL = "all"
 
+function PlaceName({ label }: { label: string }) {
+  return (
+    <span
+      className="max-w-[12rem] min-w-0 shrink truncate text-xs font-medium text-foreground"
+      title={label}
+    >
+      {label}
+    </span>
+  )
+}
+
 export function DistanceTraveledReadout({
-  km,
+  cameraKmStore,
   pxPerKmDistance,
   unit,
   onUnitChange,
   trailingControl,
   disableUnitSelect = false,
 }: {
-  km: number | null
+  cameraKmStore: DistanceCameraKmStore
   /** Distance scale: CSS pixels per km (same as DistanceCanvas `pxPerKmDistance`). */
   pxPerKmDistance: number
   unit: DistanceUnitOrAll
@@ -36,10 +52,12 @@ export function DistanceTraveledReadout({
   /** When true, unit dropdown is disabled (e.g. light-speed mode locks to light time). */
   disableUnitSelect?: boolean
 }) {
+  const km = useDistanceCameraKm(cameraKmStore)
   if (km == null || km < 0) return null
 
   const selectValue = unit === "all" ? SELECT_ALL : unit
   const isAll = unit === "all"
+  const place = distancePlaceAtKm(km).label
 
   const compactUnitSelect = (
     <Select
@@ -78,12 +96,21 @@ export function DistanceTraveledReadout({
         "pointer-events-auto border border-border/60 bg-background/90 shadow-lg backdrop-blur-md",
         isAll
           ? "flex w-full max-w-lg flex-col gap-2 rounded-xl px-3 py-2 sm:max-w-xl"
-          : "flex max-w-[min(100%,48rem)] flex-nowrap items-center gap-x-2 overflow-x-auto rounded-full px-3 py-1.5 sm:gap-x-3"
+          : trailingControl
+            ? "flex w-fit max-w-full flex-col gap-1.5 rounded-2xl px-3 py-2"
+            : "flex max-w-[min(100%,48rem)] flex-nowrap items-center gap-x-2 rounded-full px-3 py-1.5 sm:gap-x-3"
       )}
-      aria-live="polite"
     >
       {isAll ? (
         <>
+          {place ? (
+            <p
+              className="truncate text-xs leading-tight font-medium text-foreground"
+              title={place}
+            >
+              {place}
+            </p>
+          ) : null}
           <p className="text-[11px] leading-tight text-foreground">
             <span className="font-semibold">From Sun</span>
             <span className="font-normal text-muted-foreground">
@@ -142,30 +169,62 @@ export function DistanceTraveledReadout({
             </Select>
           </div>
         </>
+      ) : trailingControl ? (
+        <>
+          <div className="flex items-center gap-x-2">
+            {place ? (
+              <>
+                <PlaceName label={place} />
+                <span
+                  className="shrink-0 text-xs text-muted-foreground"
+                  aria-hidden
+                >
+                  ·
+                </span>
+              </>
+            ) : null}
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              From Sun:
+            </span>
+            <span className="inline-block w-[28ch] shrink-0 overflow-hidden text-right font-jetbrains-mono text-xs whitespace-nowrap text-foreground tabular-nums">
+              {formatDistance(km, "ltime", pxPerKmDistance)}
+            </span>
+            <div className="shrink-0 border-l border-border/50 pl-2">
+              {compactUnitSelect}
+            </div>
+          </div>
+          <div className="flex max-w-full items-center border-t border-border/50 pt-1.5">
+            {trailingControl}
+          </div>
+        </>
       ) : (
         <>
-          <span className="text-xs font-medium text-muted-foreground">
+          {place ? (
+            <>
+              <PlaceName label={place} />
+              <span
+                className="shrink-0 text-xs text-muted-foreground"
+                aria-hidden
+              >
+                ·
+              </span>
+            </>
+          ) : null}
+          <span className="shrink-0 text-xs font-medium text-muted-foreground">
             From Sun:
           </span>
-
-          <div className="min-w-0 flex-1 basis-0 text-xs text-foreground">
-            <span className="inline-block max-w-full truncate font-jetbrains-mono tabular-nums">
+          {unit === "ltime" ? (
+            <span className="inline-block w-[28ch] shrink-0 overflow-hidden text-right font-jetbrains-mono text-xs whitespace-nowrap text-foreground tabular-nums">
               {formatDistance(km, unit, pxPerKmDistance)}
             </span>
-          </div>
-
-          {trailingControl ? (
-            <>
-              <div className="flex shrink-0 items-center border-l border-border/50 pl-2 sm:pl-3">
-                {trailingControl}
-              </div>
-              <div className="shrink-0 border-l border-border/50 pl-2 sm:pl-3">
-                {compactUnitSelect}
-              </div>
-            </>
           ) : (
-            compactUnitSelect
+            <div className="min-w-0 flex-1 basis-0 text-xs text-foreground">
+              <span className="inline-block max-w-full truncate font-jetbrains-mono tabular-nums">
+                {formatDistance(km, unit, pxPerKmDistance)}
+              </span>
+            </div>
           )}
+          {compactUnitSelect}
         </>
       )}
     </div>
