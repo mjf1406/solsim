@@ -403,13 +403,13 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:oort-porch",
     au: 1960,
     priority: 1,
-    text: "You are on the porch of the Oort Cloud. Knock if you want. The neighbors are ice.",
+    text: "You are on the porch of the Oort Cloud. Knock if you want. The neighbors are ice so they won't answer you.",
   },
   {
     id: "story:oort-hello",
     au: 2200,
     priority: 1,
-    text: "You are in the Oort Cloud. It is a giant shell of icy bodies around the Sun. They are very far apart.",
+    text: "You are in the Oort Cloud. It is a giant shell of icy bodies around the Sun. Those icy bodies are very, very, very far apart.",
   },
   {
     id: "story:oort-not-packed",
@@ -599,7 +599,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
   },
   {
     id: "story:oort-end",
-    au: 199200,
+    au: 199900,
     priority: 1,
     text: "This is the far side of the Oort Cloud. The Sun is one star behind you. The next suns belong to someone else.",
   },
