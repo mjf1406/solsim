@@ -238,6 +238,14 @@ describe("evaluateSystemLearning", () => {
     expect(systemLessonPlainText(learning.overview)).toContain("No moons")
   })
 
+  it("acknowledges a known moon when the view draws no moons", () => {
+    const learning = learningFor("makemake")
+    expect(learning.topics).toEqual([])
+    const overview = systemLessonPlainText(learning.overview)
+    expect(overview).toContain("1 known moon")
+    expect(overview).not.toContain("No moons travel")
+  })
+
   it("keeps lesson prose free of internal jargon", () => {
     for (const slug of Object.keys(EXPECTED) as SystemSlug[]) {
       const learning = learningFor(slug)

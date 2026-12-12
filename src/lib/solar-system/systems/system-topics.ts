@@ -985,6 +985,17 @@ function buildOverview(
         ),
       ]
   if (topics.length === 0) {
+    const knownMoons = facts.systems.find(
+      (system) => system.id === model.host.catalogId
+    )?.moons
+    if (knownMoons && knownMoons.length > 0 && model.satellites.length === 0) {
+      const count = knownMoons.length.toLocaleString("en-US")
+      const one = knownMoons.length === 1
+      return [
+        opening,
+        pieces`${host} has ${count} known ${one ? "moon" : "moons"}, but ${one ? "its orbit is" : "their orbits are"} not included in this view, so this page is about the ${worldKind(model)} itself. Click ${host} to see its size and spin.`,
+      ]
+    }
     return [
       opening,
       pieces`No moons travel with ${host}, so this page is about the ${worldKind(model)} itself. Click ${host} to see its size and spin.`,
