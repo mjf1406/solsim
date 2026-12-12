@@ -33,7 +33,7 @@ export const SYSTEM_REGISTRY: readonly SystemRegistryEntry[] = [
     catalogId: "199",
     name: "Mercury",
     hostKind: "planet",
-    status: "planned",
+    status: "ready",
   },
   {
     slug: "venus",
