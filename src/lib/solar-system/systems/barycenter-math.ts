@@ -97,6 +97,8 @@ export function posesAtSimTime(opts: {
   orbitModel: OrbitPathModel
   simTimeSec: number
   satellites: readonly PoseSatellite[]
+  /** When set and rotation is on, the host's face stays aimed at this moon. */
+  hostLockedToSatelliteId?: string | null
 }): SystemPoses {
   const placed = opts.satellites.map((sat) => {
     const local = localOffsetKm(
@@ -134,7 +136,16 @@ export function posesAtSimTime(opts: {
   }
 
   const hostOmega = rotationOmegaRadPerSimSec(opts.hostRotationPeriodH)
-  const hostSpinRad = opts.rotationEnabled ? hostOmega * opts.simTimeSec : 0
+  let hostSpinRad = opts.rotationEnabled ? hostOmega * opts.simTimeSec : 0
+  const lockedId = opts.hostLockedToSatelliteId
+  if (opts.rotationEnabled && lockedId) {
+    const partner = placed.find((row) => row.sat.id === lockedId)
+    if (partner) {
+      const partnerXKm = hostXKm + partner.point.xKm
+      const partnerYKm = hostYKm + partner.point.yKm
+      hostSpinRad = Math.atan2(partnerYKm - hostYKm, partnerXKm - hostXKm)
+    }
+  }
 
   const satellites: PlacedSatellite[] = placed.map((row) => {
     const xKm = hostXKm + row.point.xKm

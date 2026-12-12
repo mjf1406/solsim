@@ -105,9 +105,9 @@ export function SystemTimeControlsSidebarPortal({
         <CollapsibleContent>
           <div className="space-y-3 border-t border-sidebar-border/80 px-1 pt-3 pb-1">
             <p className="text-xs leading-snug text-sidebar-foreground/80">
-              One clock runs the whole system. Rotation spins the host and
+              One clock runs the whole system. Rotation spins the world and its
               moons. Revolution moves them along their orbits. A tidally locked
-              moon keeps its tick pointed at the host while both are on.
+              moon keeps its pointer line aimed at the world while both are on.
             </p>
             <div className="flex items-center justify-between gap-3 text-xs">
               <span className="font-medium text-sidebar-foreground">

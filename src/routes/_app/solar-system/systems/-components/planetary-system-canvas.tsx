@@ -17,7 +17,10 @@ import {
   systemBodyId,
   type PlanetarySystemModel,
 } from "@/lib/solar-system/systems/system-model"
-import { stablePhaseRad } from "@/lib/solar-system/systems/system-time"
+import {
+  isTidallyLocked,
+  stablePhaseRad,
+} from "@/lib/solar-system/systems/system-time"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { cn } from "@/lib/utils"
 
@@ -99,31 +102,43 @@ function drawDiameterPx(
 function orbitStyle(
   category: "majorMoon" | "otherMoon" | "artificial",
   tint: string | null,
-  selected: boolean
+  emphasized: boolean
 ): { stroke: string; width: number; opacity: number; dash?: string } {
   if (tint) {
     return {
       stroke: tint,
-      width: selected ? 2 : 1.25,
-      opacity: selected ? 0.95 : 0.7,
+      width: emphasized ? 2 : 1.25,
+      opacity: emphasized ? 0.95 : 0.7,
       dash: "6 5",
     }
   }
   if (category === "artificial") {
     return {
       stroke: "#67e8f9",
-      width: selected ? 1.75 : 1,
-      opacity: selected ? 0.95 : 0.65,
+      width: emphasized ? 1.75 : 1,
+      opacity: emphasized ? 0.95 : 0.65,
       dash: "2 4",
     }
   }
   const style = BODY_CLASS_STYLE["natural-satellite"]
   return {
     stroke: style.color,
-    width: selected ? style.width + 0.6 : style.width,
-    opacity: selected ? 0.9 : style.alpha,
+    width: emphasized ? style.width + 0.6 : style.width,
+    opacity: emphasized ? 0.9 : style.alpha,
     dash: style.dash.length > 0 ? style.dash.join(" ") : undefined,
   }
+}
+
+function mutuallyLockedPrimaryId(model: PlanetarySystemModel): string | null {
+  const primaryId = model.barycenter.primaryMoonId
+  if (!primaryId) return null
+  const primary = model.satellites.find(
+    (satellite) => satellite.id === primaryId
+  )
+  if (!primary?.tidalLocked) return null
+  if (!isTidallyLocked(model.host.rotationPeriodH, primary.periodSec))
+    return null
+  return primary.id
 }
 
 function worldOfBody(
@@ -190,6 +205,7 @@ export function PlanetarySystemCanvas({
   paused,
   simSpeedSecondsPerWallSecond,
   selectedBodyId,
+  highlightedBodyIds = [],
   onBodySelect,
   centerOnBodyId,
   centerOnBodyToken,
@@ -208,6 +224,8 @@ export function PlanetarySystemCanvas({
   paused: boolean
   simSpeedSecondsPerWallSecond: number
   selectedBodyId: string | null
+  /** Bodies and orbits to emphasize together. Empty during ordinary browsing. */
+  highlightedBodyIds?: readonly string[]
   onBodySelect: (bodyId: string) => void
   centerOnBodyId: string | null
   centerOnBodyToken: number
@@ -317,14 +335,18 @@ export function PlanetarySystemCanvas({
   const bands: DrawBand[] = []
   const bodies: DrawBody[] = []
   const origins: DrawOrigin[] = []
+  const highlightIds = new Set(highlightedBodyIds)
+  const highlightActive = highlightIds.size > 0
 
   if (viewport.w > 16 && viewport.h > 16 && pxPerKmDistance > 0) {
     systems.forEach((system, systemIndex) => {
       const model = system.model
+      const lockedPrimaryId = mutuallyLockedPrimaryId(model)
       const poses = posesAtSimTime({
         hostRotationPeriodH: model.host.rotationPeriodH,
         barycenterOffsetKm: model.barycenter.offsetKm,
         primarySatelliteId: model.barycenter.primaryMoonId,
+        hostLockedToSatelliteId: lockedPrimaryId,
         barycenterEnabled,
         revolutionEnabled,
         rotationEnabled,
@@ -362,13 +384,14 @@ export function PlanetarySystemCanvas({
       })
 
       if (kindIsVisible(filter, "host")) {
+        const hostId = systemBodyId(model.slug, HOST_LOCAL_ID)
         const diameterPx = drawDiameterPx(
           model.host.diameterKm,
           pxPerKmSize,
           10
         )
         bodies.push({
-          id: systemBodyId(model.slug, HOST_LOCAL_ID),
+          id: hostId,
           name: model.name,
           cx: hostScreen.sx,
           cy: hostScreen.sy,
@@ -380,6 +403,23 @@ export function PlanetarySystemCanvas({
           lockY: null,
           showLabel: true,
           tint,
+        })
+      }
+
+      for (const ring of model.rings) {
+        const outer = ring.outerRadiusKm * pxPerKmDistance
+        if (!(outer > 1) || outer > MAX_ORBIT_PX) continue
+        const inner = ring.innerRadiusKm * pxPerKmDistance
+        bands.push({
+          key: `${model.slug}:ring:${ring.id}`,
+          cx: hostScreen.sx,
+          cy: hostScreen.sy,
+          rInner: inner > 1 ? inner : null,
+          rOuter: outer,
+          label: ring.name,
+          labelX: hostScreen.sx + outer,
+          labelY: hostScreen.sy,
+          stroke: "#fcd34d",
         })
       }
 
@@ -411,7 +451,13 @@ export function PlanetarySystemCanvas({
         if (!placed) continue
         const bodyId = systemBodyId(model.slug, satelliteLocalId(satellite))
         const selected = bodyId === selectedBodyId
-        const style = orbitStyle(satellite.category, tint, selected)
+        const highlighted = highlightIds.has(bodyId)
+        const style = orbitStyle(
+          satellite.category,
+          tint,
+          selected || highlighted
+        )
+        const dimmed = highlightActive && !selected && !highlighted
         const radiusPx = satellite.semiMajorAxisKm * pxPerKmDistance
         if (radiusPx > 1 && radiusPx <= MAX_ORBIT_PX) {
           const samples = placed.orbit.samplePathKm(ORBIT_STEPS)
@@ -428,9 +474,9 @@ export function PlanetarySystemCanvas({
             key: bodyId,
             bodyId,
             points,
-            stroke: style.stroke,
-            width: style.width,
-            opacity: style.opacity,
+            stroke: highlighted ? "#fbbf24" : style.stroke,
+            width: highlighted ? style.width + 0.8 : style.width,
+            opacity: dimmed ? style.opacity * 0.28 : style.opacity,
             dash: style.dash,
           })
         }
@@ -469,9 +515,37 @@ export function PlanetarySystemCanvas({
           lockX,
           lockY,
           showLabel:
-            selected || satellite.category === "artificial" || diameterPx >= 18,
+            selected ||
+            highlighted ||
+            satellite.category === "artificial" ||
+            diameterPx >= 18,
           tint,
         })
+      }
+
+      if (lockedPrimaryId) {
+        const hostBody = bodies.find(
+          (body) => body.id === systemBodyId(model.slug, HOST_LOCAL_ID)
+        )
+        const moon = model.satellites.find(
+          (satellite) => satellite.id === lockedPrimaryId
+        )
+        const moonBody = moon
+          ? bodies.find(
+              (body) =>
+                body.id === systemBodyId(model.slug, satelliteLocalId(moon))
+            )
+          : undefined
+        if (hostBody && moonBody) {
+          const dx = moonBody.cx - hostBody.cx
+          const dy = moonBody.cy - hostBody.cy
+          const length = Math.hypot(dx, dy)
+          if (length > 1) {
+            const reach = hostBody.diameterPx / 2 + 7
+            hostBody.lockX = hostBody.cx + (dx / length) * reach
+            hostBody.lockY = hostBody.cy + (dy / length) * reach
+          }
+        }
       }
     })
   }
@@ -684,23 +758,31 @@ export function PlanetarySystemCanvas({
 
       {bodies.map((body) => {
         const selected = body.id === selectedBodyId
+        const highlighted = highlightIds.has(body.id)
+        const dimmed = highlightActive && !selected && !highlighted
         return (
           <div key={body.id}>
             <button
               type="button"
               data-body-id={body.id}
-              className={cn("absolute rounded-full p-0", selected && "z-10")}
+              className={cn(
+                "absolute rounded-full p-0",
+                (selected || highlighted) && "z-10"
+              )}
               style={{
                 left: body.cx,
                 top: body.cy,
                 width: body.diameterPx,
                 height: body.diameterPx,
+                opacity: dimmed ? 0.4 : 1,
                 transform: `translate(-50%, -50%) rotate(${body.spinRad}rad)`,
                 boxShadow: selected
                   ? "0 0 0 2px #38bdf8"
-                  : body.tint
-                    ? `0 0 0 2px ${body.tint}`
-                    : undefined,
+                  : highlighted
+                    ? "0 0 0 2px #fbbf24"
+                    : body.tint
+                      ? `0 0 0 2px ${body.tint}`
+                      : undefined,
               }}
               aria-label={body.name}
               aria-pressed={selected}

@@ -12,6 +12,7 @@ import {
 
 import {
   type CatalogArtificialSatellite,
+  type CatalogPlanetaryRing,
   type PlanetarySystemsCatalog,
 } from "./system-catalog"
 import {
@@ -29,6 +30,10 @@ const DAY_SEC = 86_400
 
 export type SystemSatelliteCategory = "majorMoon" | "otherMoon" | "artificial"
 
+export type PeriodSource = "listed" | "kepler" | "none"
+
+export type BarycenterSource = "listed" | "calculated" | "none"
+
 export type SystemSatellite = {
   /** Catalog id for moons, catalog key for spacecraft. */
   id: string
@@ -39,8 +44,22 @@ export type SystemSatellite = {
   eccentricity: number
   argPeriRad: number
   periodSec: number
+  /** Whether `periodSec` came from the snapshot or from Kepler's third law. */
+  periodSource: PeriodSource
   rotationPeriodH: number | null
   tidalLocked: boolean
+  /** Inclination to the J2000 ecliptic, degrees. Null when the snapshot has none. */
+  inclinationEclipticDeg: number | null
+  /** Ascending node on the J2000 ecliptic, degrees. */
+  ascendingNodeEclipticDeg: number | null
+  periapsisKm: number | null
+  apoapsisKm: number | null
+  massKg: number | null
+  /**
+   * Horizons element center used for this orbit, such as `500@999` or `500@9`.
+   * Null for spacecraft.
+   */
+  elementsCenter: string | null
   description: string | null
   referenceUrl: string | null
   diskSrc: string | null
@@ -60,6 +79,17 @@ export type SystemBarycenter = {
   isOutsideHost: boolean
   /** Moon that defines the host's wobble. Null when the host has no moon. */
   primaryMoonId: string | null
+  /** Listed in the snapshot, calculated from masses, or unavailable. */
+  source: BarycenterSource
+}
+
+export type SystemRing = {
+  id: string
+  name: string
+  innerRadiusKm: number
+  outerRadiusKm: number
+  shepherdMoonIds: string[]
+  description: string | null
 }
 
 export type PlanetarySystemModel = {
@@ -76,12 +106,15 @@ export type PlanetarySystemModel = {
     diameterKm: number
     radiusKm: number
     massKg: number | null
+    /** Standard gravitational parameter from the snapshot, km³/s². */
+    gmKm3S2: number | null
     rotationPeriodH: number | null
     obliquityDeg: number | null
   }
   barycenter: SystemBarycenter
   satellites: SystemSatellite[]
   bands: SystemOrbitalBand[]
+  rings: SystemRing[]
 }
 
 function finiteNumber(value: number | null | undefined): number | null {
@@ -139,6 +172,16 @@ function argPeriRad(body: CatalogBody): number {
   return (deg * Math.PI) / 180
 }
 
+function angleDeg(value: number | null | undefined): number | null {
+  return finiteNumber(value ?? null)
+}
+
+function auToKm(au: number | null | undefined): number | null {
+  const value = positiveNumber(au ?? null)
+  if (value == null) return null
+  return value * KM_PER_AU
+}
+
 /**
  * Primary moon: heaviest moon with a mass, otherwise the largest moon.
  * The host wobbles opposite this moon.
@@ -187,11 +230,18 @@ function moonToSatellite(
   const size = sphereSizeFromPhysical(moon.physical)
   const axis = semiMajorKm(moon)
   if (!size || axis == null) return null
+  const listedDays = finiteNumber(moon.elements?.period_days ?? null)
   const periodSec = orbitalPeriodSeconds({
-    periodDays: finiteNumber(moon.elements?.period_days ?? null),
+    periodDays: listedDays,
     semiMajorAxisKm: axis,
     hostMassKg,
   })
+  const periodSource: PeriodSource =
+    listedDays != null && listedDays > 0
+      ? "listed"
+      : periodSec != null
+        ? "kepler"
+        : "none"
   const rotationPeriodH = finiteNumber(moon.physical?.rotation_period_h ?? null)
   return {
     id: moon.id,
@@ -202,8 +252,15 @@ function moonToSatellite(
     eccentricity: eccentricityOf(moon),
     argPeriRad: argPeriRad(moon),
     periodSec: periodSec ?? 0,
+    periodSource,
     rotationPeriodH,
     tidalLocked: isTidallyLocked(rotationPeriodH, periodSec ?? 0),
+    inclinationEclipticDeg: angleDeg(moon.elements?.i_deg),
+    ascendingNodeEclipticDeg: angleDeg(moon.elements?.node_deg),
+    periapsisKm: auToKm(moon.elements?.q_au),
+    apoapsisKm: auToKm(moon.elements?.apoapsis_au),
+    massKg: massKgFromPhysical(moon.physical),
+    elementsCenter: moon.center ?? null,
     description: null,
     referenceUrl: null,
     diskSrc: bodyDiskSrc(moon.name, "moon"),
@@ -226,11 +283,44 @@ function craftToSatellite(
     eccentricity: 0,
     argPeriRad: 0,
     periodSec: hours * 3_600,
+    periodSource: "listed",
     rotationPeriodH: null,
     tidalLocked: false,
+    inclinationEclipticDeg: null,
+    ascendingNodeEclipticDeg: null,
+    periapsisKm: axis,
+    apoapsisKm: axis,
+    massKg: null,
+    elementsCenter: null,
     description: craft.description,
     referenceUrl: craft.referenceUrl,
     diskSrc: null,
+  }
+}
+
+/**
+ * Host-centered elements stay in place for the primary moon and for every
+ * moon whose balance point sits inside the host. When the balance point is
+ * outside the host, other moons use their stored barycenter elements.
+ */
+function orbitSourceForMoon(
+  moon: CatalogBody,
+  primaryId: string | null,
+  isOutsideHost: boolean
+): CatalogBody {
+  const barycenter = moon.barycenter
+  if (
+    !isOutsideHost ||
+    moon.id === primaryId ||
+    !barycenter?.center ||
+    barycenter.elements == null
+  ) {
+    return moon
+  }
+  return {
+    ...moon,
+    elements: barycenter.elements,
+    center: barycenter.center,
   }
 }
 
@@ -255,13 +345,24 @@ export function buildPlanetarySystemModel(
     (moon) => moon.parent_id === entry.catalogId
   )
   const majorIds = new Set(majorMoonIdsForParent(moons, entry.catalogId))
+  const primary = primaryMoonForBarycenter(moons)
+  const listedOffset = positiveNumber(
+    hostBody.physical?.barycenter_offset_km ?? null
+  )
+  const calculatedOffset = barycenterFromMasses(hostMassKg, primary)
+  const offsetKm = listedOffset ?? calculatedOffset
+  const isOutsideHost = offsetKm != null && offsetKm > hostSize.radiusKm
 
   const satellites: SystemSatellite[] = []
   for (const moon of moons) {
     const category: SystemSatelliteCategory = majorIds.has(moon.id)
       ? "majorMoon"
       : "otherMoon"
-    const satellite = moonToSatellite(moon, category, hostMassKg)
+    const satellite = moonToSatellite(
+      orbitSourceForMoon(moon, primary?.id ?? null, isOutsideHost),
+      category,
+      hostMassKg
+    )
     if (satellite) satellites.push(satellite)
   }
 
@@ -288,15 +389,18 @@ export function buildPlanetarySystemModel(
     })
   }
 
-  const primary = primaryMoonForBarycenter(moons)
-  const listedOffset = positiveNumber(
-    hostBody.physical?.barycenter_offset_km ?? null
-  )
-  const offsetKm = listedOffset ?? barycenterFromMasses(hostMassKg, primary)
+  const barycenterSource: BarycenterSource =
+    listedOffset != null
+      ? "listed"
+      : calculatedOffset != null
+        ? "calculated"
+        : "none"
   const fraction =
     offsetKm != null && hostSize.radiusKm > 0
       ? offsetKm / hostSize.radiusKm
       : null
+
+  const rings = ringsFromCatalog(catalogEntry?.planetaryRings ?? [])
 
   const diskKind = entry.hostKind === "dwarf" ? "dwarf" : "planet"
 
@@ -314,6 +418,7 @@ export function buildPlanetarySystemModel(
       diameterKm: hostSize.diameterKm,
       radiusKm: hostSize.radiusKm,
       massKg: hostMassKg,
+      gmKm3S2: positiveNumber(hostBody.physical?.GM_km3_s2 ?? null),
       rotationPeriodH: finiteNumber(
         hostBody.physical?.rotation_period_h ?? null
       ),
@@ -322,12 +427,37 @@ export function buildPlanetarySystemModel(
     barycenter: {
       offsetKm,
       fractionOfHostRadius: fraction,
-      isOutsideHost: offsetKm != null && offsetKm > hostSize.radiusKm,
+      isOutsideHost,
       primaryMoonId: primary?.id ?? null,
+      source: barycenterSource,
     },
     satellites,
     bands,
+    rings,
   }
+}
+
+function ringsFromCatalog(
+  rings: readonly CatalogPlanetaryRing[]
+): SystemRing[] {
+  const out: SystemRing[] = []
+  for (const ring of rings) {
+    const inner = finiteNumber(ring.innerRadiusKm)
+    const outer = finiteNumber(ring.outerRadiusKm)
+    if (inner == null || outer == null) continue
+    const innerRadiusKm = Math.min(inner, outer)
+    const outerRadiusKm = Math.max(inner, outer)
+    if (!(outerRadiusKm > 0)) continue
+    out.push({
+      id: ring.id,
+      name: ring.name,
+      innerRadiusKm: Math.max(0, innerRadiusKm),
+      outerRadiusKm,
+      shepherdMoonIds: [...(ring.shepherdMoonIds ?? [])],
+      description: ring.description ?? null,
+    })
+  }
+  return out
 }
 
 /** Local canvas id for a satellite. The page prefixes this with the system slug. */

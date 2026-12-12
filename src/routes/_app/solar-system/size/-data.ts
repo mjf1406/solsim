@@ -15,6 +15,8 @@ export type Physical = {
   diameter_km?: number | null
   mean_radius_km?: number | null
   mass_kg?: number | null
+  /** Standard gravitational parameter, km³/s². */
+  GM_km3_s2?: number | null
   /** Sidereal rotation period in hours. Negative means retrograde. */
   rotation_period_h?: number | null
   obliquity_deg?: number | null
@@ -31,18 +33,42 @@ export type Elements = {
   apoapsis_au?: number | null
   /** eccentricity (dimensionless). */
   e?: number | null
+  /** Inclination to the J2000 ecliptic, degrees. Not the host's equator. */
+  i_deg?: number | null
+  /** Longitude of the ascending node on the J2000 ecliptic, degrees. */
+  node_deg?: number | null
   /** Orbital period in days, when the snapshot includes it. */
   period_days?: number | null
   /** Argument of periapsis, degrees. */
   peri_deg?: number | null
 } | null
 
+/**
+ * Orbit measured from the system barycenter.
+ * This is extra data. It does not replace `center` or `elements`.
+ */
+export type BarycenterElements = {
+  /** Horizons center, such as `500@9` for the Pluto system barycenter. */
+  center: string
+  elements: Elements
+}
+
 export type CatalogBody = {
   id: string
   name: string
   category: string
   parent_id?: string | null
+  /**
+   * Horizons center the elements were computed against, such as `500@599`.
+   * `500@{host}` means the host's center, not the system barycenter.
+   */
+  center?: string | null
   elements?: Elements
+  /**
+   * Same moon, measured from the system barycenter.
+   * Absent for hosts that have no Horizons barycenter code.
+   */
+  barycenter?: BarycenterElements | null
   physical?: Physical
   /** Maintainer note from sci-fi catalog JSON; not shown in UI. */
   source_note?: string

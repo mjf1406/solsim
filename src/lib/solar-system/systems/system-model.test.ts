@@ -48,6 +48,8 @@ function moon(
     name: extras.name ?? `Moon ${id}`,
     category: "moon",
     parent_id: parentId,
+    center: extras.center,
+    barycenter: extras.barycenter,
     elements: { a_au: 0.002, e: 0, period_days: 10, ...extras.elements },
     physical: {
       diameter_km: diameterKm,
@@ -307,6 +309,66 @@ describe("buildPlanetarySystemModel", () => {
     const origins = sideBySideOrigins([earth, mars])
     expect(origins.earth).toEqual({ xKm: 0, yKm: 0 })
     expect(origins.mars!.xKm).toBeGreaterThan(0)
+  })
+
+  it("keeps the primary moon on the host center and uses barycenter elements for the others", () => {
+    const charonAu = 0.0001309895747859485
+    const plutoMass = 1.303e22
+    const charonMass = 1.519e21
+    const json = jsonFor(
+      [],
+      [
+        moon("901", "999", 1212, {
+          name: "Charon",
+          center: "500@999",
+          elements: { a_au: charonAu, e: 0.00016, period_days: 6.387 },
+          physical: { mass_kg: charonMass, diameter_km: 1212 },
+          barycenter: {
+            center: "500@9",
+            elements: { a_au: 0.0001167, e: 0.00016, period_days: 6.387 },
+          },
+        }),
+        moon("905", "999", 10, {
+          name: "Styx",
+          center: "500@999",
+          elements: { a_au: 0.00068, e: 0.56, period_days: 80 },
+          barycenter: {
+            center: "500@9",
+            elements: { a_au: 0.00028285, e: 0.016, period_days: 20.27 },
+          },
+        }),
+      ],
+      [
+        host({
+          id: "999",
+          name: "Pluto",
+          category: "dwarf_planet",
+          physical: {
+            diameter_km: 2376.6,
+            mean_radius_km: 1188.3,
+            mass_kg: plutoMass,
+            barycenter_offset_km: null,
+          },
+        }),
+      ]
+    )
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "pluto"
+    )!
+    const charon = model.satellites.find((satellite) => satellite.id === "901")!
+    const styx = model.satellites.find((satellite) => satellite.id === "905")!
+    const axisKm = charonAu * KM_PER_AU
+    const expectedOffset = (axisKm * charonMass) / (plutoMass + charonMass)
+    expect(model.barycenter.offsetKm).toBeCloseTo(expectedOffset, 3)
+    expect(model.barycenter.isOutsideHost).toBe(true)
+    expect(charon.elementsCenter).toBe("500@999")
+    expect(charon.semiMajorAxisKm).toBeCloseTo(axisKm, 3)
+    expect(charon.eccentricity).toBeCloseTo(0.00016, 6)
+    expect(styx.elementsCenter).toBe("500@9")
+    expect(styx.eccentricity).toBeCloseTo(0.016, 5)
+    expect(styx.semiMajorAxisKm).toBeCloseTo(0.00028285 * KM_PER_AU, 3)
   })
 
   it("builds Pluto from the snapshot with the barycenter outside Pluto", () => {

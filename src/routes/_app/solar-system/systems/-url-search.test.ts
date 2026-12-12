@@ -38,6 +38,7 @@ describe("systems URL search", () => {
     expect(parsed.spin).toBe(false)
     expect(parsed.revolve).toBeUndefined()
     expect(parsed.preset).toBeUndefined()
+    expect(parsed.topic).toBeUndefined()
     expect(systemsSearchToFilter(parsed)).toEqual(filter)
     expect(parsed.zoom_size).toBeCloseTo(0.00123456789, 8)
     expect(parsed.zoom_dist).toBeCloseTo(0.00042, 8)
@@ -77,5 +78,31 @@ describe("systems URL search", () => {
     expect(defaults.barycenter).toBeUndefined()
     expect(defaults.compare).toBeUndefined()
     expect(defaults.spin).toBeUndefined()
+    expect(defaults.topic).toBeUndefined()
+  })
+
+  it("keeps a known topic and drops an unknown one", () => {
+    const parsed = parseSystemsRouteSearch({ topic: "barycenters" })
+    expect(parsed.topic).toBe("barycenters")
+    expect(
+      parseSystemsRouteSearch({ topic: "not-a-topic" }).topic
+    ).toBeUndefined()
+
+    const partial = serializeSystemsPageSearch({
+      selectedBodyId: null,
+      filter: applySatellitePreset("major"),
+      debouncedPxPerKmSize: 0.01,
+      debouncedPxPerKmDistance: 0.01,
+      linked: true,
+      barycenter: false,
+      orbitModel: "circle",
+      compareSlugs: [],
+      compareMode: "sideBySide",
+      rotationEnabled: true,
+      revolutionEnabled: true,
+      topicId: "tidal-locking",
+    })
+    expect(partial.topic).toBe("tidal-locking")
+    expect(parseSystemsRouteSearch(partial).topic).toBe("tidal-locking")
   })
 })

@@ -1,0 +1,496 @@
+{
+  "note": "Cool facts for planetary system pages. Edit the sentences here. Each body has three facts for elementary and middle school students. Ids match the solar system snapshot.",
+  "systems": [
+    {
+      "id": "199",
+      "name": "Mercury",
+      "kind": "planet",
+      "facts": [
+        "Mercury is the smallest planet, and it has no moons.",
+        "Mercury's path around the Sun is more stretched than Earth's.",
+        "A day on Mercury lasts about 59 Earth days, while a year lasts about 88 Earth days."
+      ],
+      "moons": []
+    },
+    {
+      "id": "299",
+      "name": "Venus",
+      "kind": "planet",
+      "facts": [
+        "Venus spins backwards compared with most planets.",
+        "A day on Venus is longer than its year.",
+        "Venus has no moons."
+      ],
+      "moons": []
+    },
+    {
+      "id": "399",
+      "name": "Earth",
+      "kind": "planet",
+      "facts": [
+        "Earth is our home planet, and it has one natural moon.",
+        "People have also put machines in orbit around Earth, such as the space station.",
+        "The Moon does not just circle a still Earth — Earth wobbles too, because they orbit a shared center inside Earth."
+      ],
+      "moons": [
+        {
+          "id": "301",
+          "name": "Moon",
+          "facts": [
+            "The Moon keeps the same face toward Earth.",
+            "The Moon is about one quarter as wide as Earth.",
+            "Its path is a gentle oval, not a perfect circle."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "499",
+      "name": "Mars",
+      "kind": "planet",
+      "facts": [
+        "Mars has two small moons, Phobos and Deimos.",
+        "A day on Mars is only a little longer than a day on Earth.",
+        "Phobos orbits Mars faster than Mars spins."
+      ],
+      "moons": [
+        {
+          "id": "401",
+          "name": "Phobos",
+          "facts": [
+            "Phobos goes around Mars in about 8 hours.",
+            "Phobos is only about 22 kilometers across.",
+            "Phobos is slowly drifting closer to Mars."
+          ]
+        },
+        {
+          "id": "402",
+          "name": "Deimos",
+          "facts": [
+            "Deimos is smaller than Phobos, about 12 kilometers across.",
+            "Deimos takes a little more than a day to orbit Mars.",
+            "Its surface looks smoother and dustier than Phobos."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "599",
+      "name": "Jupiter",
+      "kind": "planet",
+      "facts": [
+        "Jupiter is the largest planet, with dozens of moons around it.",
+        "Io, Europa, and Ganymede share a rhythm: their orbital times line up in a 1 to 2 to 4 pattern.",
+        "Many of Jupiter's outer moons orbit backwards, opposite the way Jupiter spins."
+      ],
+      "moons": [
+        {
+          "id": "503",
+          "name": "Ganymede",
+          "facts": [
+            "Ganymede is the largest moon in the solar system, wider than the planet Mercury.",
+            "One trip around Jupiter takes about 7 days.",
+            "Ganymede is the only moon known to make its own magnetic field."
+          ]
+        },
+        {
+          "id": "504",
+          "name": "Callisto",
+          "facts": [
+            "Callisto is the farthest of Jupiter's four giant moons.",
+            "One trip around Jupiter takes about 17 days.",
+            "Callisto's surface is covered in craters, and it is not part of the Io–Europa–Ganymede rhythm."
+          ]
+        },
+        {
+          "id": "501",
+          "name": "Io",
+          "facts": [
+            "Io is the innermost of Jupiter's four giant moons.",
+            "Io is the most volcanic world in the solar system.",
+            "Io's orbit keeps time with Europa and Ganymede."
+          ]
+        },
+        {
+          "id": "502",
+          "name": "Europa",
+          "facts": [
+            "Europa is a little smaller than Earth's Moon.",
+            "An icy crust covers Europa, and an ocean may lie underneath.",
+            "Europa takes about twice as long as Io to go around Jupiter."
+          ]
+        },
+        {
+          "id": "511",
+          "name": "Carme",
+          "facts": [
+            "Carme orbits Jupiter backwards, opposite Jupiter's spin.",
+            "Its path is tilted and stretched, unlike the round paths of the giant moons.",
+            "Carme is much smaller and much farther from Jupiter than Ganymede."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "699",
+      "name": "Saturn",
+      "kind": "planet",
+      "facts": [
+        "Saturn is the least dense planet, light enough that it would float in water.",
+        "Titan, Saturn's largest moon, is bigger than the planet Mercury.",
+        "Saturn has moons that share simple timing patterns, and many small outer moons that orbit backwards."
+      ],
+      "moons": [
+        {
+          "id": "606",
+          "name": "Titan",
+          "facts": [
+            "Titan is Saturn's largest moon, and it is bigger than Mercury.",
+            "One trip around Saturn takes about 16 days.",
+            "Titan wears a thick orange atmosphere, thicker than Earth's."
+          ]
+        },
+        {
+          "id": "605",
+          "name": "Rhea",
+          "facts": [
+            "Rhea is Saturn's second-largest moon.",
+            "Rhea's path is nearly a perfect circle.",
+            "Its bright surface is mostly ice, marked with craters."
+          ]
+        },
+        {
+          "id": "608",
+          "name": "Iapetus",
+          "facts": [
+            "Iapetus orbits much farther out than Saturn's inner big moons.",
+            "One trip around Saturn takes about 79 days.",
+            "One side of Iapetus is dark and the other side is bright."
+          ]
+        },
+        {
+          "id": "604",
+          "name": "Dione",
+          "facts": [
+            "Dione orbits Saturn in a little under 3 days.",
+            "Bright ice cliffs streak across one side of Dione.",
+            "Enceladus orbits in about half the time Dione does."
+          ]
+        },
+        {
+          "id": "603",
+          "name": "Tethys",
+          "facts": [
+            "Tethys orbits Saturn in a little under 2 days.",
+            "A huge canyon, Ithaca Chasma, cuts across Tethys.",
+            "Mimas orbits about twice as often as Tethys."
+          ]
+        },
+        {
+          "id": "602",
+          "name": "Enceladus",
+          "facts": [
+            "Enceladus is an icy moon about 500 kilometers across.",
+            "Ice sprays into space from cracks near its south pole.",
+            "Those ice geysers feed one of Saturn's faint outer rings."
+          ]
+        },
+        {
+          "id": "601",
+          "name": "Mimas",
+          "facts": [
+            "Mimas orbits Saturn in less than a day.",
+            "A huge crater named Herschel makes Mimas look a little like the Death Star.",
+            "Mimas orbits about twice as often as Tethys."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "799",
+      "name": "Uranus",
+      "kind": "planet",
+      "facts": [
+        "Uranus spins on its side. Its axis is tilted about 98 degrees.",
+        "Uranus spins backwards compared with Earth.",
+        "Its five largest moons orbit in that same sideways plane."
+      ],
+      "moons": [
+        {
+          "id": "703",
+          "name": "Titania",
+          "facts": [
+            "Titania is the largest moon of Uranus.",
+            "Titania orbits in the sideways plane of Uranus's equator.",
+            "Long canyons cut across its icy surface."
+          ]
+        },
+        {
+          "id": "704",
+          "name": "Oberon",
+          "facts": [
+            "Oberon is the outermost of Uranus's five large moons.",
+            "One trip around Uranus takes about 13 days.",
+            "A mountain rises from the floor of one of Oberon's large craters."
+          ]
+        },
+        {
+          "id": "702",
+          "name": "Umbriel",
+          "facts": [
+            "Umbriel is one of Uranus's five large moons.",
+            "Umbriel is the darkest of those large moons.",
+            "One trip around Uranus takes about 4 days."
+          ]
+        },
+        {
+          "id": "701",
+          "name": "Ariel",
+          "facts": [
+            "Ariel orbits Uranus in about 2 and a half days.",
+            "Ariel's path is almost a perfect circle.",
+            "Ariel is the brightest of Uranus's large moons, with long valleys across the ice."
+          ]
+        },
+        {
+          "id": "705",
+          "name": "Miranda",
+          "facts": [
+            "Miranda is the smallest of Uranus's five large moons.",
+            "Miranda has giant cliffs and a jumbled surface.",
+            "One trip around Uranus takes about a day and a half."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "899",
+      "name": "Neptune",
+      "kind": "planet",
+      "facts": [
+        "Neptune is the farthest planet from the Sun.",
+        "Triton, Neptune's largest moon, orbits opposite Neptune's spin.",
+        "Nereid's path is so stretched that its distance from Neptune changes by millions of kilometers."
+      ],
+      "moons": [
+        {
+          "id": "801",
+          "name": "Triton",
+          "facts": [
+            "Triton is Neptune's largest moon, and it orbits backwards.",
+            "Triton's path is almost a perfect circle even though it goes the opposite way.",
+            "Geysers on Triton shoot nitrogen ice kilometers into space."
+          ]
+        },
+        {
+          "id": "808",
+          "name": "Proteus",
+          "facts": [
+            "Proteus is Neptune's second-largest moon, and it is shaped more like a potato than a ball.",
+            "One trip around Neptune takes a little more than a day.",
+            "Unlike Triton, Proteus travels in the same direction Neptune spins."
+          ]
+        },
+        {
+          "id": "802",
+          "name": "Nereid",
+          "facts": [
+            "Nereid's orbit is one of the most stretched paths of any moon.",
+            "Nereid swings from about 1.4 million kilometers out to about 9.6 million kilometers.",
+            "One trip around Neptune takes about a year."
+          ]
+        },
+        {
+          "id": "806",
+          "name": "Galatea",
+          "facts": [
+            "Galatea is a small inner moon of Neptune.",
+            "Galatea orbits Neptune in about 10 hours.",
+            "Galatea orbits just inside Neptune's narrow Adams ring."
+          ]
+        },
+        {
+          "id": "805",
+          "name": "Despina",
+          "facts": [
+            "Despina is a small moon tucked close to Neptune, inside the orbit of Galatea.",
+            "One trip around Neptune takes about 8 hours.",
+            "Despina travels in the same direction Neptune spins."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "999",
+      "name": "Pluto",
+      "kind": "dwarf",
+      "facts": [
+        "Charon does not really orbit Pluto — they orbit each other, circling an empty spot in space between them.",
+        "Pluto and Charon keep the same face toward each other.",
+        "Pluto also has four small moons: Styx, Nix, Kerberos, and Hydra."
+      ],
+      "moons": [
+        {
+          "id": "901",
+          "name": "Charon",
+          "facts": [
+            "Charon is about half as wide as Pluto, huge for a moon.",
+            "Because Charon is so big for a moon, it pulls Pluto into a circle too — they swing around an empty spot between them.",
+            "Each one keeps the same face toward the other."
+          ]
+        },
+        {
+          "id": "902",
+          "name": "Nix",
+          "facts": [
+            "Nix is a small moon of Pluto, only about 45 kilometers across.",
+            "Nix tumbles as it orbits, instead of keeping one face toward Pluto.",
+            "Astronomers place Nix farther out than Styx and closer in than Hydra."
+          ]
+        },
+        {
+          "id": "903",
+          "name": "Hydra",
+          "facts": [
+            "Hydra is the farthest of Pluto's moons.",
+            "Hydra is a small, bright chunk of ice.",
+            "It tumbles as it orbits, so different sides turn toward Pluto."
+          ]
+        },
+        {
+          "id": "904",
+          "name": "Kerberos",
+          "facts": [
+            "Kerberos is a small moon between Nix and Hydra.",
+            "Kerberos is only about 28 kilometers across.",
+            "Astronomers found Kerberos with the Hubble Space Telescope."
+          ]
+        },
+        {
+          "id": "905",
+          "name": "Styx",
+          "facts": [
+            "Styx is Pluto's smallest moon, about 10 kilometers across.",
+            "Styx is the closest of the four small moons to Pluto and Charon.",
+            "Styx was the last of Pluto's moons to be found."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "136199",
+      "name": "Eris",
+      "kind": "dwarf",
+      "facts": [
+        "Eris is a dwarf planet about as wide as Pluto.",
+        "Eris has one known moon, Dysnomia.",
+        "Eris travels on a long, stretched path far beyond Neptune."
+      ],
+      "moons": [
+        {
+          "id": "120136199",
+          "name": "Dysnomia",
+          "facts": [
+            "Dysnomia is Eris's only known moon.",
+            "Dysnomia is about 615 kilometers across.",
+            "One trip around Eris takes about 16 days."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "136108",
+      "name": "Haumea",
+      "kind": "dwarf",
+      "facts": [
+        "Haumea spins once in about 4 hours, faster than any planet.",
+        "That fast spin stretches Haumea into an oval shape.",
+        "Haumea has two moons, Hi'iaka and Namaka."
+      ],
+      "moons": [
+        {
+          "id": "120136108",
+          "name": "Hi'iaka",
+          "facts": [
+            "Hi'iaka is the larger moon of Haumea.",
+            "Hi'iaka orbits farther out than Namaka, and one trip takes about 49 days.",
+            "The name comes from a daughter of Haumea in Hawaiian stories."
+          ]
+        },
+        {
+          "id": "220136108",
+          "name": "Namaka",
+          "facts": [
+            "Namaka is the smaller, closer moon of Haumea.",
+            "Namaka's path is more stretched than Hi'iaka's.",
+            "One trip around Haumea takes about 18 days."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "136472",
+      "name": "Makemake",
+      "kind": "dwarf",
+      "facts": [
+        "Makemake is a dwarf planet farther from the Sun than Pluto.",
+        "Makemake spins once in about 23 hours, close to an Earth day.",
+        "Makemake has one known moon, found in 2015."
+      ],
+      "moons": [
+        {
+          "id": "s2015_mk2",
+          "name": "S/2015 (136472) 1",
+          "facts": [
+            "This moon is nicknamed MK2. It does not have a common name yet.",
+            "MK2 is about 175 kilometers across.",
+            "This page does not include MK2's orbit, so its path is not drawn."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "225088",
+      "name": "Gonggong",
+      "kind": "dwarf",
+      "facts": [
+        "Gonggong is a dwarf planet on a stretched path beyond Neptune.",
+        "Gonggong is smaller across than Pluto and Eris.",
+        "Gonggong has one known moon, Xiangliu."
+      ],
+      "moons": [
+        {
+          "id": "xiangliu",
+          "name": "Xiangliu",
+          "facts": [
+            "Xiangliu is the moon of Gonggong.",
+            "Xiangliu is about 100 kilometers across.",
+            "The name comes from a serpent in Chinese stories, matching Gonggong."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "90377",
+      "name": "Sedna",
+      "kind": "dwarf",
+      "facts": [
+        "Sedna stays far from the Sun. Even its closest point is farther than Pluto.",
+        "One trip around the Sun takes Sedna more than 10,000 Earth years.",
+        "Sedna has no known moon."
+      ],
+      "moons": []
+    },
+    {
+      "id": "1",
+      "name": "Ceres",
+      "kind": "dwarf",
+      "facts": [
+        "Ceres is the only dwarf planet in the asteroid belt, between Mars and Jupiter.",
+        "Ceres is much smaller than Earth's Moon.",
+        "Ceres has no known moon."
+      ],
+      "moons": []
+    }
+  ]
+}

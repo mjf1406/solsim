@@ -80,8 +80,7 @@ export function SystemOrbitModelSidebarPortal({
               <span className="font-medium text-sidebar-foreground">
                 Keplerian
               </span>{" "}
-              draws the oval from the snapshot. Bodies move faster when they are
-              closer to the host.
+              draws the real oval. Bodies move faster when they are closer in.
             </p>
           </div>
         </CollapsibleContent>

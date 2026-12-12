@@ -17,13 +17,17 @@ import { useDisplayCalibration } from "@/hooks/use-display-calibration"
 import { useAssumedDistanceFitViewportWidthPx } from "@/hooks/use-distance-scale"
 import { anyOrbitInsideHostDisk } from "@/lib/solar-system/systems/barycenter-math"
 import { fetchPlanetarySystemsCatalog } from "@/lib/solar-system/systems/system-catalog"
+import { fetchPlanetaryFactsCatalog } from "@/lib/solar-system/systems/system-facts"
 import {
   visibleOrbitRadiiKm,
   type SatelliteDisplayFilter,
 } from "@/lib/solar-system/systems/satellite-filter"
 import {
   buildPlanetarySystemModel,
+  HOST_LOCAL_ID,
+  satelliteLocalId,
   sideBySideOrigins,
+  systemBodyId,
   type PlanetarySystemModel,
 } from "@/lib/solar-system/systems/system-model"
 import {
@@ -44,6 +48,11 @@ import {
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
+import {
+  evaluateSystemLearning,
+  isTopicId,
+  type TopicId,
+} from "@/lib/solar-system/systems/system-topics"
 import { fetchSolarSystemJson } from "@/routes/_app/solar-system/size/-data"
 
 import { CompareSystemsSidebarPortal } from "../-components/compare-systems-sidebar-panel"
@@ -73,15 +82,16 @@ export const Route = createFileRoute("/_app/solar-system/systems/$systemId/")({
     if (!entry) {
       throw new Error(`No planetary system named “${params.systemId}”.`)
     }
-    const [json, catalog] = await Promise.all([
+    const [json, catalog, facts] = await Promise.all([
       fetchSolarSystemJson(),
       fetchPlanetarySystemsCatalog(),
+      fetchPlanetaryFactsCatalog(),
     ])
     const model = buildPlanetarySystemModel(json, catalog, entry.slug)
     if (!model) {
       throw new Error(`${entry.name} is not in the solar system snapshot.`)
     }
-    return { json, catalog, model }
+    return { json, catalog, facts, model }
   },
   errorComponent: SystemsRouteError,
   component: PlanetarySystemPage,
@@ -119,13 +129,47 @@ function nextScaleStopSliderValue(
   return snapStops[(bestIndex + 1) % snapStops.length]?.sliderValue ?? null
 }
 
+function topicFromSearch(topic: string | undefined): TopicId | null {
+  return topic && isTopicId(topic) ? topic : null
+}
+
+function revealTopicBodies(
+  filter: SatelliteDisplayFilter,
+  model: PlanetarySystemModel,
+  localIds: readonly string[]
+): SatelliteDisplayFilter {
+  const next = { kindVisibility: { ...filter.kindVisibility } }
+  let changed = false
+  for (const localId of localIds) {
+    if (localId === HOST_LOCAL_ID) {
+      if (next.kindVisibility.host !== "visible") {
+        next.kindVisibility.host = "visible"
+        changed = true
+      }
+      continue
+    }
+    const satellite = model.satellites.find(
+      (item) => satelliteLocalId(item) === localId
+    )
+    if (!satellite) continue
+    if (next.kindVisibility[satellite.category] !== "visible") {
+      next.kindVisibility[satellite.category] = "visible"
+      changed = true
+    }
+  }
+  return changed ? next : filter
+}
+
 function PlanetarySystemPage() {
-  const { model, json, catalog } = Route.useLoaderData()
+  const { model, json, catalog, facts } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
 
   const [selectedBodyId, setSelectedBodyId] = useState<string | null>(
     () => search.body ?? null
+  )
+  const [activeTopicId, setActiveTopicId] = useState<TopicId | null>(() =>
+    topicFromSearch(search.topic)
   )
   const [filter, setFilter] = useState<SatelliteDisplayFilter>(() =>
     systemsSearchToFilter(search)
@@ -276,8 +320,32 @@ function PlanetarySystemPage() {
     setCompareSlugs(
       parseCompareSlugs(search.compare).filter((slug) => slug !== model.slug)
     )
+    setActiveTopicId(topicFromSearch(search.topic))
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [model.slug, search])
+
+  const learning = useMemo(
+    () => evaluateSystemLearning(model, facts),
+    [facts, model]
+  )
+
+  useEffect(() => {
+    if (!activeTopicId) return
+    const topic = learning.topics.find((item) => item.id === activeTopicId)
+    /* eslint-disable react-hooks/set-state-in-effect -- topic opens a body, filter, and view */
+    if (!topic) {
+      setActiveTopicId(null)
+      return
+    }
+    if (topic.viewHint.barycenter) setBarycenterEnabled(true)
+    if (topic.viewHint.kepler) setOrbitModel("kepler")
+    setFilter((prev) => revealTopicBodies(prev, model, topic.focusLocalIds))
+    const bodyId = systemBodyId(model.slug, topic.primaryLocalId)
+    setSelectedBodyId(bodyId)
+    setCenterOnBodyId(bodyId)
+    setCenterOnBodyToken((token) => token + 1)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [activeTopicId, learning, model])
 
   useSyncCanvasScaleFromSearchZoom(
     search.zoom_size,
@@ -305,6 +373,7 @@ function PlanetarySystemPage() {
       compareMode,
       rotationEnabled,
       revolutionEnabled,
+      topicId: activeTopicId,
     })
     const nextSearch = parseSystemsRouteSearch(partial)
     const id = window.setTimeout(() => {
@@ -325,6 +394,7 @@ function PlanetarySystemPage() {
     scaleLinked,
     selectedBodyId,
     sizeScale.debouncedPxPerKm,
+    activeTopicId,
   ])
 
   const compareKey = compareSlugs.join(",")
@@ -381,11 +451,34 @@ function PlanetarySystemPage() {
       orbitRadiiKm: visibleOrbitRadiiKm(model, filter),
     })
 
+  const onCanvasSelect = useCallback((bodyId: string) => {
+    setActiveTopicId(null)
+    setSelectedBodyId(bodyId)
+  }, [])
+
   const onJump = useCallback((bodyId: string) => {
+    setActiveTopicId(null)
     setSelectedBodyId(bodyId)
     setCenterOnBodyId(bodyId)
     setCenterOnBodyToken((token) => token + 1)
   }, [])
+
+  const onSelectTopic = useCallback((topicId: TopicId) => {
+    setActiveTopicId(topicId)
+  }, [])
+
+  const onShowOverview = useCallback(() => {
+    setActiveTopicId(null)
+    setSelectedBodyId(null)
+  }, [])
+
+  const highlightedBodyIds = useMemo(() => {
+    const topic = learning.topics.find((item) => item.id === activeTopicId)
+    if (!topic) return []
+    return topic.focusLocalIds.map((localId) =>
+      systemBodyId(model.slug, localId)
+    )
+  }, [activeTopicId, learning, model.slug])
 
   const onToggleCompare = useCallback((slug: SystemSlug) => {
     setCompareSlugs((prev) =>
@@ -410,7 +503,8 @@ function PlanetarySystemPage() {
           paused={paused}
           simSpeedSecondsPerWallSecond={simSpeed}
           selectedBodyId={selectedBodyId}
-          onBodySelect={setSelectedBodyId}
+          highlightedBodyIds={highlightedBodyIds}
+          onBodySelect={onCanvasSelect}
           centerOnBodyId={centerOnBodyId}
           centerOnBodyToken={centerOnBodyToken}
           compareMode={compareMode}
@@ -426,8 +520,8 @@ function PlanetarySystemPage() {
             className="fixed top-[calc(var(--app-header-h)+0.75rem)] left-1/2 z-20 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 rounded-xl border border-amber-200/30 bg-[#020617]/90 px-3 py-2 text-xs leading-snug text-amber-50 shadow-lg"
           >
             <p>
-              Size is larger than distance, so some orbits sit inside the
-              enlarged {model.name} disk.
+              The size scale is larger than the distance scale, so some orbits
+              are drawn inside the enlarged {model.name}.
             </p>
             <Button
               type="button"
@@ -521,6 +615,12 @@ function PlanetarySystemPage() {
           pxPerKmSize={sizeScale.pxPerKm}
           barycenterEnabled={barycenterEnabled}
           onBarycenterEnabledChange={setBarycenterEnabled}
+          facts={facts}
+          learning={learning}
+          activeTopicId={activeTopicId}
+          onSelectTopic={onSelectTopic}
+          onShowOverview={onShowOverview}
+          onSelectBody={onJump}
         />
       </div>
     </TooltipProvider>

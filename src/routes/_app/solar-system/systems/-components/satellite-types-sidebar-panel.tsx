@@ -76,7 +76,7 @@ export const SatelliteTypesSidebarPortal = memo(
         detailContent:
           kindItems.length === 0 ? (
             <p className="text-[11px] text-sidebar-foreground/60">
-              None in this snapshot.
+              None on this page.
             </p>
           ) : (
             <ul className="space-y-1 border-l border-sidebar-border/60 pl-2">
@@ -131,13 +131,14 @@ export const SatelliteTypesSidebarPortal = memo(
                 <span className="font-medium text-sidebar-foreground">
                   Major
                 </span>{" "}
-                shows the host and the moons that appear on the Size page.
+                shows the planet or dwarf planet and the moons that appear on
+                the Size page.
               </p>
               <p>
                 <span className="font-medium text-sidebar-foreground">
                   Natural
                 </span>{" "}
-                adds every other moon in the snapshot.
+                adds every other moon.
               </p>
               <p>
                 <span className="font-medium text-sidebar-foreground">All</span>{" "}

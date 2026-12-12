@@ -21,9 +21,22 @@ export type CatalogOrbitalBand = {
   description?: string
 }
 
+export type CatalogPlanetaryRing = {
+  id: string
+  name: string
+  /** Distance from the host center to the inner edge, in km. */
+  innerRadiusKm: number
+  /** Distance from the host center to the outer edge, in km. */
+  outerRadiusKm: number
+  /** Catalog ids of moons that orbit at a ring edge. */
+  shepherdMoonIds?: string[]
+  description?: string
+}
+
 export type CatalogSystemEntry = {
   artificialSatellites?: CatalogArtificialSatellite[]
   orbitalBands?: CatalogOrbitalBand[]
+  planetaryRings?: CatalogPlanetaryRing[]
 }
 
 export type PlanetarySystemsCatalog = {

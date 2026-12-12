@@ -11,6 +11,10 @@ import {
   isSystemSlug,
   type SystemSlug,
 } from "@/lib/solar-system/systems/system-registry"
+import {
+  isTopicId,
+  type TopicId,
+} from "@/lib/solar-system/systems/system-topics"
 
 export type CompareMode = "sideBySide" | "concentric"
 
@@ -33,6 +37,8 @@ export type SystemsRouteSearch = {
   spin?: boolean
   /** Omitted when orbits advance (the default). */
   revolve?: boolean
+  /** Open lesson. Omitted on the system overview. */
+  topic?: TopicId
 }
 
 const PRESETS = new Set<SatellitePresetId>(["major", "natural", "all"])
@@ -70,6 +76,12 @@ function parseBool(value: unknown): boolean | undefined {
     if (text === "1" || text === "true") return true
     if (text === "0" || text === "false") return false
   }
+  return undefined
+}
+
+function parseTopic(value: unknown): TopicId | undefined {
+  const text = parseStringParam(value)
+  if (text && isTopicId(text)) return text
   return undefined
 }
 
@@ -149,6 +161,7 @@ export function serializeSystemsPageSearch(opts: {
   compareMode: CompareMode
   rotationEnabled: boolean
   revolutionEnabled: boolean
+  topicId?: TopicId | null
 }): Partial<SystemsRouteSearch> {
   const out: Partial<SystemsRouteSearch> = {}
   if (opts.selectedBodyId) out.body = opts.selectedBodyId
@@ -170,6 +183,7 @@ export function serializeSystemsPageSearch(opts: {
   if (opts.compareMode !== "sideBySide") out.compare_mode = opts.compareMode
   if (!opts.rotationEnabled) out.spin = false
   if (!opts.revolutionEnabled) out.revolve = false
+  if (opts.topicId) out.topic = opts.topicId
   return out
 }
 
@@ -194,6 +208,7 @@ export function parseSystemsRouteSearch(
       compare_mode: parseCompareMode(search.compare_mode),
       spin: parseBool(search.spin),
       revolve: parseBool(search.revolve),
+      topic: parseTopic(search.topic),
     }),
   }
 

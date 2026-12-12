@@ -73,6 +73,40 @@ describe("posesAtSimTime", () => {
     expect(placedMoon.xKm - poses.hostXKm).toBeCloseTo(100, 6)
   })
 
+  it("keeps a mutually locked host facing the primary moon", () => {
+    const shared = {
+      hostRotationPeriodH: 24,
+      barycenterOffsetKm: 10,
+      primarySatelliteId: "moon",
+      barycenterEnabled: false,
+      revolutionEnabled: true,
+      rotationEnabled: true,
+      orbitModel: "circle" as const,
+      simTimeSec: 250,
+      satellites: [moon],
+    }
+    const locked = posesAtSimTime({
+      ...shared,
+      hostLockedToSatelliteId: "moon",
+    })
+    const placed = locked.satellites.find((row) => row.id === "moon")!
+    const aim = Math.atan2(
+      placed.yKm - locked.hostYKm,
+      placed.xKm - locked.hostXKm
+    )
+    expect(locked.hostSpinRad).toBeCloseTo(aim, 5)
+
+    const free = posesAtSimTime(shared)
+    expect(free.hostSpinRad).not.toBeCloseTo(aim, 1)
+
+    const paused = posesAtSimTime({
+      ...shared,
+      hostLockedToSatelliteId: "moon",
+      rotationEnabled: false,
+    })
+    expect(paused.hostSpinRad).toBe(0)
+  })
+
   it("flags a low orbit that sits inside an enlarged host disk", () => {
     expect(
       anyOrbitInsideHostDisk({

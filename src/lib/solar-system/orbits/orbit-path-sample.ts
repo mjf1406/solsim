@@ -48,7 +48,33 @@ export function circularOrbitPath(opts: {
   }
 }
 
-/** Keplerian ellipse in the orbital plane — stub uses circle at semi-major axis until implemented. */
+function wrapAngle(angle: number): number {
+  const turn = Math.PI * 2
+  let value = angle % turn
+  if (value < 0) value += turn
+  return value
+}
+
+/** Solve Kepler's equation M = E - e sin E for the eccentric anomaly. */
+function eccentricAnomaly(meanAnomaly: number, eccentricity: number): number {
+  let anomaly = eccentricity < 0.8 ? meanAnomaly : Math.PI
+  for (let step = 0; step < 15; step += 1) {
+    const slope = 1 - eccentricity * Math.cos(anomaly)
+    if (Math.abs(slope) < 1e-12) break
+    const next =
+      anomaly -
+      (anomaly - eccentricity * Math.sin(anomaly) - meanAnomaly) / slope
+    if (Math.abs(next - anomaly) < 1e-12) return next
+    anomaly = next
+  }
+  return anomaly
+}
+
+/**
+ * Ellipse with the host at one focus.
+ * Time moves by mean anomaly, so the body is faster near the close end.
+ * Inclination is not drawn: the canvas stays top-down in the orbital plane.
+ */
 export function keplerOrbitPath(opts: {
   semiMajorAxisKm: number
   eccentricity: number | null
@@ -69,35 +95,31 @@ export function keplerOrbitPath(opts: {
     return circularOrbitPath({ radiusKm: a, phaseRad })
   }
 
-  const b = a * Math.sqrt(1 - e * e)
+  const semiMinor = a * Math.sqrt(1 - e * e)
+  const cosOmega = Math.cos(omega)
+  const sinOmega = Math.sin(omega)
+
+  const pointAtEccentricAnomaly = (anomaly: number): OrbitPathSampleKm => {
+    const x = a * (Math.cos(anomaly) - e)
+    const y = semiMinor * Math.sin(anomaly)
+    return {
+      xKm: x * cosOmega - y * sinOmega,
+      yKm: x * sinOmega + y * cosOmega,
+    }
+  }
 
   return {
     samplePathKm(steps) {
       const n = Math.max(8, Math.floor(steps))
       const out: OrbitPathSampleKm[] = []
       for (let i = 0; i < n; i++) {
-        const t = (i / n) * Math.PI * 2 + phaseRad
-        const x = a * Math.cos(t)
-        const y = b * Math.sin(t)
-        const c = Math.cos(omega)
-        const s = Math.sin(omega)
-        out.push({
-          xKm: x * c - y * s,
-          yKm: x * s + y * c,
-        })
+        out.push(pointAtEccentricAnomaly((i / n) * Math.PI * 2))
       }
       return out
     },
     positionAtFractionKm(f) {
-      const t = f * Math.PI * 2 + phaseRad
-      const x = a * Math.cos(t)
-      const y = b * Math.sin(t)
-      const c = Math.cos(omega)
-      const s = Math.sin(omega)
-      return {
-        xKm: x * c - y * s,
-        yKm: x * s + y * c,
-      }
+      const mean = wrapAngle(f * Math.PI * 2 + phaseRad)
+      return pointAtEccentricAnomaly(eccentricAnomaly(mean, e))
     },
   }
 }
@@ -121,7 +143,7 @@ export function buildOrbitPathForBody(
   const phaseRad = defaultPhaseRad(body)
   const radiusKm =
     body.kind === "moon"
-      ? body.semiMajorAxisKm ?? body.moonOrbitKm
+      ? (body.semiMajorAxisKm ?? body.moonOrbitKm)
       : body.semiMajorAxisKm
 
   if (radiusKm == null || !Number.isFinite(radiusKm) || radiusKm <= 0) {
