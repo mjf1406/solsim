@@ -126,7 +126,7 @@ function AppShellLayout() {
         <SidebarContent className="min-h-0">
           <div
             ref={setLeftSidebarContentMount}
-            className="flex min-h-0 flex-1 flex-col gap-2 p-2"
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden p-2"
           />
         </SidebarContent>
         <SidebarFooter className="gap-0 p-0">
@@ -155,7 +155,7 @@ function AppShellLayout() {
             <SidebarContent className="min-h-0">
               <div
                 ref={setRightSidebarContentMount}
-                className="flex min-h-0 flex-1 flex-col gap-2 p-2"
+                className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden p-2"
               />
             </SidebarContent>
           </Sidebar>

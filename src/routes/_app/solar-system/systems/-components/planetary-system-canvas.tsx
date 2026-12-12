@@ -1,0 +1,779 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react"
+
+import { BODY_CLASS_STYLE } from "@/lib/constants"
+import { posesAtSimTime } from "@/lib/solar-system/systems/barycenter-math"
+import { kindIsVisible } from "@/lib/solar-system/systems/satellite-filter"
+import type { SatelliteDisplayFilter } from "@/lib/solar-system/systems/satellite-filter"
+import {
+  HOST_LOCAL_ID,
+  satelliteLocalId,
+  systemBodyId,
+  type PlanetarySystemModel,
+} from "@/lib/solar-system/systems/system-model"
+import { stablePhaseRad } from "@/lib/solar-system/systems/system-time"
+import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
+import { cn } from "@/lib/utils"
+
+const ORBIT_STEPS = 72
+const MAX_ORBIT_PX = 14_000
+const FOLLOW_EASE = 0.22
+
+const COMPARE_TINTS = ["#38bdf8", "#fb923c", "#a3e635", "#e879f9", "#facc15"]
+
+export type CompareMode = "sideBySide" | "concentric"
+
+export type SystemCanvasInstance = {
+  model: PlanetarySystemModel
+  originXKm: number
+  originYKm: number
+  tint: string | null
+}
+
+type DrawOrbit = {
+  key: string
+  bodyId: string
+  points: string
+  stroke: string
+  width: number
+  opacity: number
+  dash?: string
+}
+
+type DrawBand = {
+  key: string
+  cx: number
+  cy: number
+  rInner: number | null
+  rOuter: number
+  label: string
+  labelX: number
+  labelY: number
+  stroke: string
+}
+
+type DrawBody = {
+  id: string
+  name: string
+  cx: number
+  cy: number
+  diameterPx: number
+  spinRad: number
+  src: string | null
+  showMeridian: boolean
+  lockX: number | null
+  lockY: number | null
+  showLabel: boolean
+  tint: string | null
+}
+
+type DrawOrigin = {
+  slug: string
+  name: string
+  cx: number
+  cy: number
+  labelOffsetY: number
+  draggable: boolean
+  showCrosshair: boolean
+  wobbleR: number
+}
+
+type WorldKm = { xKm: number; yKm: number }
+
+function drawDiameterPx(
+  diameterKm: number,
+  pxPerKmSize: number,
+  minPx: number
+): number {
+  const raw = diameterKm * pxPerKmSize
+  if (!Number.isFinite(raw) || raw < 1) return minPx
+  return raw
+}
+
+function orbitStyle(
+  category: "majorMoon" | "otherMoon" | "artificial",
+  tint: string | null,
+  selected: boolean
+): { stroke: string; width: number; opacity: number; dash?: string } {
+  if (tint) {
+    return {
+      stroke: tint,
+      width: selected ? 2 : 1.25,
+      opacity: selected ? 0.95 : 0.7,
+      dash: "6 5",
+    }
+  }
+  if (category === "artificial") {
+    return {
+      stroke: "#67e8f9",
+      width: selected ? 1.75 : 1,
+      opacity: selected ? 0.95 : 0.65,
+      dash: "2 4",
+    }
+  }
+  const style = BODY_CLASS_STYLE["natural-satellite"]
+  return {
+    stroke: style.color,
+    width: selected ? style.width + 0.6 : style.width,
+    opacity: selected ? 0.9 : style.alpha,
+    dash: style.dash.length > 0 ? style.dash.join(" ") : undefined,
+  }
+}
+
+function worldOfBody(
+  systems: readonly SystemCanvasInstance[],
+  bodyId: string,
+  simTimeSec: number,
+  flags: {
+    barycenterEnabled: boolean
+    revolutionEnabled: boolean
+    rotationEnabled: boolean
+    orbitModel: OrbitPathModel
+  }
+): WorldKm | null {
+  for (const system of systems) {
+    const poses = posesAtSimTime({
+      hostRotationPeriodH: system.model.host.rotationPeriodH,
+      barycenterOffsetKm: system.model.barycenter.offsetKm,
+      primarySatelliteId: system.model.barycenter.primaryMoonId,
+      barycenterEnabled: flags.barycenterEnabled,
+      revolutionEnabled: flags.revolutionEnabled,
+      rotationEnabled: flags.rotationEnabled,
+      orbitModel: flags.orbitModel,
+      simTimeSec,
+      satellites: system.model.satellites.map((satellite) => ({
+        id: satellite.id,
+        semiMajorAxisKm: satellite.semiMajorAxisKm,
+        eccentricity: satellite.eccentricity,
+        argPeriRad: satellite.argPeriRad,
+        periodSec: satellite.periodSec,
+        rotationPeriodH: satellite.rotationPeriodH,
+        tidalLocked: satellite.tidalLocked,
+        phaseRad: stablePhaseRad(satelliteLocalId(satellite)),
+      })),
+    })
+    const slug = system.model.slug
+    if (bodyId === systemBodyId(slug, HOST_LOCAL_ID)) {
+      return {
+        xKm: system.originXKm + poses.hostXKm,
+        yKm: system.originYKm + poses.hostYKm,
+      }
+    }
+    for (const satellite of system.model.satellites) {
+      if (bodyId !== systemBodyId(slug, satelliteLocalId(satellite))) continue
+      const placed = poses.satellites.find((row) => row.id === satellite.id)
+      if (!placed) return null
+      return {
+        xKm: system.originXKm + placed.xKm,
+        yKm: system.originYKm + placed.yKm,
+      }
+    }
+  }
+  return null
+}
+
+export function PlanetarySystemCanvas({
+  systems,
+  filter,
+  pxPerKmSize,
+  pxPerKmDistance,
+  orbitModel,
+  barycenterEnabled,
+  rotationEnabled,
+  revolutionEnabled,
+  paused,
+  simSpeedSecondsPerWallSecond,
+  selectedBodyId,
+  onBodySelect,
+  centerOnBodyId,
+  centerOnBodyToken,
+  compareMode,
+  onOriginChange,
+  onZoomDistanceBy,
+}: {
+  systems: readonly SystemCanvasInstance[]
+  filter: SatelliteDisplayFilter
+  pxPerKmSize: number
+  pxPerKmDistance: number
+  orbitModel: OrbitPathModel
+  barycenterEnabled: boolean
+  rotationEnabled: boolean
+  revolutionEnabled: boolean
+  paused: boolean
+  simSpeedSecondsPerWallSecond: number
+  selectedBodyId: string | null
+  onBodySelect: (bodyId: string) => void
+  centerOnBodyId: string | null
+  centerOnBodyToken: number
+  compareMode: CompareMode
+  onOriginChange: (slug: string, origin: { xKm: number; yKm: number }) => void
+  onZoomDistanceBy?: (factor: number) => void
+}) {
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const [viewport, setViewport] = useState({ w: 0, h: 0 })
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [simTimeSec, setSimTimeSec] = useState(0)
+  const [followId, setFollowId] = useState<string | null>(null)
+  const panDragRef = useRef<{
+    kind: "pan" | "origin"
+    slug?: string
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+  } | null>(null)
+  const panRef = useRef(pan)
+  const pxRef = useRef(pxPerKmDistance)
+
+  useLayoutEffect(() => {
+    panRef.current = pan
+  }, [pan])
+  useLayoutEffect(() => {
+    pxRef.current = pxPerKmDistance
+  }, [pxPerKmDistance])
+
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
+    const measure = () => {
+      setViewport({ w: wrapper.clientWidth, h: wrapper.clientHeight })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(wrapper)
+    return () => observer.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (centerOnBodyToken <= 0) return
+    setFollowId(centerOnBodyId)
+  }, [centerOnBodyId, centerOnBodyToken])
+
+  useEffect(() => {
+    const moving = !paused && (rotationEnabled || revolutionEnabled)
+    if (!moving) return
+    let frame = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      setSimTimeSec((time) => time + dt * simSpeedSecondsPerWallSecond)
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [paused, revolutionEnabled, rotationEnabled, simSpeedSecondsPerWallSecond])
+
+  useLayoutEffect(() => {
+    if (!followId) return
+    const world = worldOfBody(systems, followId, simTimeSec, {
+      barycenterEnabled,
+      revolutionEnabled,
+      rotationEnabled,
+      orbitModel,
+    })
+    if (!world || !(pxPerKmDistance > 0)) return
+    const targetX = -world.xKm * pxPerKmDistance
+    const targetY = -world.yKm * pxPerKmDistance
+    setPan((prev) => {
+      const dx = targetX - prev.x
+      const dy = targetY - prev.y
+      if (Math.hypot(dx, dy) < 0.6) return prev
+      return {
+        x: prev.x + dx * FOLLOW_EASE,
+        y: prev.y + dy * FOLLOW_EASE,
+      }
+    })
+  }, [
+    barycenterEnabled,
+    followId,
+    orbitModel,
+    pxPerKmDistance,
+    revolutionEnabled,
+    rotationEnabled,
+    simTimeSec,
+    systems,
+  ])
+
+  const toScreen = useCallback(
+    (xKm: number, yKm: number) => {
+      const cx = viewport.w / 2 + pan.x
+      const cy = viewport.h / 2 + pan.y
+      return {
+        sx: cx + xKm * pxPerKmDistance,
+        sy: cy + yKm * pxPerKmDistance,
+      }
+    },
+    [pan.x, pan.y, pxPerKmDistance, viewport.h, viewport.w]
+  )
+
+  const orbits: DrawOrbit[] = []
+  const bands: DrawBand[] = []
+  const bodies: DrawBody[] = []
+  const origins: DrawOrigin[] = []
+
+  if (viewport.w > 16 && viewport.h > 16 && pxPerKmDistance > 0) {
+    systems.forEach((system, systemIndex) => {
+      const model = system.model
+      const poses = posesAtSimTime({
+        hostRotationPeriodH: model.host.rotationPeriodH,
+        barycenterOffsetKm: model.barycenter.offsetKm,
+        primarySatelliteId: model.barycenter.primaryMoonId,
+        barycenterEnabled,
+        revolutionEnabled,
+        rotationEnabled,
+        orbitModel,
+        simTimeSec,
+        satellites: model.satellites.map((satellite) => ({
+          id: satellite.id,
+          semiMajorAxisKm: satellite.semiMajorAxisKm,
+          eccentricity: satellite.eccentricity,
+          argPeriRad: satellite.argPeriRad,
+          periodSec: satellite.periodSec,
+          rotationPeriodH: satellite.rotationPeriodH,
+          tidalLocked: satellite.tidalLocked,
+          phaseRad: stablePhaseRad(satelliteLocalId(satellite)),
+        })),
+      })
+
+      const hostWorld = {
+        xKm: system.originXKm + poses.hostXKm,
+        yKm: system.originYKm + poses.hostYKm,
+      }
+      const hostScreen = toScreen(hostWorld.xKm, hostWorld.yKm)
+      const originScreen = toScreen(system.originXKm, system.originYKm)
+      const tint = system.tint
+
+      origins.push({
+        slug: model.slug,
+        name: model.name,
+        cx: originScreen.sx,
+        cy: originScreen.sy,
+        labelOffsetY: compareMode === "concentric" ? systemIndex * 18 : 0,
+        draggable: compareMode === "sideBySide",
+        showCrosshair: barycenterEnabled,
+        wobbleR: poses.wobbleRadiusKm * pxPerKmDistance,
+      })
+
+      if (kindIsVisible(filter, "host")) {
+        const diameterPx = drawDiameterPx(
+          model.host.diameterKm,
+          pxPerKmSize,
+          10
+        )
+        bodies.push({
+          id: systemBodyId(model.slug, HOST_LOCAL_ID),
+          name: model.name,
+          cx: hostScreen.sx,
+          cy: hostScreen.sy,
+          diameterPx,
+          spinRad: poses.hostSpinRad,
+          src: model.diskSrc,
+          showMeridian: true,
+          lockX: null,
+          lockY: null,
+          showLabel: true,
+          tint,
+        })
+      }
+
+      if (kindIsVisible(filter, "orbitalBand")) {
+        for (const band of model.bands) {
+          const outer = band.outerRadiusKm * pxPerKmDistance
+          if (!(outer > 1) || outer > MAX_ORBIT_PX) continue
+          const inner =
+            Math.abs(band.outerRadiusKm - band.innerRadiusKm) < 1
+              ? null
+              : band.innerRadiusKm * pxPerKmDistance
+          bands.push({
+            key: `${model.slug}:${band.id}`,
+            cx: hostScreen.sx,
+            cy: hostScreen.sy,
+            rInner: inner,
+            rOuter: outer,
+            label: band.name,
+            labelX: hostScreen.sx + outer,
+            labelY: hostScreen.sy,
+            stroke: tint ?? "#fbbf24",
+          })
+        }
+      }
+
+      for (const satellite of model.satellites) {
+        if (!kindIsVisible(filter, satellite.category)) continue
+        const placed = poses.satellites.find((row) => row.id === satellite.id)
+        if (!placed) continue
+        const bodyId = systemBodyId(model.slug, satelliteLocalId(satellite))
+        const selected = bodyId === selectedBodyId
+        const style = orbitStyle(satellite.category, tint, selected)
+        const radiusPx = satellite.semiMajorAxisKm * pxPerKmDistance
+        if (radiusPx > 1 && radiusPx <= MAX_ORBIT_PX) {
+          const samples = placed.orbit.samplePathKm(ORBIT_STEPS)
+          const points = samples
+            .map((point) => {
+              const screen = toScreen(
+                system.originXKm + poses.hostXKm + point.xKm,
+                system.originYKm + poses.hostYKm + point.yKm
+              )
+              return `${screen.sx.toFixed(1)},${screen.sy.toFixed(1)}`
+            })
+            .join(" ")
+          orbits.push({
+            key: bodyId,
+            bodyId,
+            points,
+            stroke: style.stroke,
+            width: style.width,
+            opacity: style.opacity,
+            dash: style.dash,
+          })
+        }
+
+        const screen = toScreen(
+          system.originXKm + placed.xKm,
+          system.originYKm + placed.yKm
+        )
+        const minPx = satellite.category === "artificial" ? 10 : 6
+        const diameterPx = drawDiameterPx(
+          satellite.diameterKm,
+          pxPerKmSize,
+          minPx
+        )
+        let lockX: number | null = null
+        let lockY: number | null = null
+        if (satellite.tidalLocked) {
+          const dx = hostScreen.sx - screen.sx
+          const dy = hostScreen.sy - screen.sy
+          const length = Math.hypot(dx, dy)
+          if (length > 1) {
+            const reach = diameterPx / 2 + 7
+            lockX = screen.sx + (dx / length) * reach
+            lockY = screen.sy + (dy / length) * reach
+          }
+        }
+        bodies.push({
+          id: bodyId,
+          name: satellite.name,
+          cx: screen.sx,
+          cy: screen.sy,
+          diameterPx,
+          spinRad: placed.spinRad,
+          src: satellite.diskSrc,
+          showMeridian: satellite.category !== "artificial",
+          lockX,
+          lockY,
+          showLabel:
+            selected || satellite.category === "artificial" || diameterPx >= 18,
+          tint,
+        })
+      }
+    })
+  }
+
+  bodies.sort((a, b) => b.diameterPx - a.diameterPx)
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (target instanceof Element) {
+      const originEl = target.closest("[data-origin-slug]")
+      const slug = originEl?.getAttribute("data-origin-slug")
+      if (slug) {
+        const system = systems.find((item) => item.model.slug === slug)
+        if (system && compareMode === "sideBySide") {
+          setFollowId(null)
+          panDragRef.current = {
+            kind: "origin",
+            slug,
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: system.originXKm,
+            originY: system.originYKm,
+          }
+          event.currentTarget.setPointerCapture(event.pointerId)
+          return
+        }
+      }
+      const bodyEl = target.closest("[data-body-id]")
+      const bodyId = bodyEl?.getAttribute("data-body-id")
+      if (bodyId) {
+        onBodySelect(bodyId)
+        return
+      }
+    }
+    if (event.button !== 0) return
+    setFollowId(null)
+    panDragRef.current = {
+      kind: "pan",
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: panRef.current.x,
+      originY: panRef.current.y,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = panDragRef.current
+    if (!drag) return
+    if (drag.kind === "origin" && drag.slug) {
+      const px = pxRef.current
+      if (!(px > 0)) return
+      onOriginChange(drag.slug, {
+        xKm: drag.originX + (event.clientX - drag.startX) / px,
+        yKm: drag.originY + (event.clientY - drag.startY) / px,
+      })
+      return
+    }
+    setPan({
+      x: drag.originX + (event.clientX - drag.startX),
+      y: drag.originY + (event.clientY - drag.startY),
+    })
+  }
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    panDragRef.current = null
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    } catch {
+      /* already released */
+    }
+  }
+
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      setFollowId(null)
+      if ((event.ctrlKey || event.metaKey) && onZoomDistanceBy) {
+        const factor = event.deltaY > 0 ? 0.9 : 1.1
+        onZoomDistanceBy(factor)
+        return
+      }
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1
+      setPan((prev) => ({
+        x: prev.x - event.deltaX * scale,
+        y: prev.y - event.deltaY * scale,
+      }))
+    }
+    wrapper.addEventListener("wheel", onWheel, { passive: false })
+    return () => wrapper.removeEventListener("wheel", onWheel)
+  }, [onZoomDistanceBy])
+
+  return (
+    <div
+      ref={wrapperRef}
+      className="fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] touch-none overflow-hidden bg-[#020617] select-none"
+      aria-label="Top-down view of a planetary system. Drag to pan. Ctrl-scroll to zoom distance. Click a body or its orbit to select it."
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden
+      >
+        {origins.map((origin) =>
+          origin.showCrosshair ? (
+            <g key={`bary-${origin.slug}`}>
+              {origin.wobbleR > 1 ? (
+                <circle
+                  cx={origin.cx}
+                  cy={origin.cy}
+                  r={origin.wobbleR}
+                  fill="none"
+                  stroke="#e2e8f0"
+                  strokeOpacity={0.45}
+                  strokeDasharray="3 4"
+                  strokeWidth={1}
+                />
+              ) : null}
+              <path
+                d={`M ${origin.cx - 7} ${origin.cy} H ${origin.cx + 7} M ${origin.cx} ${origin.cy - 7} V ${origin.cy + 7}`}
+                stroke="#e2e8f0"
+                strokeWidth={1.25}
+                strokeOpacity={0.85}
+              />
+            </g>
+          ) : null
+        )}
+        {bands.map((band) => (
+          <g key={band.key}>
+            <circle
+              cx={band.cx}
+              cy={band.cy}
+              r={band.rOuter}
+              fill="none"
+              stroke={band.stroke}
+              strokeOpacity={0.35}
+              strokeWidth={1}
+              strokeDasharray="4 6"
+            />
+            {band.rInner != null && band.rInner > 1 ? (
+              <circle
+                cx={band.cx}
+                cy={band.cy}
+                r={band.rInner}
+                fill="none"
+                stroke={band.stroke}
+                strokeOpacity={0.25}
+                strokeWidth={1}
+                strokeDasharray="2 6"
+              />
+            ) : null}
+          </g>
+        ))}
+        {orbits.map((orbit) => (
+          <g key={orbit.key}>
+            <polyline
+              points={orbit.points}
+              fill="none"
+              stroke="transparent"
+              strokeWidth={12}
+              className="pointer-events-auto cursor-pointer"
+              data-body-id={orbit.bodyId}
+            />
+            <polyline
+              points={orbit.points}
+              fill="none"
+              stroke={orbit.stroke}
+              strokeWidth={orbit.width}
+              strokeOpacity={orbit.opacity}
+              strokeDasharray={orbit.dash}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          </g>
+        ))}
+        {bodies.map((body) =>
+          body.lockX != null && body.lockY != null ? (
+            <line
+              key={`lock-${body.id}`}
+              x1={body.cx}
+              y1={body.cy}
+              x2={body.lockX}
+              y2={body.lockY}
+              stroke="#f8fafc"
+              strokeWidth={1.5}
+              strokeOpacity={0.85}
+            />
+          ) : null
+        )}
+      </svg>
+
+      {bands.map((band) => (
+        <span
+          key={`band-label-${band.key}`}
+          className="pointer-events-none absolute text-[10px] whitespace-nowrap text-amber-100/80"
+          style={{
+            left: band.labelX + 4,
+            top: band.labelY,
+            transform: "translateY(-50%)",
+          }}
+        >
+          {band.label}
+        </span>
+      ))}
+
+      {bodies.map((body) => {
+        const selected = body.id === selectedBodyId
+        return (
+          <div key={body.id}>
+            <button
+              type="button"
+              data-body-id={body.id}
+              className={cn("absolute rounded-full p-0", selected && "z-10")}
+              style={{
+                left: body.cx,
+                top: body.cy,
+                width: body.diameterPx,
+                height: body.diameterPx,
+                transform: `translate(-50%, -50%) rotate(${body.spinRad}rad)`,
+                boxShadow: selected
+                  ? "0 0 0 2px #38bdf8"
+                  : body.tint
+                    ? `0 0 0 2px ${body.tint}`
+                    : undefined,
+              }}
+              aria-label={body.name}
+              aria-pressed={selected}
+            >
+              {body.src ? (
+                <img
+                  src={body.src}
+                  alt=""
+                  draggable={false}
+                  className="h-full w-full rounded-full"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="absolute top-1/2 left-1/2 block size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-cyan-200"
+                />
+              )}
+              {body.showMeridian ? (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-1/2 h-0.5 w-1/2 -translate-y-1/2 bg-white/85"
+                />
+              ) : null}
+            </button>
+            {body.showLabel ? (
+              <span
+                className="pointer-events-none absolute text-[11px] whitespace-nowrap text-white"
+                style={{
+                  left: body.cx,
+                  top: body.cy + body.diameterPx / 2 + 4,
+                  transform: "translateX(-50%)",
+                  WebkitTextStroke: "2px #020617",
+                  paintOrder: "stroke fill",
+                }}
+              >
+                {body.name}
+              </span>
+            ) : null}
+          </div>
+        )
+      })}
+
+      {origins.map((origin) =>
+        systems.length > 1 || origin.showCrosshair ? (
+          <button
+            key={origin.slug}
+            type="button"
+            data-origin-slug={origin.draggable ? origin.slug : undefined}
+            className={cn(
+              "absolute z-20 rounded-full border border-white/20 bg-[#020617]/80 px-2 py-0.5 text-[11px] text-white",
+              origin.draggable
+                ? "cursor-grab active:cursor-grabbing"
+                : "cursor-default"
+            )}
+            style={{
+              left: origin.cx,
+              top: origin.cy - 16 - origin.labelOffsetY,
+              transform: "translate(-50%, -100%)",
+            }}
+            aria-label={
+              origin.draggable
+                ? `${origin.name} system. Drag to move it.`
+                : `${origin.name} system`
+            }
+          >
+            {origin.name}
+          </button>
+        ) : null
+      )}
+    </div>
+  )
+}
+
+export function tintForCompareIndex(index: number): string {
+  return COMPARE_TINTS[index % COMPARE_TINTS.length] ?? "#38bdf8"
+}

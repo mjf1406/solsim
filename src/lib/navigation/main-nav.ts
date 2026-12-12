@@ -1,3 +1,4 @@
+import { SYSTEM_REGISTRY } from "@/lib/solar-system/systems/system-registry"
 import {
   SIZE_PAGE_DEFAULT_LINK_SEARCH,
   type SizeRouteSearch,
@@ -9,6 +10,8 @@ export type MainNavChildLink = {
   /** When set, passed to TanStack `<Link search={…}>` (required for routes with `validateSearch`). */
   search?: SizeRouteSearch
   hash?: string
+  /** Path params for dynamic routes, such as `{ systemId: "earth" }`. */
+  params?: Record<string, string>
 }
 
 export type MainNavLink = {
@@ -16,6 +19,8 @@ export type MainNavLink = {
   to: string
   label: string
   hash?: string
+  search?: SizeRouteSearch
+  params?: Record<string, string>
 }
 
 export type MainNavGroup = {
@@ -26,19 +31,27 @@ export type MainNavGroup = {
 
 export type MainNavEntry = MainNavLink | MainNavGroup
 
+const planetSystems: MainNavChildLink[] = SYSTEM_REGISTRY.filter(
+  (entry) => entry.status === "ready"
+).map((entry) => ({
+  to: "/solar-system/systems/$systemId",
+  label: entry.name,
+  params: { systemId: entry.slug },
+}))
+
 export const mainNav: MainNavEntry[] = [
   { kind: "link", to: "/", label: "Home" },
   {
+    kind: "link",
+    to: "/solar-system/size",
+    label: "Size",
+    search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
+  },
+  { kind: "link", to: "/solar-system/distance", label: "Distance" },
+  {
     kind: "group",
-    label: "Solar System",
-    items: [
-      {
-        to: "/solar-system/size",
-        label: "Size",
-        search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
-      },
-      { to: "/solar-system/distance", label: "Distance" },
-    ],
+    label: "Planets",
+    items: planetSystems,
   },
   {
     kind: "group",

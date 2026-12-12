@@ -132,9 +132,6 @@ export function scaleModeLabel(mode: ScaleMode): string {
   }
 }
 
-/** Widest button label; used to reserve fixed cycle-button width. */
-export const SCALE_MODE_BUTTON_WIDTH_REF = "Adult bicycle"
-
 /**
  * Two-line captions for ticks under the log slider (hyphen + line break so the
  * block centers on the tick).
@@ -296,8 +293,9 @@ export function computeSliderRange(
 ): SliderRange {
   const pxPerKmByMode = SCALE_MODE_CYCLE.map((m) => pxPerKmForMode(m, pxPerMm))
   const extraPxFiltered =
-    extraStops?.map((s) => s.pxPerKm).filter((n) => n > 0 && Number.isFinite(n)) ??
-    []
+    extraStops
+      ?.map((s) => s.pxPerKm)
+      .filter((n) => n > 0 && Number.isFinite(n)) ?? []
   const band = [...pxPerKmByMode, ...extraPxFiltered]
   const lowest = Math.min(...band)
   const highest = Math.max(...band)
@@ -317,7 +315,11 @@ export function computeSliderRange(
   const extraSnapStops: ScaleSliderStop[] =
     extraStops?.map((s) => ({
       key: s.key,
-      sliderValue: pxPerKmToSliderValueWithRange(s.pxPerKm, minPxPerKm, maxPxPerKm),
+      sliderValue: pxPerKmToSliderValueWithRange(
+        s.pxPerKm,
+        minPxPerKm,
+        maxPxPerKm
+      ),
       caption: s.label,
     })) ?? []
 
@@ -338,14 +340,20 @@ function pxPerKmToSliderValueWithRange(
 }
 
 /** 0..1 slider value → pxPerKm via log10 mapping bounded by `range`. */
-export function sliderValueToPxPerKm(value: number, range: SliderRange): number {
+export function sliderValueToPxPerKm(
+  value: number,
+  range: SliderRange
+): number {
   const v = Math.min(1, Math.max(0, value))
   const lo = Math.log10(range.minPxPerKm)
   const hi = Math.log10(range.maxPxPerKm)
   return Math.pow(10, lo + v * (hi - lo))
 }
 
-export function pxPerKmToSliderValue(pxPerKm: number, range: SliderRange): number {
+export function pxPerKmToSliderValue(
+  pxPerKm: number,
+  range: SliderRange
+): number {
   return pxPerKmToSliderValueWithRange(
     pxPerKm,
     range.minPxPerKm,
@@ -358,6 +366,20 @@ export type ScaleSliderStop = {
   key: string
   sliderValue: number
   caption: string
+}
+
+/**
+ * Slider distance that still counts as sitting on a tick.
+ * Shared by the cycle-button label and resize so a visible selection stays put.
+ */
+export const SNAP_STOP_MATCH_TOLERANCE = 0.012
+
+/** True when two px/km values are the same scale (URL zoom is stored to 9 significant figures). */
+export function samePxPerKm(a: number, b: number): boolean {
+  if (!(a > 0) || !(b > 0) || !Number.isFinite(a) || !Number.isFinite(b)) {
+    return false
+  }
+  return Math.abs(a - b) <= 1e-5 * Math.max(a, b)
 }
 
 /** Caption for `pxPerKm = moonOnePx × 2**n` (n may be negative). */
@@ -521,22 +543,82 @@ export function snapStopSliderValueForPinchFactor(
   return stops[bestIndex]!.sliderValue
 }
 
+/** Nearest snap stop within `tolerance`, or `null` when the slider is between ticks. */
+export function nearestSnapStop(
+  sliderValue: number,
+  stops: readonly ScaleSliderStop[],
+  tolerance = 0.01
+): ScaleSliderStop | null {
+  let best: ScaleSliderStop | null = null
+  let bestDist = Infinity
+  for (const stop of stops) {
+    const distance = Math.abs(stop.sliderValue - sliderValue)
+    if (distance < bestDist) {
+      bestDist = distance
+      best = stop
+    }
+  }
+  if (!best || bestDist > tolerance) return null
+  return best
+}
+
 /** Nearest snap stop caption for cycle button labeling when using merged preset lists. */
 export function nearestSnapStopCaption(
   sliderValue: number,
-  stops: ScaleSliderStop[],
+  stops: readonly ScaleSliderStop[],
   tolerance = 0.01
 ): string | null {
-  let best: ScaleSliderStop | null = null
-  let bestDist = Infinity
-  for (const s of stops) {
-    const d = Math.abs(s.sliderValue - sliderValue)
-    if (d < bestDist) {
-      bestDist = d
-      best = s
+  return nearestSnapStop(sliderValue, stops, tolerance)?.caption ?? null
+}
+
+/**
+ * Log-range changed.
+ * Same calibration: stay on the same tick (Fit Mars still fits the new window).
+ * No tick, or calibration changed: keep the previous px/km.
+ */
+export function sliderValueAfterRangeChange(options: {
+  sliderValue: number
+  prevRange: SliderRange
+  nextRange: SliderRange
+  pxPerMmChanged: boolean
+  isCalibrated: boolean
+  alwaysUseLogRange?: boolean
+}): number {
+  const {
+    sliderValue,
+    prevRange,
+    nextRange,
+    pxPerMmChanged,
+    isCalibrated,
+    alwaysUseLogRange = false,
+  } = options
+
+  if (!pxPerMmChanged) {
+    const prevStops = computeSliderSnapStops(
+      prevRange,
+      isCalibrated,
+      alwaysUseLogRange
+    )
+    const selected = nearestSnapStop(
+      sliderValue,
+      prevStops,
+      SNAP_STOP_MATCH_TOLERANCE
+    )
+    if (selected) {
+      const nextStops = computeSliderSnapStops(
+        nextRange,
+        isCalibrated,
+        alwaysUseLogRange
+      )
+      const match = nextStops.find((stop) => stop.key === selected.key)
+      if (match) return match.sliderValue
     }
   }
-  return bestDist <= tolerance && best ? best.caption : null
+
+  return pxPerKmToSliderValue(
+    sliderValueToPxPerKm(sliderValue, prevRange),
+    nextRange
+  )
 }
 
 /**
@@ -592,7 +674,8 @@ export function computeScaleReadout(
 /** "1 px = 3,474.8 km" with adaptive precision. */
 export function formatKmPerPx(kmPerPx: number): string {
   if (!Number.isFinite(kmPerPx) || kmPerPx <= 0) return "—"
-  const digits = kmPerPx >= 1000 ? 0 : kmPerPx >= 1 ? 1 : kmPerPx >= 0.001 ? 4 : 6
+  const digits =
+    kmPerPx >= 1000 ? 0 : kmPerPx >= 1 ? 1 : kmPerPx >= 0.001 ? 4 : 6
   return `${kmPerPx.toLocaleString("en-US", { maximumFractionDigits: digits })} km`
 }
 

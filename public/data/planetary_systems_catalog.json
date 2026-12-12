@@ -1,0 +1,76 @@
+{
+  "systems": {
+    "399": {
+      "artificialSatellites": [
+        {
+          "id": "iss",
+          "name": "ISS",
+          "spanKm": 0.109,
+          "semiMajorAxisKm": 6786,
+          "periodHours": 1.548333,
+          "description": "The International Space Station. It orbits about 400 km above Earth's surface, once every 93 minutes.",
+          "referenceUrl": "https://www.nasa.gov/international-space-station/"
+        },
+        {
+          "id": "hubble",
+          "name": "Hubble",
+          "spanKm": 0.0132,
+          "semiMajorAxisKm": 6918,
+          "periodHours": 1.59,
+          "description": "The Hubble Space Telescope. It orbits a little higher than the space station, once every 95 minutes.",
+          "referenceUrl": "https://science.nasa.gov/mission/hubble/"
+        },
+        {
+          "id": "gps",
+          "name": "GPS",
+          "spanKm": 0.011,
+          "semiMajorAxisKm": 26560,
+          "periodHours": 11.97,
+          "description": "One GPS satellite in medium Earth orbit. A full constellation uses many satellites on paths like this. One trip around Earth takes about 12 hours.",
+          "referenceUrl": "https://www.gps.gov/systems/gps"
+        },
+        {
+          "id": "goes",
+          "name": "GOES",
+          "spanKm": 0.006,
+          "semiMajorAxisKm": 42164,
+          "periodHours": 23.93,
+          "description": "A weather satellite in geostationary orbit. It stays over the same point on Earth because one trip around Earth takes one day.",
+          "referenceUrl": "https://www.goes-r.gov/"
+        },
+        {
+          "id": "jwst",
+          "name": "JWST",
+          "spanKm": 0.021,
+          "semiMajorAxisKm": 1500000,
+          "periodHours": 8766,
+          "description": "The James Webb Space Telescope, drawn as a circle at the Sun–Earth L2 distance (about 1.5 million km). Webb does not orbit Earth. It orbits the Sun with Earth, near the L2 balance point.",
+          "referenceUrl": "https://science.nasa.gov/mission/webb/"
+        }
+      ],
+      "orbitalBands": [
+        {
+          "id": "leo",
+          "name": "LEO",
+          "innerAltitudeKm": 160,
+          "outerAltitudeKm": 2000,
+          "description": "Low Earth orbit. Most crewed flights and many Earth-watching satellites stay in this band."
+        },
+        {
+          "id": "meo",
+          "name": "MEO",
+          "innerAltitudeKm": 2000,
+          "outerAltitudeKm": 35786,
+          "description": "Medium Earth orbit. Navigation satellites such as GPS fly here."
+        },
+        {
+          "id": "geo",
+          "name": "GEO",
+          "innerAltitudeKm": 35786,
+          "outerAltitudeKm": 35786,
+          "description": "Geostationary orbit. A satellite here matches Earth's spin and stays over one longitude."
+        }
+      ]
+    }
+  }
+}

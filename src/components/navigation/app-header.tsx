@@ -29,16 +29,20 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { mainNav } from "@/lib/navigation/main-nav"
+import { mainNav, type MainNavLink } from "@/lib/navigation/main-nav"
 import { cn } from "@/lib/utils"
 
 export function NavItem({
   to,
   hash,
+  search,
+  params,
   children,
 }: {
   to: string
   hash?: string
+  search?: MainNavLink["search"]
+  params?: MainNavLink["params"]
   children: ReactNode
 }) {
   const base =
@@ -52,6 +56,8 @@ export function NavItem({
       <Link
         to={to}
         {...(hash != null ? { hash } : {})}
+        {...(search != null ? { search } : {})}
+        {...(params != null ? { params } : {})}
         className={cn(base, "text-muted-foreground hover:text-foreground")}
         activeProps={{
           className: cn(base, active),
@@ -104,6 +110,8 @@ function MobileMainNavSheet() {
                 key={entry.to + (entry.hash ?? "")}
                 to={entry.to}
                 {...(entry.hash != null ? { hash: entry.hash } : {})}
+                {...(entry.search != null ? { search: entry.search } : {})}
+                {...(entry.params != null ? { params: entry.params } : {})}
                 onClick={close}
                 className={cn(
                   navLinkClass,
@@ -130,18 +138,34 @@ function MobileMainNavSheet() {
                   <AccordionContent className="px-0 pb-3">
                     <ul className="flex flex-col gap-0.5 px-3">
                       {entry.items.map((item) => (
-                        <li key={item.to + String(item.search ?? "") + (item.hash ?? "")}>
+                        <li
+                          key={[
+                            item.to,
+                            item.label,
+                            item.hash ?? "",
+                            item.params?.systemId ?? "",
+                          ].join("|")}
+                        >
                           <Link
                             to={item.to}
-                            {...(item.search != null ? { search: item.search } : {})}
+                            {...(item.search != null
+                              ? { search: item.search }
+                              : {})}
                             {...(item.hash != null ? { hash: item.hash } : {})}
+                            {...(item.params != null
+                              ? { params: item.params }
+                              : {})}
                             onClick={close}
                             className={cn(
                               navLinkClass,
                               "py-2 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                             )}
                             activeProps={{
-                              className: cn(navLinkClass, navLinkActive, "py-2"),
+                              className: cn(
+                                navLinkClass,
+                                navLinkActive,
+                                "py-2"
+                              ),
                               "aria-current": "page",
                             }}
                           >
@@ -194,9 +218,7 @@ export function AppHeader() {
   const slotCell = (occupied: boolean, align: "start" | "end") =>
     cn(
       "flex min-h-9 items-center overflow-hidden transition-[min-width,opacity] duration-150",
-      occupied
-        ? "min-w-9"
-        : "pointer-events-none min-w-0 max-w-0 opacity-0",
+      occupied ? "min-w-9" : "pointer-events-none max-w-0 min-w-0 opacity-0",
       align === "start" ? "justify-start" : "justify-end"
     )
 
@@ -227,7 +249,13 @@ export function AppHeader() {
           >
             {mainNav.map((entry) =>
               entry.kind === "link" ? (
-                <NavItem key={entry.to + (entry.hash ?? "")} to={entry.to} hash={entry.hash}>
+                <NavItem
+                  key={entry.to + (entry.hash ?? "")}
+                  to={entry.to}
+                  hash={entry.hash}
+                  search={entry.search}
+                  params={entry.params}
+                >
                   {entry.label}
                 </NavItem>
               ) : (
@@ -240,14 +268,25 @@ export function AppHeader() {
                       <NavigationMenuContent className="font-heading">
                         <ul className="grid w-[min(18rem,calc(100vw-2rem))] gap-0.5">
                           {entry.items.map((item) => (
-                            <li key={item.to + (item.hash ?? "")}>
+                            <li
+                              key={
+                                item.to +
+                                (item.hash ?? "") +
+                                String(item.params?.systemId ?? "")
+                              }
+                            >
                               <NavigationMenuLink asChild>
                                 <Link
                                   to={item.to}
                                   {...(item.search != null
                                     ? { search: item.search }
                                     : {})}
-                                  {...(item.hash != null ? { hash: item.hash } : {})}
+                                  {...(item.hash != null
+                                    ? { hash: item.hash }
+                                    : {})}
+                                  {...(item.params != null
+                                    ? { params: item.params }
+                                    : {})}
                                   className={cn(
                                     navLinkClass,
                                     "text-muted-foreground hover:text-foreground"

@@ -10,7 +10,10 @@ import { CanvasBottomHudStack } from "@/components/solar-system/body-symbol-bar-
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ScaleControlSidebarPortal } from "@/components/scale/scale-control-sidebar-panel"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { useCanvasScale } from "@/hooks/use-canvas-scale"
+import {
+  useCanvasScale,
+  useSyncCanvasScaleFromSearchZoom,
+} from "@/hooks/use-canvas-scale"
 import { useDisplayCalibration } from "@/hooks/use-display-calibration"
 import {
   DISTANCE_FIT_ORBIT_PX_OPTIONS,
@@ -270,7 +273,10 @@ function SolarSystemOrbitsPage() {
       sizeScale.cycleMode()
       return
     }
-    const next = nextScaleStopSliderValue(sizeScale.sliderValue, sizeScale.snapStops)
+    const next = nextScaleStopSliderValue(
+      sizeScale.sliderValue,
+      sizeScale.snapStops
+    )
     if (next != null) setSizeSliderValue(next)
   }, [scaleLinked, setSizeSliderValue, sizeScale])
 
@@ -298,22 +304,18 @@ function SolarSystemOrbitsPage() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [search])
 
-  useEffect(() => {
-    if (search.zoom_size == null) return
-    const px = search.zoom_size
-    const r = sizeScale.range
-    const clamped = Math.min(r.maxPxPerKm, Math.max(r.minPxPerKm, px))
-    sizeScale.setSliderValue(pxPerKmToSliderValue(clamped, r))
-    /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [search.zoom_size, sizeScale.range, sizeScale.setSliderValue])
-
-  useEffect(() => {
-    if (search.zoom_dist == null) return
-    distanceScale.setSliderValue(
-      pxPerKmToSliderValue(search.zoom_dist, distanceScale.range)
-    )
-    /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [search.zoom_dist, distanceScale.range, distanceScale.setSliderValue])
+  useSyncCanvasScaleFromSearchZoom(
+    search.zoom_size,
+    sizeScale.pxPerKm,
+    sizeScale.range,
+    sizeScale.setSliderValue
+  )
+  useSyncCanvasScaleFromSearchZoom(
+    search.zoom_dist,
+    distanceScale.pxPerKm,
+    distanceScale.range,
+    distanceScale.setSliderValue
+  )
 
   useEffect(() => {
     const partial = serializeOrbitsPageSearch({

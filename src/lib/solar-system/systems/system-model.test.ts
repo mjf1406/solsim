@@ -1,0 +1,325 @@
+import { describe, expect, it } from "vite-plus/test"
+
+import solarText from "../../../../public/data/solar_system_data.json?raw"
+import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
+import { majorMoonIdsForParent } from "@/routes/_app/solar-system/size/-data"
+import type {
+  CatalogBody,
+  SolarSystemJson,
+} from "@/routes/_app/solar-system/size/-data"
+
+import { EMPTY_PLANETARY_SYSTEMS_CATALOG } from "./system-catalog"
+import type { PlanetarySystemsCatalog } from "./system-catalog"
+import {
+  GRAVITATIONAL_CONSTANT_KM3,
+  buildPlanetarySystemModel,
+  sideBySideOrigins,
+} from "./system-model"
+
+const DEFAULT_HOST_PHYSICAL = {
+  diameter_km: 12_756,
+  mean_radius_km: 6_378,
+  mass_kg: 5.972168e24,
+  rotation_period_h: 23.934,
+  barycenter_offset_km: 4_705.3,
+}
+
+function host(
+  partial: Partial<CatalogBody> & Pick<CatalogBody, "id" | "name">
+): CatalogBody {
+  return {
+    id: partial.id,
+    name: partial.name,
+    category: partial.category ?? "planet",
+    parent_id: partial.parent_id ?? null,
+    elements: { a_au: 1, ...partial.elements },
+    physical: { ...DEFAULT_HOST_PHYSICAL, ...partial.physical },
+  }
+}
+
+function moon(
+  id: string,
+  parentId: string,
+  diameterKm: number,
+  extras: Partial<CatalogBody> = {}
+): CatalogBody {
+  return {
+    id,
+    name: extras.name ?? `Moon ${id}`,
+    category: "moon",
+    parent_id: parentId,
+    elements: { a_au: 0.002, e: 0, period_days: 10, ...extras.elements },
+    physical: {
+      diameter_km: diameterKm,
+      mass_kg: diameterKm * 1e18,
+      ...extras.physical,
+    },
+  }
+}
+
+function jsonFor(
+  planets: CatalogBody[],
+  moons: CatalogBody[],
+  dwarfs: CatalogBody[] = []
+): SolarSystemJson {
+  return {
+    metadata: {},
+    categories: { planets, moons, dwarf_planets: dwarfs },
+  }
+}
+
+describe("buildPlanetarySystemModel", () => {
+  it("splits moons the same way as the size page, including Enceladus", () => {
+    const parentId = "699"
+    const moons = [
+      moon("a", parentId, 5000),
+      moon("b", parentId, 4000),
+      moon("c", parentId, 3000),
+      moon("d", parentId, 2000),
+      moon("e", parentId, 1500),
+      moon("602", parentId, 500),
+      moon("tiny", parentId, 100),
+    ]
+    const json = jsonFor(
+      [host({ id: parentId, name: "Saturn", category: "planet" })],
+      moons
+    )
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "saturn"
+    )
+    expect(model).not.toBeNull()
+    const major = model!.satellites
+      .filter((satellite) => satellite.category === "majorMoon")
+      .map((satellite) => satellite.id)
+      .sort()
+    const other = model!.satellites
+      .filter((satellite) => satellite.category === "otherMoon")
+      .map((satellite) => satellite.id)
+    expect(major).toEqual([...majorMoonIdsForParent(moons, parentId)].sort())
+    expect(major).toContain("602")
+    expect(other).toEqual(["tiny"])
+  })
+
+  it("uses Earth's listed barycenter, inside the planet", () => {
+    const json = jsonFor(
+      [host({ id: "399", name: "Earth" })],
+      [
+        moon("301", "399", 3474.8, {
+          name: "Moon",
+          physical: { mass_kg: 7.35e22 },
+        }),
+      ]
+    )
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "earth"
+    )!
+    expect(model.barycenter.offsetKm).toBeCloseTo(4705.3, 1)
+    expect(model.barycenter.fractionOfHostRadius).toBeCloseTo(4705.3 / 6378, 4)
+    expect(model.barycenter.isOutsideHost).toBe(false)
+    expect(model.barycenter.primaryMoonId).toBe("301")
+  })
+
+  it("leaves Pluto's barycenter empty when mass and offset are missing", () => {
+    const json = jsonFor(
+      [],
+      [
+        moon("901", "999", 1212, {
+          name: "Charon",
+          elements: { a_au: 0.000131 },
+          physical: { mass_kg: 1.519e21, diameter_km: 1212 },
+        }),
+      ],
+      [
+        host({
+          id: "999",
+          name: "Pluto",
+          category: "dwarf_planet",
+          physical: {
+            diameter_km: 2376.6,
+            mean_radius_km: 1188.3,
+            mass_kg: null,
+            barycenter_offset_km: null,
+          },
+        }),
+      ]
+    )
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "pluto"
+    )!
+    expect(model.barycenter.offsetKm).toBeNull()
+    expect(model.barycenter.isOutsideHost).toBe(false)
+  })
+
+  it("computes a Pluto–Charon barycenter outside Pluto when masses are known", () => {
+    const charonAu = 0.0001309895747859485
+    const plutoMass = 1.303e22
+    const charonMass = 1.519e21
+    const json = jsonFor(
+      [],
+      [
+        moon("901", "999", 1212, {
+          name: "Charon",
+          elements: { a_au: charonAu, period_days: 6.387 },
+          physical: { mass_kg: charonMass, diameter_km: 1212 },
+        }),
+      ],
+      [
+        host({
+          id: "999",
+          name: "Pluto",
+          category: "dwarf_planet",
+          physical: {
+            diameter_km: 2376.6,
+            mean_radius_km: 1188.3,
+            mass_kg: plutoMass,
+            barycenter_offset_km: null,
+          },
+        }),
+      ]
+    )
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "pluto"
+    )!
+    const axisKm = charonAu * KM_PER_AU
+    const expected = (axisKm * charonMass) / (plutoMass + charonMass)
+    expect(model.barycenter.offsetKm).toBeCloseTo(expected, 3)
+    expect(model.barycenter.isOutsideHost).toBe(true)
+    expect(model.barycenter.fractionOfHostRadius).toBeGreaterThan(1)
+  })
+
+  it("prefers the snapshot period, and falls back to Kepler when it is missing", () => {
+    const axisAu = 384_400 / KM_PER_AU
+    const json = jsonFor(
+      [host({ id: "399", name: "Earth" })],
+      [
+        moon("301", "399", 3474, {
+          name: "Moon",
+          elements: { a_au: axisAu, period_days: null },
+          physical: { rotation_period_h: 655.728, diameter_km: 3474 },
+        }),
+      ]
+    )
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "earth"
+    )!
+    const moonSat = model.satellites.find(
+      (satellite) => satellite.id === "301"
+    )!
+    const mu = GRAVITATIONAL_CONSTANT_KM3 * 5.972168e24
+    const expected = 2 * Math.PI * Math.sqrt(384_400 ** 3 / mu)
+    expect(moonSat.periodSec).toBeCloseTo(expected, 0)
+    expect(moonSat.periodSec / 86_400).toBeGreaterThan(27)
+    expect(moonSat.periodSec / 86_400).toBeLessThan(28)
+    expect(moonSat.tidalLocked).toBe(true)
+
+    const listed = jsonFor(
+      [host({ id: "399", name: "Earth" })],
+      [
+        moon("301", "399", 3474, {
+          elements: { a_au: axisAu, period_days: 27.588 },
+        }),
+      ]
+    )
+    const listedModel = buildPlanetarySystemModel(
+      listed,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "earth"
+    )!
+    expect(
+      listedModel.satellites.find((satellite) => satellite.id === "301")!
+        .periodSec
+    ).toBeCloseTo(27.588 * 86_400, 3)
+  })
+
+  it("loads spacecraft and turns altitudes into radii around the host", () => {
+    const catalog: PlanetarySystemsCatalog = {
+      systems: {
+        "399": {
+          artificialSatellites: [
+            {
+              id: "iss",
+              name: "ISS",
+              spanKm: 0.109,
+              semiMajorAxisKm: 6786,
+              periodHours: 1.5,
+              description: "Station",
+              referenceUrl: "https://example.com",
+            },
+          ],
+          orbitalBands: [
+            {
+              id: "leo",
+              name: "LEO",
+              innerAltitudeKm: 160,
+              outerAltitudeKm: 2000,
+            },
+          ],
+        },
+      },
+    }
+    const json = jsonFor([host({ id: "399", name: "Earth" })], [])
+    const model = buildPlanetarySystemModel(json, catalog, "earth")!
+    const iss = model.satellites.find((satellite) => satellite.id === "iss")!
+    expect(iss.category).toBe("artificial")
+    expect(iss.periodSec).toBeCloseTo(1.5 * 3600, 5)
+    expect(model.bands[0]?.innerRadiusKm).toBeCloseTo(6378 + 160, 3)
+    expect(model.bands[0]?.outerRadiusKm).toBeCloseTo(6378 + 2000, 3)
+  })
+
+  it("places later systems to the right of earlier ones", () => {
+    const earth = buildPlanetarySystemModel(
+      jsonFor(
+        [host({ id: "399", name: "Earth" })],
+        [moon("301", "399", 3000, { elements: { a_au: 0.002 } })]
+      ),
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "earth"
+    )!
+    const mars = buildPlanetarySystemModel(
+      jsonFor(
+        [
+          host({
+            id: "499",
+            name: "Mars",
+            physical: {
+              diameter_km: 6792,
+              mean_radius_km: 3390,
+              mass_kg: 6e23,
+              barycenter_offset_km: null,
+            },
+          }),
+        ],
+        []
+      ),
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "mars"
+    )!
+    const origins = sideBySideOrigins([earth, mars])
+    expect(origins.earth).toEqual({ xKm: 0, yKm: 0 })
+    expect(origins.mars!.xKm).toBeGreaterThan(0)
+  })
+
+  it("builds Pluto from the snapshot with the barycenter outside Pluto", () => {
+    const json = JSON.parse(solarText) as SolarSystemJson
+    const model = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "pluto"
+    )!
+    expect(model.status).toBe("ready")
+    expect(
+      model.satellites.some((satellite) => satellite.name === "Charon")
+    ).toBe(true)
+    expect(model.barycenter.isOutsideHost).toBe(true)
+  })
+})

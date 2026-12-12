@@ -14,7 +14,6 @@ import { type DisplayCalibration } from "@/hooks/use-display-calibration"
 import {
   formatKmPerPx,
   formatScaleRatio,
-  SCALE_MODE_BUTTON_WIDTH_REF,
   type ScaleReadout,
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
@@ -96,7 +95,7 @@ function ScaleControlCollapsibleSection({
         defaultOpen={true}
         className="group/scale-collapsible rounded-xl border border-sidebar-border bg-sidebar/40 px-2 py-2"
       >
-        <div className="flex w-full items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2">
           <CollapsibleTrigger
             className={cn(
               "w-fit shrink-0 rounded-xl px-1 py-1.5 text-left text-sm font-medium text-sidebar-foreground ring-sidebar-ring outline-none",
@@ -105,25 +104,21 @@ function ScaleControlCollapsibleSection({
           >
             {title}
           </CollapsibleTrigger>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
             <Button
               type="button"
               variant="default"
               size="sm"
-              className="shrink-0"
+              className="h-7 w-max max-w-full min-w-0 shrink overflow-hidden px-2 text-xs"
+              title={cycleButtonLabel}
               onClick={(e) => {
                 e.preventDefault()
                 cycleMode()
               }}
               aria-label={cycleAriaLabel}
             >
-              <span className="inline-grid justify-items-center">
-                <span className="invisible col-start-1 row-start-1" aria-hidden>
-                  {SCALE_MODE_BUTTON_WIDTH_REF}
-                </span>
-                <span className="col-start-1 row-start-1 flex justify-center">
-                  {cycleButtonLabel}
-                </span>
+              <span className="block max-w-full min-w-0 truncate">
+                {cycleButtonLabel}
               </span>
             </Button>
             <CollapsibleTrigger
@@ -322,11 +317,12 @@ function ScaleSlider({
             type="button"
             onClick={() => onChange(stop.sliderValue)}
             className={cn(
-              "absolute top-auto right-0 left-0 z-20 translate-y-[calc(-50%+8px)] pr-0.5 text-left",
+              "absolute top-auto right-0 left-0 z-20 translate-y-[calc(-50%+8px)] truncate pr-0.5 text-left",
               "text-[10px] leading-none text-sidebar-foreground/70",
               "rounded py-0 pl-0.5 ring-sidebar-ring outline-none",
               "hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-2"
             )}
+            title={stop.caption}
             style={{
               bottom: `${stop.sliderValue * 100}%`,
             }}

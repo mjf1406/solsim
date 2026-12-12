@@ -2,10 +2,18 @@ import { describe, expect, it } from "vite-plus/test"
 
 import {
   computeMoonPowerOfTwoSnapStops,
+  computeSliderRange,
+  computeSliderSnapStops,
+  CSS_PX_PER_MM,
   nearestSnapStopIndex,
+  pxPerKmForMode,
+  samePxPerKm,
+  sliderValueAfterRangeChange,
+  sliderValueToPxPerKm,
   sliderValueToPxPerKmMoonLadder,
   snapStopSliderValueForPinchFactor,
   stepSnapStopSliderValue,
+  type SliderRange,
 } from "./scale-presets"
 
 describe("scale snap stops for gesture zoom", () => {
@@ -56,5 +64,118 @@ describe("scale snap stops for gesture zoom", () => {
         sliderValueToPxPerKmMoonLadder
       )
     ).toBe(start)
+  })
+})
+
+function fitRange(fitMarsPxPerKm: number): SliderRange {
+  return computeSliderRange(CSS_PX_PER_MM, [
+    { key: "fit_anchor", label: "Fit anchor", pxPerKm: 1e-12 },
+    { key: "fit_mars", label: "Fit Mars", pxPerKm: fitMarsPxPerKm },
+  ])
+}
+
+function sliderAwayFromStops(range: SliderRange): number {
+  const stops = computeSliderSnapStops(range, true, true)
+    .slice()
+    .sort((a, b) => a.sliderValue - b.sliderValue)
+  const edges = [0, ...stops.map((stop) => stop.sliderValue), 1]
+  let best = 0.5
+  let bestClearance = -1
+  for (let i = 0; i < edges.length - 1; i++) {
+    const mid = (edges[i]! + edges[i + 1]!) / 2
+    let clearance = Infinity
+    for (const stop of stops) {
+      clearance = Math.min(clearance, Math.abs(stop.sliderValue - mid))
+    }
+    if (clearance > bestClearance) {
+      bestClearance = clearance
+      best = mid
+    }
+  }
+  return best
+}
+
+describe("sliderValueAfterRangeChange", () => {
+  const narrow = fitRange(1e-9)
+  const wide = fitRange(2e-9)
+  const fitMarsNarrow = narrow.extraSnapStops.find(
+    (stop) => stop.key === "fit_mars"
+  )!.sliderValue
+
+  it("keeps a fit tick and applies it to the new window", () => {
+    const next = sliderValueAfterRangeChange({
+      sliderValue: fitMarsNarrow,
+      prevRange: narrow,
+      nextRange: wide,
+      pxPerMmChanged: false,
+      isCalibrated: true,
+    })
+    const fitMarsWide = wide.extraSnapStops.find(
+      (stop) => stop.key === "fit_mars"
+    )!.sliderValue
+    expect(next).toBe(fitMarsWide)
+    expect(sliderValueToPxPerKm(next, wide)).toBeCloseTo(2e-9, 12)
+  })
+
+  it("keeps a named preset's px/km when only the window changes", () => {
+    const basketball = narrow.presetSliderValueByMode.basketball_sun
+    const next = sliderValueAfterRangeChange({
+      sliderValue: basketball,
+      prevRange: narrow,
+      nextRange: wide,
+      pxPerMmChanged: false,
+      isCalibrated: true,
+    })
+    expect(next).toBe(wide.presetSliderValueByMode.basketball_sun)
+    expect(sliderValueToPxPerKm(next, wide)).toBeCloseTo(
+      pxPerKmForMode("basketball_sun", CSS_PX_PER_MM),
+      8
+    )
+  })
+
+  it("keeps a custom px/km when the slider is between ticks", () => {
+    const sliderValue = sliderAwayFromStops(narrow)
+    const previousPx = sliderValueToPxPerKm(sliderValue, narrow)
+    const next = sliderValueAfterRangeChange({
+      sliderValue,
+      prevRange: narrow,
+      nextRange: wide,
+      pxPerMmChanged: false,
+      isCalibrated: true,
+    })
+    expect(sliderValueToPxPerKm(next, wide)).toBeCloseTo(previousPx, 8)
+  })
+
+  it("keeps px/km when calibration changes, even on a fit tick", () => {
+    const next = sliderValueAfterRangeChange({
+      sliderValue: fitMarsNarrow,
+      prevRange: narrow,
+      nextRange: wide,
+      pxPerMmChanged: true,
+      isCalibrated: true,
+    })
+    expect(sliderValueToPxPerKm(next, wide)).toBeCloseTo(1e-9, 12)
+  })
+
+  it("keeps an uncalibrated fit tick when the window changes", () => {
+    const next = sliderValueAfterRangeChange({
+      sliderValue: fitMarsNarrow,
+      prevRange: narrow,
+      nextRange: wide,
+      pxPerMmChanged: false,
+      isCalibrated: false,
+      alwaysUseLogRange: true,
+    })
+    expect(next).toBe(
+      wide.extraSnapStops.find((stop) => stop.key === "fit_mars")!.sliderValue
+    )
+  })
+})
+
+describe("samePxPerKm", () => {
+  it("treats URL-rounded zoom as the same scale", () => {
+    const px = 1.23456789123e-7
+    expect(samePxPerKm(px, Number(px.toPrecision(9)))).toBe(true)
+    expect(samePxPerKm(px, px * 1.01)).toBe(false)
   })
 })

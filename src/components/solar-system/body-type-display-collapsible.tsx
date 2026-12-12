@@ -11,8 +11,8 @@ import { ChevronUp } from "lucide-react"
 
 const HIDDEN_COUNT = "\u00d7"
 
-export type BodyTypeDisplayRow = {
-  kind: SizeBodyKind
+export type BodyTypeDisplayRow<TKind extends string = SizeBodyKind> = {
+  kind: TKind
   label: string
   total: number
   renderable: number
@@ -22,19 +22,21 @@ export type BodyTypeDisplayRow = {
   detailContent?: ReactNode
 }
 
-type BodyTypeDisplayCollapsibleProps = {
+type BodyTypeDisplayCollapsibleProps<TKind extends string = SizeBodyKind> = {
   title: string
   /** Widest label string for fixed-width cycle button (invisible layer). */
   modeButtonWidthRef: string
   modeButtonLabel: string
   onCycleMode: () => void
   cycleAriaLabel: string
-  rows: BodyTypeDisplayRow[]
+  rows: BodyTypeDisplayRow<TKind>[]
   defaultOpen?: boolean
   expandedHelp?: ReactNode
 }
 
-export function BodyTypeDisplayCollapsible({
+export function BodyTypeDisplayCollapsible<
+  TKind extends string = SizeBodyKind,
+>({
   title,
   modeButtonWidthRef,
   modeButtonLabel,
@@ -43,7 +45,7 @@ export function BodyTypeDisplayCollapsible({
   rows,
   defaultOpen = false,
   expandedHelp,
-}: BodyTypeDisplayCollapsibleProps) {
+}: BodyTypeDisplayCollapsibleProps<TKind>) {
   return (
     <Collapsible
       defaultOpen={defaultOpen}
@@ -104,7 +106,7 @@ export function BodyTypeDisplayCollapsible({
                     {row.label}
                   </span>
                   <span
-                    className="shrink-0 tabular-nums text-sidebar-foreground/70"
+                    className="shrink-0 text-sidebar-foreground/70 tabular-nums"
                     aria-live="polite"
                   >
                     {row.visibility === "hidden"
@@ -144,7 +146,10 @@ export function BodyTypeDisplayCollapsible({
 
               if (row.detailContent != null) {
                 return (
-                  <li key={row.kind} className="text-xs text-sidebar-foreground">
+                  <li
+                    key={row.kind}
+                    className="text-xs text-sidebar-foreground"
+                  >
                     <Collapsible
                       defaultOpen={false}
                       className="group/kind-bodylist rounded-lg"
@@ -168,7 +173,7 @@ export function BodyTypeDisplayCollapsible({
                             {row.label}
                           </span>
                           <span
-                            className="shrink-0 tabular-nums text-sidebar-foreground/70"
+                            className="shrink-0 text-sidebar-foreground/70 tabular-nums"
                             aria-live="polite"
                           >
                             {row.visibility === "hidden"
@@ -188,7 +193,9 @@ export function BodyTypeDisplayCollapsible({
                           className="h-7 shrink-0 px-2 text-[11px]"
                           onClick={() =>
                             row.onSetVisibility(
-                              row.visibility === "visible" ? "hidden" : "visible"
+                              row.visibility === "visible"
+                                ? "hidden"
+                                : "visible"
                             )
                           }
                         >
@@ -200,7 +207,9 @@ export function BodyTypeDisplayCollapsible({
                               Visible
                             </span>
                             <span className="col-start-1 row-start-1">
-                              {row.visibility === "visible" ? "Visible" : "Hidden"}
+                              {row.visibility === "visible"
+                                ? "Visible"
+                                : "Hidden"}
                             </span>
                           </span>
                         </Button>

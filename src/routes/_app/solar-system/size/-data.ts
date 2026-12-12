@@ -15,6 +15,11 @@ export type Physical = {
   diameter_km?: number | null
   mean_radius_km?: number | null
   mass_kg?: number | null
+  /** Sidereal rotation period in hours. Negative means retrograde. */
+  rotation_period_h?: number | null
+  obliquity_deg?: number | null
+  /** Distance from this body's center to the system barycenter, in km. */
+  barycenter_offset_km?: number | null
 } | null
 
 export type Elements = {
@@ -26,6 +31,10 @@ export type Elements = {
   apoapsis_au?: number | null
   /** eccentricity (dimensionless). */
   e?: number | null
+  /** Orbital period in days, when the snapshot includes it. */
+  period_days?: number | null
+  /** Argument of periapsis, degrees. */
+  peri_deg?: number | null
 } | null
 
 export type CatalogBody = {
@@ -113,7 +122,9 @@ function bodyToRow(body: CatalogBody): SizeRow {
   }
 }
 
-function moonsByParent(moons: CatalogBody[]): Map<string, CatalogBody[]> {
+function moonsByParent(
+  moons: readonly CatalogBody[]
+): Map<string, CatalogBody[]> {
   const map = new Map<string, CatalogBody[]>()
   for (const m of moons) {
     const pid = m.parent_id
@@ -201,6 +212,24 @@ function moonsForParentSection(
   return merged
 }
 
+/** Largest moons kept per host on the size and distance pages, before extras. */
+export const MAJOR_MOON_LIMIT = 5
+
+/**
+ * Catalog ids of the moons shown for a host on the size and distance pages.
+ * Same slice as those pages: largest by diameter, plus named extras such as
+ * Enceladus.
+ */
+export function majorMoonIdsForParent(
+  moons: readonly CatalogBody[],
+  parentId: string,
+  limit = MAJOR_MOON_LIMIT
+): string[] {
+  return moonsForParentSection(moonsByParent(moons), parentId, limit).map(
+    (row) => row.id
+  )
+}
+
 function topByDiameter(bodies: CatalogBody[], limit: number): SizeRow[] {
   return bodies
     .map(bodyToRow)
@@ -281,7 +310,7 @@ export function buildSizePageModel(
 ): SizePageModel {
   const moons = data.categories.moons ?? []
   const byParent = moonsByParent(moons)
-  const moonLimit = 5
+  const moonLimit = MAJOR_MOON_LIMIT
   const minorLimit = 5
 
   const star = data.categories.star?.[0]

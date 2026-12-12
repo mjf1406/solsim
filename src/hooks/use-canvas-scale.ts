@@ -12,6 +12,9 @@ import {
   pxPerKmForMode,
   pxPerKmToSliderValue,
   pxPerKmToSliderValueMoonLadder,
+  samePxPerKm,
+  SNAP_STOP_MATCH_TOLERANCE,
+  sliderValueAfterRangeChange,
   type CanvasScaleExtraStopInput,
   type ScaleMode,
   type ScaleReadout,
@@ -35,6 +38,7 @@ export type UseCanvasScaleOptions = {
   /**
    * Initial physical scale (px/km). Overrides `initialMode` when set.
    * Until the user touches the slider, follows updates when `range`/`initialPxPerKm` change (e.g. resize).
+   * After a tick is selected, resize keeps that tick and applies it to the new range.
    */
   initialPxPerKm?: number | null
   /** Use logarithmic slider + merged snap stops even when display is not calibrated. */
@@ -77,8 +81,9 @@ export type UseCanvasScaleResult = {
  * - `debouncedPxPerKm` lags by `debounceWaitMs`; canvases that have to relay
  *   out / redraw should consume this value to avoid thrashing during drag.
  *
- * Recomputation: when `pxPerMm` changes, calibrated mode preserves `pxPerKm` by
- * remapping the log slider; uncalibrated ladder position is unchanged.
+ * Recomputation: a resize keeps the selected tick (Fit Mars still fits the new
+ * window). A custom position keeps its px/km. When `pxPerMm` changes, calibrated
+ * mode also keeps px/km. The uncalibrated ladder position is unchanged.
  */
 export function useCanvasScale({
   pxPerMm,
@@ -125,15 +130,29 @@ export function useCanvasScale({
     if (!logBranch) return
     const pxMmChanged = prevPxMmRef.current !== pxPerMm
     prevPxMmRef.current = pxPerMm
-    // Resize-only range updates (same mm calibration): auto-fit via `initialPxPerKm` effect.
+    // Untouched slider follows the opening fit (`initialPxPerKm`) on resize.
     if (!pxMmChanged && initialPxPerKm != null && !userTouchedRef.current) {
       return
     }
-    const prevPxPerKm = sliderValueToPxPerKm(sliderValue, prev)
-    const nextSlider = pxPerKmToSliderValue(prevPxPerKm, range)
-    setSliderValueState(nextSlider)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialPxPerKm, logBranch, pxPerMm, range])
+    setSliderValueState(
+      sliderValueAfterRangeChange({
+        sliderValue,
+        prevRange: prev,
+        nextRange: range,
+        pxPerMmChanged: pxMmChanged,
+        isCalibrated,
+        alwaysUseLogRange,
+      })
+    )
+  }, [
+    alwaysUseLogRange,
+    initialPxPerKm,
+    isCalibrated,
+    logBranch,
+    pxPerMm,
+    range,
+    sliderValue,
+  ])
 
   const prevIsCalibratedRef = useRef(isCalibrated)
   useEffect(() => {
@@ -186,7 +205,13 @@ export function useCanvasScale({
 
   const cycleButtonLabel = useMemo(() => {
     if (logBranch) {
-      return nearestSnapStopCaption(sliderValue, snapStops, 0.012) ?? "Custom"
+      return (
+        nearestSnapStopCaption(
+          sliderValue,
+          snapStops,
+          SNAP_STOP_MATCH_TOLERANCE
+        ) ?? "Custom"
+      )
     }
     return nearestMoonPowerOfTwoCaption(sliderValue)
   }, [logBranch, sliderValue, snapStops])
@@ -280,4 +305,30 @@ export function useCanvasScale({
       snapStops,
     ]
   )
+}
+
+/**
+ * Apply `zoom_size` / `zoom_dist` from the URL when that query value changes.
+ * Window resize updates the range without counting as a new query value, so a
+ * selected fit tick can move to the new width instead of being pulled back.
+ */
+export function useSyncCanvasScaleFromSearchZoom(
+  zoomPxPerKm: number | undefined,
+  currentPxPerKm: number,
+  range: SliderRange,
+  setSliderValue: (value: number) => void
+): void {
+  const appliedZoomRef = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    if (zoomPxPerKm == null || !Number.isFinite(zoomPxPerKm)) return
+    if (Object.is(appliedZoomRef.current, zoomPxPerKm)) return
+    appliedZoomRef.current = zoomPxPerKm
+    const clamped = Math.min(
+      range.maxPxPerKm,
+      Math.max(range.minPxPerKm, zoomPxPerKm)
+    )
+    if (samePxPerKm(currentPxPerKm, clamped)) return
+    setSliderValue(pxPerKmToSliderValue(clamped, range))
+  }, [currentPxPerKm, range, setSliderValue, zoomPxPerKm])
 }

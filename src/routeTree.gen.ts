@@ -23,6 +23,7 @@ import { Route as AppSolarSystemSizeIndexRouteImport } from './routes/_app/solar
 import { Route as WebLessonsScaleIndexRouteImport } from './routes/_web/lessons/scale/index'
 import { Route as WebSolarSystemScaleIndexRouteImport } from './routes/_web/solar-system/scale/index'
 import { Route as WebTeachersScalePrintsIndexRouteImport } from './routes/_web/teachers/scale-prints/index'
+import { Route as AppSolarSystemSystemsSystemIdIndexRouteImport } from './routes/_app/solar-system/systems/$systemId/index'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -96,6 +97,12 @@ const WebTeachersScalePrintsIndexRoute =
     path: '/teachers/scale-prints/',
     getParentRoute: () => WebRouteRoute,
   } as any)
+const AppSolarSystemSystemsSystemIdIndexRoute =
+  AppSolarSystemSystemsSystemIdIndexRouteImport.update({
+    id: '/solar-system/systems/$systemId/',
+    path: '/solar-system/systems/$systemId/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof WebIndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/lessons/scale/': typeof WebLessonsScaleIndexRoute
   '/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
   '/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
+  '/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof WebIndexRoute
@@ -124,6 +132,7 @@ export interface FileRoutesByTo {
   '/lessons/scale': typeof WebLessonsScaleIndexRoute
   '/solar-system/scale': typeof WebSolarSystemScaleIndexRoute
   '/teachers/scale-prints': typeof WebTeachersScalePrintsIndexRoute
+  '/solar-system/systems/$systemId': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,6 +150,7 @@ export interface FileRoutesById {
   '/_web/lessons/scale/': typeof WebLessonsScaleIndexRoute
   '/_web/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
   '/_web/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
+  '/_app/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/lessons/scale/'
     | '/solar-system/scale/'
     | '/teachers/scale-prints/'
+    | '/solar-system/systems/$systemId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/lessons/scale'
     | '/solar-system/scale'
     | '/teachers/scale-prints'
+    | '/solar-system/systems/$systemId'
   id:
     | '__root__'
     | '/_app'
@@ -187,6 +199,7 @@ export interface FileRouteTypes {
     | '/_web/lessons/scale/'
     | '/_web/solar-system/scale/'
     | '/_web/teachers/scale-prints/'
+    | '/_app/solar-system/systems/$systemId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebTeachersScalePrintsIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
+    '/_app/solar-system/systems/$systemId/': {
+      id: '/_app/solar-system/systems/$systemId/'
+      path: '/solar-system/systems/$systemId'
+      fullPath: '/solar-system/systems/$systemId/'
+      preLoaderRoute: typeof AppSolarSystemSystemsSystemIdIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
   }
 }
 
@@ -302,6 +322,7 @@ interface AppRouteRouteChildren {
   AppSolarSystemDistanceIndexRoute: typeof AppSolarSystemDistanceIndexRoute
   AppSolarSystemOrbitsIndexRoute: typeof AppSolarSystemOrbitsIndexRoute
   AppSolarSystemSizeIndexRoute: typeof AppSolarSystemSizeIndexRoute
+  AppSolarSystemSystemsSystemIdIndexRoute: typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -309,6 +330,8 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSolarSystemDistanceIndexRoute: AppSolarSystemDistanceIndexRoute,
   AppSolarSystemOrbitsIndexRoute: AppSolarSystemOrbitsIndexRoute,
   AppSolarSystemSizeIndexRoute: AppSolarSystemSizeIndexRoute,
+  AppSolarSystemSystemsSystemIdIndexRoute:
+    AppSolarSystemSystemsSystemIdIndexRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
