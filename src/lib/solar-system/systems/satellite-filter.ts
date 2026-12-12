@@ -122,10 +122,13 @@ export type SatelliteCanvasItem = {
 
 function diskReason(
   visible: boolean,
-  diameterKm: number,
+  diameterKm: number | null,
   pxPerKmSize: number
 ): { onCanvas: boolean; reasonLabel: string } {
   if (!visible) return { onCanvas: false, reasonLabel: LABEL_KIND_HIDDEN }
+  if (diameterKm == null) {
+    return { onCanvas: true, reasonLabel: LABEL_MARKER_ONLY }
+  }
   if (isRenderableAtScale(diameterKm, pxPerKmSize, 1)) {
     return { onCanvas: true, reasonLabel: LABEL_ON_CANVAS }
   }

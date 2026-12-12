@@ -36,11 +36,15 @@ import {
 } from "@/lib/solar-system/systems/system-registry"
 import {
   initialSystemPxPerKm,
+  pxPerKmToFitRadius,
   systemScaleFitStops,
 } from "@/lib/solar-system/systems/system-scale"
 import {
   DEFAULT_SYSTEM_TIME_SPEED_INDEX,
+  REALTIME_SYSTEM_TIME_SPEED_INDEX,
   SYSTEM_TIME_SPEED_PRESETS,
+  dayLengthSpeed,
+  type DayLengthClock,
 } from "@/lib/solar-system/systems/system-time"
 import {
   pxPerKmToSliderValue,
@@ -307,6 +311,16 @@ function PlanetarySystemPage() {
     searchRef.current = search
   }, [search])
 
+  const sizeScaleRef = useRef(sizeScale)
+  const distanceScaleRef = useRef(distanceScale)
+  const fitWidthPxRef = useRef(fitWidthPx)
+  const scaleLinkedRef = useRef(scaleLinked)
+  const fitHostKeyRef = useRef<string | null>(null)
+  sizeScaleRef.current = sizeScale
+  distanceScaleRef.current = distanceScale
+  fitWidthPxRef.current = fitWidthPx
+  scaleLinkedRef.current = scaleLinked
+
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- sync URL → UI */
     setFilter(systemsSearchToFilter(search))
@@ -330,7 +344,10 @@ function PlanetarySystemPage() {
   )
 
   useEffect(() => {
-    if (!activeTopicId) return
+    if (!activeTopicId) {
+      fitHostKeyRef.current = null
+      return
+    }
     const topic = learning.topics.find((item) => item.id === activeTopicId)
     /* eslint-disable react-hooks/set-state-in-effect -- topic opens a body, filter, and view */
     if (!topic) {
@@ -339,6 +356,24 @@ function PlanetarySystemPage() {
     }
     if (topic.viewHint.barycenter) setBarycenterEnabled(true)
     if (topic.viewHint.kepler) setOrbitModel("kepler")
+    const fitKey = `${model.slug}:${topic.id}`
+    if (topic.viewHint.fitHost && fitHostKeyRef.current !== fitKey) {
+      fitHostKeyRef.current = fitKey
+      const pxPerKm = pxPerKmToFitRadius(
+        model.host.radiusKm,
+        fitWidthPxRef.current
+      )
+      if (pxPerKm > 0) {
+        const size = sizeScaleRef.current
+        size.setSliderValue(pxPerKmToSliderValue(pxPerKm, size.range))
+        if (scaleLinkedRef.current) {
+          const distance = distanceScaleRef.current
+          distance.setSliderValue(pxPerKmToSliderValue(pxPerKm, distance.range))
+        }
+      }
+      setRotationEnabled(true)
+    }
+    if (!topic.viewHint.fitHost) fitHostKeyRef.current = null
     setFilter((prev) => revealTopicBodies(prev, model, topic.focusLocalIds))
     const bodyId = systemBodyId(model.slug, topic.primaryLocalId)
     setSelectedBodyId(bodyId)
@@ -471,6 +506,24 @@ function PlanetarySystemPage() {
     setActiveTopicId(null)
     setSelectedBodyId(null)
   }, [])
+
+  const onPlayDayLength = useCallback(
+    (clock: DayLengthClock) => {
+      const lesson = dayLengthSpeed(model.host.rotationPeriodH)
+      const index =
+        clock === "realtime" ? REALTIME_SYSTEM_TIME_SPEED_INDEX : lesson?.index
+      if (index == null) return
+      const playing = !paused && rotationEnabled && speedIndex === index
+      if (playing) {
+        setPaused(true)
+        return
+      }
+      setSpeedIndex(index)
+      setRotationEnabled(true)
+      setPaused(false)
+    },
+    [model.host.rotationPeriodH, paused, rotationEnabled, speedIndex]
+  )
 
   const highlightedBodyIds = useMemo(() => {
     const topic = learning.topics.find((item) => item.id === activeTopicId)
@@ -621,6 +674,10 @@ function PlanetarySystemPage() {
           onSelectTopic={onSelectTopic}
           onShowOverview={onShowOverview}
           onSelectBody={onJump}
+          paused={paused}
+          speedIndex={speedIndex}
+          rotationEnabled={rotationEnabled}
+          onPlayDayLength={onPlayDayLength}
         />
       </div>
     </TooltipProvider>

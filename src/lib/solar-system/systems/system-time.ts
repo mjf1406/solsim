@@ -6,6 +6,7 @@ export type SystemTimeSpeedPreset = {
 }
 
 export const SYSTEM_TIME_SPEED_PRESETS: readonly SystemTimeSpeedPreset[] = [
+  { key: "realtime", label: "Real time", simSecondsPerWallSecond: 1 },
   { key: "1min", label: "1 min/s", simSecondsPerWallSecond: 60 },
   { key: "10min", label: "10 min/s", simSecondsPerWallSecond: 600 },
   { key: "1hr", label: "1 hr/s", simSecondsPerWallSecond: 3_600 },
@@ -16,7 +17,57 @@ export const SYSTEM_TIME_SPEED_PRESETS: readonly SystemTimeSpeedPreset[] = [
 ] as const
 
 /** 1 hr/s: Earth turns once in about 24 seconds, and the ISS laps in about 1.5. */
-export const DEFAULT_SYSTEM_TIME_SPEED_INDEX = 2
+export const DEFAULT_SYSTEM_TIME_SPEED_INDEX = 3
+
+/** 1 simulated second per wall-clock second. */
+export const REALTIME_SYSTEM_TIME_SPEED_INDEX = 0
+
+export type DayLengthClock = "realtime" | "lesson"
+
+/** One spin should take about this many real seconds, so the turn is easy to see. */
+const DAY_LENGTH_TARGET_WALL_SEC = 12
+
+export type DayLengthSpeed = {
+  index: number
+  label: string
+  /** Real seconds for one full spin at this preset. */
+  wallSeconds: number
+}
+
+/**
+ * Clock preset that puts one spin near {@link DAY_LENGTH_TARGET_WALL_SEC}.
+ * A short day (Haumea) stays on a slower clock. A long day (Venus) uses a faster one.
+ */
+export function dayLengthSpeed(
+  rotationPeriodH: number | null
+): DayLengthSpeed | null {
+  if (
+    rotationPeriodH == null ||
+    !Number.isFinite(rotationPeriodH) ||
+    rotationPeriodH === 0
+  ) {
+    return null
+  }
+  const periodSec = Math.abs(rotationPeriodH) * 3_600
+  let index = DEFAULT_SYSTEM_TIME_SPEED_INDEX
+  let best = Infinity
+  for (let i = 0; i < SYSTEM_TIME_SPEED_PRESETS.length; i++) {
+    if (i === REALTIME_SYSTEM_TIME_SPEED_INDEX) continue
+    const speed = SYSTEM_TIME_SPEED_PRESETS[i]!.simSecondsPerWallSecond
+    const wallSeconds = periodSec / speed
+    const score = Math.abs(Math.log(wallSeconds / DAY_LENGTH_TARGET_WALL_SEC))
+    if (score < best) {
+      best = score
+      index = i
+    }
+  }
+  const preset = SYSTEM_TIME_SPEED_PRESETS[index]!
+  return {
+    index,
+    label: preset.label,
+    wallSeconds: periodSec / preset.simSecondsPerWallSecond,
+  }
+}
 
 const TIDAL_LOCK_TOLERANCE = 0.03
 

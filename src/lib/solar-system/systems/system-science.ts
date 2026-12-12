@@ -169,6 +169,8 @@ function findEquatorialReference(
       moon.category !== "artificial" &&
       !distorted.has(moon.id) &&
       hasOrbitAngles(moon) &&
+      moon.diameterKm != null &&
+      moon.diameterKm > 0 &&
       moon.eccentricity < REFERENCE_ECCENTRICITY
   )
   if (candidates.length === 0) return null
@@ -179,11 +181,11 @@ function findEquatorialReference(
       (other) => mutualInclinationDeg(seed, other) < REGULAR_MUTUAL_DEG
     )
     const seedSize = cluster.reduce(
-      (max, moon) => Math.max(max, moon.diameterKm),
+      (max, moon) => Math.max(max, moon.diameterKm ?? 0),
       0
     )
     const bestSize = bestCluster.reduce(
-      (max, moon) => Math.max(max, moon.diameterKm),
+      (max, moon) => Math.max(max, moon.diameterKm ?? 0),
       0
     )
     if (
@@ -195,7 +197,7 @@ function findEquatorialReference(
   }
   if (bestCluster.length === 0) return null
   return bestCluster.reduce((largest, moon) =>
-    moon.diameterKm > largest.diameterKm ? moon : largest
+    (moon.diameterKm ?? 0) > (largest.diameterKm ?? 0) ? moon : largest
   )
 }
 
@@ -295,7 +297,7 @@ function resonanceCandidates(
     ) {
       return false
     }
-    if (moon.diameterKm < RESONANCE_MIN_DIAMETER_KM) return false
+    if ((moon.diameterKm ?? 0) < RESONANCE_MIN_DIAMETER_KM) return false
     if (outerLimit > 0 && moon.semiMajorAxisKm > outerLimit) return false
     if (moon.moonClass === "regular") return true
     if (moon.moonClass !== "unclassified") return false
@@ -567,7 +569,7 @@ export function analyzeSystem(model: PlanetarySystemModel): SystemScience {
       name: satellite.name,
       localId: satelliteLocalId(satellite),
       category: satellite.category,
-      diameterKm: satellite.diameterKm,
+      diameterKm: satellite.diameterKm ?? 0,
       semiMajorAxisKm: satellite.semiMajorAxisKm,
       eccentricity: satellite.eccentricity,
       periodSec: satellite.periodSec,
@@ -590,7 +592,10 @@ export function analyzeSystem(model: PlanetarySystemModel): SystemScience {
 
   const usableMoons = moons.filter(
     (moon) =>
-      !moon.hostFrameDistorted && moon.periodSec > 0 && moon.semiMajorAxisKm > 0
+      !moon.hostFrameDistorted &&
+      moon.periodSec > 0 &&
+      moon.semiMajorAxisKm > 0 &&
+      moon.diameterKm > 0
   )
   const byId = new Map(moons.map((moon) => [moon.id, moon]))
   const referenceMoon = reference ? (byId.get(reference.id) ?? null) : null

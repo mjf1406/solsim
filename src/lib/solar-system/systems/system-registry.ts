@@ -10,10 +10,10 @@ export type SystemSlug =
   | "uranus"
   | "neptune"
   | "ceres"
-  | "eris"
-  | "makemake"
   | "pluto"
   | "haumea"
+  | "makemake"
+  | "eris"
 
 export type SystemHostKind = "planet" | "dwarf"
 
@@ -23,8 +23,6 @@ export type SystemRegistryEntry = {
   catalogId: string
   name: string
   hostKind: SystemHostKind
-  /** Finished pages are in the nav. The others load for comparison and direct links. */
-  status: "ready" | "planned"
 }
 
 export const SYSTEM_REGISTRY: readonly SystemRegistryEntry[] = [
@@ -33,91 +31,78 @@ export const SYSTEM_REGISTRY: readonly SystemRegistryEntry[] = [
     catalogId: "199",
     name: "Mercury",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "venus",
     catalogId: "299",
     name: "Venus",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "earth",
     catalogId: "399",
     name: "Earth",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "mars",
     catalogId: "499",
     name: "Mars",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "jupiter",
     catalogId: "599",
     name: "Jupiter",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "saturn",
     catalogId: "699",
     name: "Saturn",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "uranus",
     catalogId: "799",
     name: "Uranus",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "neptune",
     catalogId: "899",
     name: "Neptune",
     hostKind: "planet",
-    status: "ready",
   },
   {
     slug: "ceres",
     catalogId: "1",
     name: "Ceres",
     hostKind: "dwarf",
-    status: "ready",
-  },
-  {
-    slug: "eris",
-    catalogId: "136199",
-    name: "Eris",
-    hostKind: "dwarf",
-    status: "ready",
-  },
-  {
-    slug: "makemake",
-    catalogId: "136472",
-    name: "Makemake",
-    hostKind: "dwarf",
-    status: "ready",
   },
   {
     slug: "pluto",
     catalogId: "999",
     name: "Pluto",
     hostKind: "dwarf",
-    status: "ready",
   },
   {
     slug: "haumea",
     catalogId: "136108",
     name: "Haumea",
     hostKind: "dwarf",
-    status: "ready",
+  },
+  {
+    slug: "makemake",
+    catalogId: "136472",
+    name: "Makemake",
+    hostKind: "dwarf",
+  },
+  {
+    slug: "eris",
+    catalogId: "136199",
+    name: "Eris",
+    hostKind: "dwarf",
   },
 ]
 

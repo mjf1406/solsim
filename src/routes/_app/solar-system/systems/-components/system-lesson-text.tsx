@@ -34,12 +34,12 @@ const GLOSSARY: Record<SystemLessonKeyword, string> = {
     "When one spin takes the same time as one orbit, so the same face keeps pointing at its partner.",
   barycenter:
     "The balance point of two worlds. They both orbit that point, on opposite sides.",
-  prograde: "Orbiting in the same direction the planet spins.",
-  retrograde: "Orbiting the opposite way from the planet's spin.",
   "shepherd moon":
     "A moon that orbits near a ring. Its gravity helps hold the ring's edge in place.",
   "orbital speed":
     "How fast a moon moves along its path. Closer moons move faster. On a stretched oval, a moon also speeds up on the close side.",
+  "rotational period":
+    "Day length: how long a planet or dwarf planet takes to spin around once.",
 }
 
 function LessonPiece({ piece }: { piece: SystemLessonPiece }) {

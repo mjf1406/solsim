@@ -90,10 +90,11 @@ type DrawOrigin = {
 type WorldKm = { xKm: number; yKm: number }
 
 function drawDiameterPx(
-  diameterKm: number,
+  diameterKm: number | null,
   pxPerKmSize: number,
   minPx: number
 ): number {
+  if (diameterKm == null) return minPx
   const raw = diameterKm * pxPerKmSize
   if (!Number.isFinite(raw) || raw < 1) return minPx
   return raw

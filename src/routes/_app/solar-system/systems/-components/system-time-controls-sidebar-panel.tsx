@@ -10,12 +10,13 @@ import {
 } from "@/components/ui/collapsible"
 import { Switch } from "@/components/ui/switch"
 import {
+  DEFAULT_SYSTEM_TIME_SPEED_INDEX,
   SYSTEM_TIME_SPEED_PRESETS,
   type SystemTimeSpeedPreset,
 } from "@/lib/solar-system/systems/system-time"
 import { cn } from "@/lib/utils"
 
-const SPEED_WIDTH_REF = "10 min/s"
+const SPEED_WIDTH_REF = "Real time"
 
 export function SystemTimeControlsSidebarPortal({
   paused,
@@ -39,7 +40,8 @@ export function SystemTimeControlsSidebarPortal({
   const { rightSidebarContentMount } = useAppHeaderSlots()
   if (!rightSidebarContentMount) return null
   const preset: SystemTimeSpeedPreset =
-    SYSTEM_TIME_SPEED_PRESETS[speedIndex] ?? SYSTEM_TIME_SPEED_PRESETS[2]!
+    SYSTEM_TIME_SPEED_PRESETS[speedIndex] ??
+    SYSTEM_TIME_SPEED_PRESETS[DEFAULT_SYSTEM_TIME_SPEED_INDEX]!
 
   return createPortal(
     <div className="mb-2">

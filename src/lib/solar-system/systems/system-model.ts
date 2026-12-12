@@ -39,7 +39,8 @@ export type SystemSatellite = {
   id: string
   name: string
   category: SystemSatelliteCategory
-  diameterKm: number
+  /** Null when the snapshot has an orbit but no listed size. Drawn as a marker. */
+  diameterKm: number | null
   semiMajorAxisKm: number
   eccentricity: number
   argPeriRad: number
@@ -96,8 +97,9 @@ export type PlanetarySystemModel = {
   slug: SystemSlug
   catalogId: string
   name: string
-  status: "ready" | "planned"
   hostKind: SystemHostKind
+  /** Snapshot moons skipped because they have no orbit to draw. */
+  unrenderedMoonCount: number
   symbolHref: string | null
   diskSrc: string
   host: {
@@ -229,7 +231,7 @@ function moonToSatellite(
 ): SystemSatellite | null {
   const size = sphereSizeFromPhysical(moon.physical)
   const axis = semiMajorKm(moon)
-  if (!size || axis == null) return null
+  if (axis == null) return null
   const listedDays = finiteNumber(moon.elements?.period_days ?? null)
   const periodSec = orbitalPeriodSeconds({
     periodDays: listedDays,
@@ -247,7 +249,7 @@ function moonToSatellite(
     id: moon.id,
     name: moon.name,
     category,
-    diameterKm: size.diameterKm,
+    diameterKm: size?.diameterKm ?? null,
     semiMajorAxisKm: axis,
     eccentricity: eccentricityOf(moon),
     argPeriRad: argPeriRad(moon),
@@ -354,6 +356,7 @@ export function buildPlanetarySystemModel(
   const isOutsideHost = offsetKm != null && offsetKm > hostSize.radiusKm
 
   const satellites: SystemSatellite[] = []
+  let unrenderedMoonCount = 0
   for (const moon of moons) {
     const category: SystemSatelliteCategory = majorIds.has(moon.id)
       ? "majorMoon"
@@ -364,6 +367,7 @@ export function buildPlanetarySystemModel(
       hostMassKg
     )
     if (satellite) satellites.push(satellite)
+    else unrenderedMoonCount += 1
   }
 
   const catalogEntry = catalog.systems[entry.catalogId]
@@ -408,8 +412,8 @@ export function buildPlanetarySystemModel(
     slug: entry.slug,
     catalogId: entry.catalogId,
     name: entry.name,
-    status: entry.status,
     hostKind: entry.hostKind,
+    unrenderedMoonCount,
     symbolHref: systemSymbolHref(entry),
     diskSrc: bodyDiskSrc(entry.name, diskKind),
     host: {

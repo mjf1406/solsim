@@ -378,10 +378,39 @@ describe("buildPlanetarySystemModel", () => {
       EMPTY_PLANETARY_SYSTEMS_CATALOG,
       "pluto"
     )!
-    expect(model.status).toBe("ready")
     expect(
       model.satellites.some((satellite) => satellite.name === "Charon")
     ).toBe(true)
     expect(model.barycenter.isOutsideHost).toBe(true)
+  })
+
+  it("draws moons that have orbits but no diameter, and counts moons with no orbit", () => {
+    const snapshot = JSON.parse(solarText) as SolarSystemJson
+    for (const slug of ["jupiter", "saturn", "uranus"] as const) {
+      const model = buildPlanetarySystemModel(
+        snapshot,
+        EMPTY_PLANETARY_SYSTEMS_CATALOG,
+        slug
+      )!
+      expect(model.unrenderedMoonCount, slug).toBe(0)
+      expect(
+        model.satellites.some(
+          (satellite) =>
+            satellite.category !== "artificial" && satellite.diameterKm == null
+        ),
+        slug
+      ).toBe(true)
+    }
+    const makemake = buildPlanetarySystemModel(
+      snapshot,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "makemake"
+    )!
+    expect(makemake.unrenderedMoonCount).toBe(1)
+    expect(
+      makemake.satellites.some(
+        (satellite) => satellite.category !== "artificial"
+      )
+    ).toBe(false)
   })
 })

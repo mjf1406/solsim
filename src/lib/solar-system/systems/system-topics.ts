@@ -28,15 +28,14 @@ import {
 
 export const TOPIC_IDS = [
   "natural-satellites",
-  "regular-irregular",
   "orbital-shapes",
   "orbital-periods",
   "tidal-locking",
   "barycenters",
-  "prograde-retrograde",
   "inner-outer",
   "rings-moons",
   "orbital-speed",
+  "rotational-period",
 ] as const
 
 export type TopicId = (typeof TOPIC_IDS)[number]
@@ -55,10 +54,9 @@ export type SystemLessonKeyword =
   | "resonance"
   | "tidal locking"
   | "barycenter"
-  | "prograde"
-  | "retrograde"
   | "shepherd moon"
   | "orbital speed"
+  | "rotational period"
 
 export type SystemLessonPiece =
   | { kind: "text"; text: string }
@@ -74,6 +72,8 @@ export type TopicViewHint = {
   barycenter: boolean
   /** Draw real oval paths when this topic opens. */
   kepler: boolean
+  /** Zoom the size scale so the host fills the view. */
+  fitHost: boolean
 }
 
 export type TopicLesson = {
@@ -100,7 +100,11 @@ export type SystemLearning = {
   topics: TopicLesson[]
 }
 
-const NO_HINT: TopicViewHint = { barycenter: false, kepler: false }
+const NO_HINT: TopicViewHint = {
+  barycenter: false,
+  kepler: false,
+  fitHost: false,
+}
 const CLOSE_CRAFT_PERIOD_SEC = 7 * 86_400
 /** Host centered, moon at the edge of a 1080px-tall screen. */
 const SCREEN_HALF_PX = 540
@@ -307,54 +311,6 @@ function naturalSatelliteLesson(
   })
 }
 
-function regularIrregularLesson(
-  model: PlanetarySystemModel,
-  science: SystemScience
-): TopicLesson | null {
-  const regulars = science.usableMoons.filter(
-    (moon) => moon.moonClass === "regular"
-  )
-  const irregulars = science.usableMoons.filter(
-    (moon) => moon.moonClass === "irregular"
-  )
-  const round = largest(regulars)
-  const odd = largest(irregulars)
-  if (
-    !round ||
-    !odd ||
-    odd.mutualInclinationDeg == null ||
-    round.mutualInclinationDeg == null
-  ) {
-    return null
-  }
-  const host = model.host.name
-  const reason =
-    odd.mutualInclinationDeg >= 20 && odd.eccentricity >= 0.1
-      ? "tilted and stretched"
-      : odd.mutualInclinationDeg >= 20
-        ? "tilted"
-        : "stretched"
-  return emptyLesson({
-    id: "regular-irregular",
-    title: "Regular and irregular moons",
-    scope: "system",
-    focusLocalIds: [round.localId, odd.localId],
-    primaryLocalId: odd.localId,
-    overviewRank: 75,
-    overviewClause: pieces`how ${runningName(round.name)} and ${runningName(odd.name)} follow different kinds of orbits`,
-    objectNotes: {
-      [round.localId]: `${startName(round.name)} is a regular moon. Its path is rounder and closer to the other inner moons. Size is not what makes it regular.`,
-      [odd.localId]: `${startName(odd.name)} is an irregular moon because its path is ${reason}. Size is not what makes it irregular.`,
-    },
-    paragraphs: [
-      pieces`Regular and irregular moons are not sorted by size. A regular moon stays near ${host}'s equator on a rounder path. An irregular moon's path is tilted, stretched, or both.`,
-      pieces`${startName(round.name)} is regular. Its ${keyword("eccentricity")} is ${formatEccentricity(round.eccentricity)}, and its orbit is ${round.mutualInclinationDeg < 1 ? "almost level with the other inner moons" : "only a little tilted from the other inner moons"}.`,
-      pieces`${startName(odd.name)} is irregular because its path is ${reason}. The tilt from the inner moons is about ${angle(odd.mutualInclinationDeg)}, and the eccentricity is ${formatEccentricity(odd.eccentricity)}.`,
-      pieces`Find both highlighted moons. The rounder path is the regular one.`,
-    ],
-  })
-}
-
 function orbitalShapeLesson(
   model: PlanetarySystemModel,
   science: SystemScience
@@ -384,7 +340,7 @@ function orbitalShapeLesson(
   const shared = {
     id: "orbital-shapes" as const,
     title: "Orbital shapes",
-    viewHint: { barycenter: false, kepler: true },
+    viewHint: { barycenter: false, kepler: true, fitHost: false },
     cardRank: 80,
     overviewRank: oval.eccentricity >= 0.2 ? 70 : 50,
   }
@@ -657,7 +613,7 @@ function barycenterLesson(
     focusLocalIds: [HOST_LOCAL_ID, primary.localId],
     primaryLocalId: HOST_LOCAL_ID,
     overviewRank: outside ? 100 : 25,
-    viewHint: { barycenter: true, kepler: false },
+    viewHint: { barycenter: true, kepler: false, fitHost: false },
     overviewClause: outside
       ? pieces`why ${host} and ${runningName(primary.name)} orbit a point outside ${host}`
       : pieces`the balance point ${host} shares with ${runningName(primary.name)}`,
@@ -676,42 +632,6 @@ function barycenterLesson(
         : fraction < 0.01
           ? pieces`Barycenter orbits are on. The wobble is tiny because ${runningName(primary.name)} is very light compared with ${host}.`
           : pieces`Barycenter orbits are on. Watch ${host} wobble. The wobble stays inside ${host} because ${runningName(primary.name)} is much lighter.`,
-    ],
-  })
-}
-
-function directionLesson(
-  model: PlanetarySystemModel,
-  science: SystemScience
-): TopicLesson | null {
-  if (!science.canClassifyDirection || model.host.obliquityDeg == null)
-    return null
-  const prograde = largest(
-    science.usableMoons.filter((moon) => moon.direction === "prograde")
-  )
-  const retrograde = largest(
-    science.usableMoons.filter((moon) => moon.direction === "retrograde")
-  )
-  if (!prograde || !retrograde || retrograde.mutualInclinationDeg == null)
-    return null
-  const host = model.host.name
-  return emptyLesson({
-    id: "prograde-retrograde",
-    title: "Prograde and retrograde motion",
-    scope: "system",
-    focusLocalIds: [prograde.localId, retrograde.localId],
-    primaryLocalId: retrograde.localId,
-    overviewRank: 88,
-    overviewClause: pieces`backward orbits such as ${runningName(retrograde.name)}'s`,
-    objectNotes: {
-      [prograde.localId]: `${startName(prograde.name)} is prograde. It orbits in the same direction ${host} spins.`,
-      [retrograde.localId]: `${startName(retrograde.name)} is retrograde. It orbits opposite ${host}'s spin.`,
-    },
-    paragraphs: [
-      pieces`${keyword("prograde", "Prograde")} means a moon orbits in the same direction ${host} spins. ${keyword("retrograde", "Retrograde")} means it orbits the other way.`,
-      pieces`${host}'s equator is tilted ${angle(model.host.obliquityDeg)} from the plane of Earth's orbit, and the inner moons follow that equator. A moon tilted past 90 degrees from those inner moons goes backward.`,
-      pieces`${startName(prograde.name)} is prograde. ${startName(retrograde.name)} is retrograde, and its orbit is tilted about ${angle(retrograde.mutualInclinationDeg)} from the inner moons.`,
-      pieces`Look for ${runningName(retrograde.name)}. That highlighted path is the backward one.`,
     ],
   })
 }
@@ -814,8 +734,11 @@ function ringsLesson(
   })
 }
 
-function diskPxAtScreenEdge(diameterKm: number, axisKm: number): number | null {
-  if (!(diameterKm > 0) || !(axisKm > 0)) return null
+function diskPxAtScreenEdge(
+  diameterKm: number | null,
+  axisKm: number
+): number | null {
+  if (diameterKm == null || !(diameterKm > 0) || !(axisKm > 0)) return null
   return (diameterKm / axisKm) * SCREEN_HALF_PX
 }
 
@@ -912,9 +835,46 @@ function orbitalSpeedLesson(
     primaryLocalId: nereid?.localId ?? inner.localId,
     overviewRank: 65,
     cardRank: 70,
-    viewHint: { barycenter: false, kepler: nereid != null },
+    viewHint: { barycenter: false, kepler: nereid != null, fitHost: false },
     overviewClause: pieces`how ${runningName(inner.name)} moves faster than ${runningName(outer.name)}`,
     objectNotes: notes,
+    paragraphs,
+  })
+}
+
+function rotationalPeriodLesson(
+  model: PlanetarySystemModel
+): TopicLesson | null {
+  const hours = model.host.rotationPeriodH
+  if (hours == null || !Number.isFinite(hours) || hours === 0) return null
+  const host = model.host.name
+  const backward = hours < 0
+  const tilt = model.host.obliquityDeg
+  const paragraphs: SystemLessonPiece[][] = [
+    pieces`A ${keyword("rotational period")} is the day length: how long ${host} takes to spin around once. A day on ${host} lasts ${period(Math.abs(hours) * 3_600)}.`,
+  ]
+  if (backward) {
+    paragraphs.push(pieces`${host} spins backwards compared with most planets.`)
+  }
+  if (tilt != null && Number.isFinite(tilt)) {
+    paragraphs.push(pieces`Its axis is tilted ${angle(Math.abs(tilt))}.`)
+  }
+  paragraphs.push(
+    pieces`The view is zoomed in on ${host}. Press Play and watch it spin.`
+  )
+  return emptyLesson({
+    id: "rotational-period",
+    title: "Day length",
+    scope: "object",
+    focusLocalIds: [HOST_LOCAL_ID],
+    primaryLocalId: HOST_LOCAL_ID,
+    overviewRank: 30,
+    cardRank: 110,
+    viewHint: { barycenter: false, kepler: false, fitHost: true },
+    overviewClause: pieces`how long a day on ${host} lasts`,
+    objectNotes: {
+      [HOST_LOCAL_ID]: `A day on ${host} is its rotational period: how long one full spin takes.`,
+    },
     paragraphs,
   })
 }
@@ -925,15 +885,14 @@ function buildTopics(
 ): TopicLesson[] {
   return [
     naturalSatelliteLesson(model, science),
-    regularIrregularLesson(model, science),
     orbitalShapeLesson(model, science),
     orbitalPeriodLesson(model, science),
     tidalLesson(model, science),
     barycenterLesson(model, science),
-    directionLesson(model, science),
     innerOuterLesson(model, science),
     ringsLesson(model, science),
     orbitalSpeedLesson(model, science),
+    rotationalPeriodLesson(model),
   ].filter((lesson): lesson is TopicLesson => lesson != null)
 }
 
@@ -970,10 +929,26 @@ function clauseParagraph(clauses: SystemLessonPiece[][]): SystemLessonPiece[] {
   return pieces`Here you can explore ${first}. You can also explore ${middle}, and ${last}.`
 }
 
+function moonGapParagraph(
+  model: PlanetarySystemModel,
+  science: SystemScience
+): SystemLessonPiece[] | null {
+  if (science.naturalMoons.length > 0) return null
+  const host = model.host.name
+  const known = model.unrenderedMoonCount
+  if (known > 0) {
+    const count = known.toLocaleString("en-US")
+    const one = known === 1
+    return pieces`${host} has ${count} known ${one ? "moon" : "moons"}, but ${one ? "its orbit is" : "their orbits are"} not included in this view, so this page is about the ${worldKind(model)} itself.`
+  }
+  return pieces`No moons travel with ${host}, so this page is about the ${worldKind(model)} itself.`
+}
+
 function buildOverview(
   model: PlanetarySystemModel,
   topics: readonly TopicLesson[],
-  facts: PlanetaryFactsCatalog
+  facts: PlanetaryFactsCatalog,
+  science: SystemScience
 ): SystemLessonPiece[][] {
   const host = model.host.name
   const fact = factsForBody(facts, model.host.catalogId)[0]
@@ -984,27 +959,25 @@ function buildOverview(
           `${startName(host)} is the ${model.hostKind === "dwarf" ? "dwarf planet" : "planet"} at the center of this view.`
         ),
       ]
-  if (topics.length === 0) {
-    const knownMoons = facts.systems.find(
-      (system) => system.id === model.host.catalogId
-    )?.moons
-    if (knownMoons && knownMoons.length > 0 && model.satellites.length === 0) {
-      const count = knownMoons.length.toLocaleString("en-US")
-      const one = knownMoons.length === 1
-      return [
-        opening,
-        pieces`${host} has ${count} known ${one ? "moon" : "moons"}, but ${one ? "its orbit is" : "their orbits are"} not included in this view, so this page is about the ${worldKind(model)} itself. Click ${host} to see its size and spin.`,
-      ]
-    }
+  const moonGap = moonGapParagraph(model, science)
+  const clauses = [...topics]
+    .sort((a, b) => b.overviewRank - a.overviewRank)
+    .slice(0, 3)
+    .map((topic) => topic.overviewClause)
+  if (moonGap) {
+    const paragraphs: SystemLessonPiece[][] = [opening, moonGap]
+    if (clauses.length > 0) paragraphs.push(clauseParagraph(clauses))
+    paragraphs.push(
+      pieces`Click ${host} to look closer, or open Explore topics and pick a topic to explore.`
+    )
+    return paragraphs
+  }
+  if (clauses.length === 0) {
     return [
       opening,
       pieces`No moons travel with ${host}, so this page is about the ${worldKind(model)} itself. Click ${host} to see its size and spin.`,
     ]
   }
-  const clauses = [...topics]
-    .sort((a, b) => b.overviewRank - a.overviewRank)
-    .slice(0, 3)
-    .map((topic) => topic.overviewClause)
   return [
     opening,
     clauseParagraph(clauses),
@@ -1019,7 +992,7 @@ export function evaluateSystemLearning(
   const science = analyzeSystem(model)
   const topics = buildTopics(model, science)
   return {
-    overview: buildOverview(model, topics, facts),
+    overview: buildOverview(model, topics, facts, science),
     topics,
   }
 }

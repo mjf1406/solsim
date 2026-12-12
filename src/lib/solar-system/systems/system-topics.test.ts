@@ -26,13 +26,14 @@ function learningFor(slug: SystemSlug) {
 }
 
 const EXPECTED: Record<SystemSlug, TopicId[]> = {
-  mercury: [],
-  venus: [],
+  mercury: ["rotational-period"],
+  venus: ["rotational-period"],
   earth: [
     "natural-satellites",
     "orbital-shapes",
     "tidal-locking",
     "barycenters",
+    "rotational-period",
   ],
   mars: [
     "natural-satellites",
@@ -40,59 +41,58 @@ const EXPECTED: Record<SystemSlug, TopicId[]> = {
     "tidal-locking",
     "barycenters",
     "inner-outer",
+    "rotational-period",
   ],
   jupiter: [
     "natural-satellites",
-    "regular-irregular",
     "orbital-shapes",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
-    "prograde-retrograde",
     "inner-outer",
     "orbital-speed",
+    "rotational-period",
   ],
   saturn: [
     "natural-satellites",
-    "regular-irregular",
     "orbital-shapes",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
-    "prograde-retrograde",
     "inner-outer",
     "orbital-speed",
+    "rotational-period",
   ],
   uranus: [
     "natural-satellites",
-    "regular-irregular",
     "orbital-shapes",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
     "inner-outer",
     "orbital-speed",
+    "rotational-period",
   ],
   neptune: [
     "natural-satellites",
-    "regular-irregular",
     "orbital-shapes",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
-    "prograde-retrograde",
     "inner-outer",
     "orbital-speed",
+    "rotational-period",
   ],
-  ceres: [],
-  eris: ["natural-satellites"],
-  makemake: [],
+  ceres: ["rotational-period"],
+  eris: ["natural-satellites", "rotational-period"],
+  makemake: ["rotational-period"],
   pluto: [
     "natural-satellites",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
     "inner-outer",
+    "rotational-period",
   ],
   haumea: [
     "natural-satellites",
@@ -100,6 +100,7 @@ const EXPECTED: Record<SystemSlug, TopicId[]> = {
     "orbital-periods",
     "inner-outer",
     "orbital-speed",
+    "rotational-period",
   ],
 }
 
@@ -167,9 +168,6 @@ describe("evaluateSystemLearning", () => {
     expect(
       learning.topics.some((topic) => topic.id === "orbital-periods")
     ).toBe(false)
-    expect(
-      learning.topics.some((topic) => topic.id === "prograde-retrograde")
-    ).toBe(false)
   })
 
   it("highlights Jupiter's resonant moons together", () => {
@@ -203,14 +201,8 @@ describe("evaluateSystemLearning", () => {
     expect(speedText).toContain("kilometers per second")
   })
 
-  it("explains Neptune's backward moon and stretched speed without a resonance", () => {
+  it("explains Neptune's stretched speed without a resonance", () => {
     const learning = learningFor("neptune")
-    const direction = learning.topics.find(
-      (topic) => topic.id === "prograde-retrograde"
-    )
-    expect(direction?.focusLocalIds).toContain("moon:801")
-    const text = systemLessonPlainText(direction?.paragraphs ?? [])
-    expect(text).toContain("Triton")
     const periods = learning.topics.find(
       (topic) => topic.id === "orbital-periods"
     )
@@ -232,18 +224,61 @@ describe("evaluateSystemLearning", () => {
     expect(speedText).toContain("kilometers per second")
   })
 
-  it("gives a moonless host an overview and no topics", () => {
+  it("gives a moonless host an overview and a day-length topic", () => {
     const learning = learningFor("mercury")
-    expect(learning.topics).toEqual([])
-    expect(systemLessonPlainText(learning.overview)).toContain("No moons")
+    expect(learning.topics.map((topic) => topic.id)).toEqual([
+      "rotational-period",
+    ])
+    const overview = systemLessonPlainText(learning.overview)
+    expect(overview).toContain("No moons")
+    expect(overview).toContain("Click Mercury")
+    expect(overview).not.toContain("Click a moon")
   })
 
   it("acknowledges a known moon when the view draws no moons", () => {
     const learning = learningFor("makemake")
-    expect(learning.topics).toEqual([])
+    expect(learning.topics.map((topic) => topic.id)).toEqual([
+      "rotational-period",
+    ])
     const overview = systemLessonPlainText(learning.overview)
     expect(overview).toContain("1 known moon")
     expect(overview).not.toContain("No moons travel")
+    expect(overview).not.toContain("Click a moon")
+  })
+
+  it("uses the plural when several known moons are left out of the view", () => {
+    const model = buildPlanetarySystemModel(json, catalog, "makemake")
+    expect(model).not.toBeNull()
+    const learning = evaluateSystemLearning(
+      { ...model!, satellites: [], unrenderedMoonCount: 2 },
+      facts
+    )
+    const overview = systemLessonPlainText(learning.overview)
+    expect(overview).toContain("2 known moons")
+    expect(overview).toContain("their orbits are")
+  })
+
+  it("defines rotational period as day length and fits the host", () => {
+    for (const slug of Object.keys(EXPECTED) as SystemSlug[]) {
+      const topic = learningFor(slug).topics.find(
+        (item) => item.id === "rotational-period"
+      )
+      expect(topic, slug).toMatchObject({
+        scope: "object",
+        primaryLocalId: "host",
+        title: "Day length",
+        viewHint: { fitHost: true },
+      })
+      const text = systemLessonPlainText(topic?.paragraphs ?? [])
+      expect(text, slug).toContain("rotational period")
+      expect(text, slug).toContain("day length")
+    }
+    const venus = systemLessonPlainText(
+      learningFor("venus").topics.find(
+        (topic) => topic.id === "rotational-period"
+      )?.paragraphs ?? []
+    )
+    expect(venus).toContain("backwards")
   })
 
   it("keeps lesson prose free of internal jargon", () => {

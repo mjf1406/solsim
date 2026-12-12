@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 
@@ -31,6 +31,29 @@ import {
 } from "@/components/ui/sheet"
 import { mainNav, type MainNavLink } from "@/lib/navigation/main-nav"
 import { cn } from "@/lib/utils"
+
+/** Full desktop nav needs more room than the 768px sidebar breakpoint. */
+const COMPACT_NAV_BREAKPOINT = 1024
+
+function useIsCompactNav() {
+  const [isCompact, setIsCompact] = useState(() => {
+    if (typeof window === "undefined") return false
+    return window.innerWidth < COMPACT_NAV_BREAKPOINT
+  })
+
+  useEffect(() => {
+    const query = window.matchMedia(
+      `(max-width: ${COMPACT_NAV_BREAKPOINT - 1}px)`
+    )
+    const onChange = () => {
+      setIsCompact(window.innerWidth < COMPACT_NAV_BREAKPOINT)
+    }
+    query.addEventListener("change", onChange)
+    return () => query.removeEventListener("change", onChange)
+  }, [])
+
+  return isCompact
+}
 
 export function NavItem({
   to,
@@ -187,6 +210,7 @@ function MobileMainNavSheet() {
 
 export function AppHeader() {
   const isMobile = useIsMobile()
+  const isCompactNav = useIsCompactNav()
   const { setLeftMount, setRightMount, leftSlotOccupied, rightSlotOccupied } =
     useAppHeaderSlots()
 
@@ -224,8 +248,14 @@ export function AppHeader() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-30 h-(--app-header-h) border-b bg-background/70 text-sm shadow-sm backdrop-blur">
-      {isMobile ? (
-        <div className="flex h-full items-center justify-between gap-2 px-2 sm:px-3">
+      {isCompactNav ? (
+        <div className="flex h-full items-center gap-2 px-2 sm:px-3">
+          {isMobile ? null : (
+            <div
+              ref={setLeftMount}
+              className={slotCell(leftSlotOccupied, "start")}
+            />
+          )}
           <MobileMainNavSheet />
           <div className="min-w-0 flex-1" aria-hidden />
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
