@@ -18,6 +18,7 @@ const SYMBOL_FILE_BY_DISPLAY_NAME: Record<string, string> = {
   Haumea: "Haumea_symbol_(bold).svg",
   Makemake: "Makemake_symbol_(bold).svg",
   Gonggong: "Gonggong_symbol_(bold).svg",
+  Sedna: "Sedna_symbol_(bold).svg",
 }
 
 export function planetSymbolHrefForDisplayName(name: string): string | null {

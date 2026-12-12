@@ -151,6 +151,28 @@ const BODY_TYPES_EXTRA_MOON_IDS_BY_PARENT: Readonly<
   "699": ["602"],
 }
 
+/**
+ * Horizons and the JPL Small-Body Database have no diameter for Sedna.
+ * 995 km is the Pál et al. 2012 estimate. The radius is half of that.
+ */
+const SEDNA_CATALOG_ID = "90377"
+const SEDNA_ESTIMATED_DIAMETER_KM = 995
+
+/** Dwarf planets kept even when the largest-N slice would leave them out. */
+const DWARF_EXTRA_IDS: readonly string[] = [SEDNA_CATALOG_ID]
+
+function withSednaDiameterEstimate(body: CatalogBody): CatalogBody {
+  if (body.id !== SEDNA_CATALOG_ID) return body
+  if (sphereSizeFromPhysical(body.physical)) return body
+  return {
+    ...body,
+    physical: {
+      ...body.physical,
+      diameter_km: SEDNA_ESTIMATED_DIAMETER_KM,
+    },
+  }
+}
+
 function moonsForParentSection(
   map: Map<string, CatalogBody[]>,
   parentId: string,
@@ -187,6 +209,44 @@ function topByDiameter(bodies: CatalogBody[], limit: number): SizeRow[] {
     )
     .sort((a, b) => b.diameterKm - a.diameterKm)
     .slice(0, limit)
+}
+
+/**
+ * Largest dwarf planets, plus {@link DWARF_EXTRA_IDS}.
+ * An extra that lands inside the slice pushes someone else out. That body
+ * is put back, so Sedna does not replace Ceres.
+ */
+function dwarfPlanetSections(
+  dwarfs: CatalogBody[],
+  byParent: Map<string, CatalogBody[]>,
+  moonLimit: number,
+  limit: number
+): PlanetSection[] {
+  const ranked = dwarfs
+    .map((body) => ({
+      body: bodyToRow(withSednaDiameterEstimate(body)),
+      moons: moonsForParentSection(byParent, body.id, moonLimit),
+    }))
+    .filter(
+      (
+        section
+      ): section is PlanetSection & {
+        body: SizeRow & { diameterKm: number }
+      } => section.body.diameterKm != null
+    )
+    .sort((a, b) => b.body.diameterKm - a.body.diameterKm)
+
+  const top = ranked.slice(0, limit)
+  const topIds = new Set(top.map((section) => section.body.id))
+  const extrasInTop = DWARF_EXTRA_IDS.filter((id) => topIds.has(id))
+  const restored = ranked.slice(limit, limit + extrasInTop.length)
+  const appended = ranked.filter(
+    (section) =>
+      DWARF_EXTRA_IDS.includes(section.body.id) && !topIds.has(section.body.id)
+  )
+  return [...top, ...restored, ...appended].sort(
+    (a, b) => b.body.diameterKm - a.body.diameterKm
+  )
 }
 
 function physicalSchemaNote(meta: SolarSystemJson["metadata"]): string {
@@ -232,17 +292,12 @@ export function buildSizePageModel(
     moons: moonsForParentSection(byParent, p.id, moonLimit),
   }))
 
-  const dwarfPlanets: PlanetSection[] = (data.categories.dwarf_planets ?? [])
-    .map((p) => ({
-      body: bodyToRow(p),
-      moons: moonsForParentSection(byParent, p.id, moonLimit),
-    }))
-    .filter(
-      (s): s is PlanetSection & { body: SizeRow & { diameterKm: number } } =>
-        s.body.diameterKm != null
-    )
-    .sort((a, b) => b.body.diameterKm - a.body.diameterKm)
-    .slice(0, minorLimit + 1)
+  const dwarfPlanets = dwarfPlanetSections(
+    data.categories.dwarf_planets ?? [],
+    byParent,
+    moonLimit,
+    minorLimit + 1
+  )
 
   const asteroids = topByDiameter(data.categories.asteroids ?? [], minorLimit)
   const comets = topByDiameter(data.categories.comets ?? [], minorLimit)
