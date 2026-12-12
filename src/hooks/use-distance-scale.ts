@@ -2,8 +2,8 @@ import { useEffect, useState } from "react"
 
 import { useSidebarHorizontalInsetPx } from "@/hooks/use-sidebar-horizontal-inset-px"
 
-/** Matches left sidebar `md:[--sidebar-width:30.75rem]` on wide solar-system routes (`/size`, `/distance`, `/orbits`) at 16px/rem; only `/distance` reads this for canvas inset math. */
-export const ASSUMED_LEFT_SIDEBAR_PX_CSS = 492
+/** Matches left sidebar `--sidebar-width:24rem` at 16px/rem; only `/distance` reads this for canvas inset math. */
+export const ASSUMED_LEFT_SIDEBAR_PX_CSS = 384
 /** Right sidebar default `--sidebar-width:16rem` at 16px/rem. */
 export const ASSUMED_RIGHT_SIDEBAR_PX_CSS = 256
 

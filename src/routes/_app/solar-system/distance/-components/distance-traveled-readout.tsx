@@ -23,6 +23,34 @@ import { cn } from "@/lib/utils"
 
 const SELECT_ALL = "all"
 
+function Dot() {
+  return (
+    <span className="shrink-0 text-xs text-muted-foreground" aria-hidden>
+      ·
+    </span>
+  )
+}
+
+function ZoneAndSubject({
+  zone,
+  subject,
+}: {
+  zone: string
+  subject: string | null
+}) {
+  return (
+    <>
+      <PlaceName label={zone} />
+      {subject ? (
+        <>
+          <Dot />
+          <PlaceName label={subject} />
+        </>
+      ) : null}
+    </>
+  )
+}
+
 function PlaceName({ label }: { label: string }) {
   return (
     <span
@@ -41,6 +69,8 @@ export function DistanceTraveledReadout({
   onUnitChange,
   trailingControl,
   disableUnitSelect = false,
+  pinnedKm = null,
+  pinnedName = null,
 }: {
   cameraKmStore: DistanceCameraKmStore
   /** Distance scale: CSS pixels per km (same as DistanceCanvas `pxPerKmDistance`). */
@@ -51,13 +81,24 @@ export function DistanceTraveledReadout({
   trailingControl?: ReactNode
   /** When true, unit dropdown is disabled (e.g. light-speed mode locks to light time). */
   disableUnitSelect?: boolean
+  /**
+   * When set, the number is this distance from the Sun instead of the map center.
+   * Used for the selected body.
+   */
+  pinnedKm?: number | null
+  /** Selected body or region, shown beside the zone. */
+  pinnedName?: string | null
 }) {
-  const km = useDistanceCameraKm(cameraKmStore)
+  const cameraKm = useDistanceCameraKm(cameraKmStore)
+  const pinned = pinnedKm != null && Number.isFinite(pinnedKm) && pinnedKm >= 0
+  const km = pinned ? pinnedKm : cameraKm
   if (km == null || km < 0) return null
 
   const selectValue = unit === "all" ? SELECT_ALL : unit
   const isAll = unit === "all"
-  const place = distancePlaceAtKm(km).label
+  const zone = distancePlaceAtKm(km).label
+  const subject = pinnedName && pinnedName !== zone ? pinnedName : null
+  const sourceLabel = pinned ? "selected" : "map center"
 
   const compactUnitSelect = (
     <Select
@@ -103,19 +144,17 @@ export function DistanceTraveledReadout({
     >
       {isAll ? (
         <>
-          {place ? (
-            <p
-              className="truncate text-xs leading-tight font-medium text-foreground"
-              title={place}
-            >
-              {place}
-            </p>
-          ) : null}
+          <p
+            className="truncate text-xs leading-tight font-medium text-foreground"
+            title={subject ? `${zone} · ${subject}` : zone}
+          >
+            {subject ? `${zone} · ${subject}` : zone}
+          </p>
           <p className="text-[11px] leading-tight text-foreground">
             <span className="font-semibold">From Sun</span>
             <span className="font-normal text-muted-foreground">
               {" "}
-              · map center
+              · {sourceLabel}
             </span>
           </p>
 
@@ -172,17 +211,8 @@ export function DistanceTraveledReadout({
       ) : trailingControl ? (
         <>
           <div className="flex items-center gap-x-2">
-            {place ? (
-              <>
-                <PlaceName label={place} />
-                <span
-                  className="shrink-0 text-xs text-muted-foreground"
-                  aria-hidden
-                >
-                  ·
-                </span>
-              </>
-            ) : null}
+            <ZoneAndSubject zone={zone} subject={subject} />
+            <Dot />
             <span className="shrink-0 text-xs font-medium text-muted-foreground">
               From Sun:
             </span>
@@ -199,17 +229,8 @@ export function DistanceTraveledReadout({
         </>
       ) : (
         <>
-          {place ? (
-            <>
-              <PlaceName label={place} />
-              <span
-                className="shrink-0 text-xs text-muted-foreground"
-                aria-hidden
-              >
-                ·
-              </span>
-            </>
-          ) : null}
+          <ZoneAndSubject zone={zone} subject={subject} />
+          <Dot />
           <span className="shrink-0 text-xs font-medium text-muted-foreground">
             From Sun:
           </span>

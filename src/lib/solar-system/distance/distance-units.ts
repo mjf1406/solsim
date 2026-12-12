@@ -126,7 +126,7 @@ export const DISTANCE_UNIT_LABELS: Record<DistanceUnit, string> = {
   km: "km",
   px: "px",
   mi: "mi",
-  au: "AU",
+  au: "AU (Earth-steps)",
   lmin: "light-min",
   lhr: "light-hour",
   lyr: "light-yr",

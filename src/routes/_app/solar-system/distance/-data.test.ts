@@ -41,7 +41,7 @@ function makeJson(): SolarSystemJson {
           name: "Earth",
           category: "planet",
           physical: { diameter_km: 12756.0 },
-          elements: { a_au: 1.0 },
+          elements: { a_au: 0.9991329956272619 },
         },
       ],
       moons: [
@@ -75,6 +75,8 @@ describe("distance data layer", () => {
     expect(mercury.semiMajorAxisKm).toBeCloseTo(0.387098 * KM_PER_AU, 3)
 
     const earth = bodies.find((b) => b.row.name === "Earth")!
+    expect(earth.distanceFromSunKm).toBe(KM_PER_AU)
+    expect(earth.semiMajorAxisKm).toBe(KM_PER_AU)
     const moon = bodies.find((b) => b.row.name === "Moon")!
     expect(moon.distanceFromSunKm).toBeCloseTo(earth.distanceFromSunKm, 6)
     expect(moon.moonOrbitKm).toBeGreaterThan(100_000) // semi-major axis from elements

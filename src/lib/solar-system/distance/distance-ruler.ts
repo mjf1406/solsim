@@ -33,6 +33,8 @@ export type DistanceRulerTick = {
   screenX: number
   major: boolean
   label: string | null
+  /** Earth's distance, the 1 AU measuring stick. */
+  emphasis?: boolean
 }
 
 /** Nearest 1 / 2 / 5 × 10^n step to `raw` (raw > 0). */
@@ -189,12 +191,43 @@ export function buildDistanceRuler(opts: {
     const major =
       majorKm > 0 && Math.abs(km / majorKm - Math.round(km / majorKm)) < 1e-4
     const safeKm = Math.abs(km) < majorKm * 1e-6 ? 0 : km
+    const earthStep =
+      display === "au" && Math.abs(safeKm - KM_PER_AU) <= minorKm * 0.51
     ticks.push({
       km: safeKm,
       screenX,
-      major,
-      label: major ? tickLabel(safeKm, display, pxPerKmDistance) : null,
+      major: major || earthStep,
+      label: earthStep
+        ? "1 AU"
+        : major
+          ? tickLabel(safeKm, display, pxPerKmDistance)
+          : null,
+      emphasis: earthStep,
     })
+  }
+
+  if (
+    display === "au" &&
+    !ticks.some((tick) => tick.emphasis) &&
+    KM_PER_AU >= minKm &&
+    KM_PER_AU <= maxKm
+  ) {
+    const screenX = worldKmToScreenX(
+      KM_PER_AU,
+      cameraCenterKm,
+      gutterCenterX,
+      pxPerKmDistance
+    )
+    if (screenX >= -40 && screenX <= viewportW + 40) {
+      ticks.push({
+        km: KM_PER_AU,
+        screenX,
+        major: true,
+        label: "1 AU",
+        emphasis: true,
+      })
+      ticks.sort((a, b) => a.screenX - b.screenX)
+    }
   }
   return ticks
 }

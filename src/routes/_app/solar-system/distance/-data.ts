@@ -1,5 +1,6 @@
 import { spokenNumberEnUsMaxOneDecimal } from "@/lib/reading/spoken-number-en-us"
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
+import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import type {
   CatalogBody,
   Elements,
@@ -151,7 +152,11 @@ export function collectDistanceBodies(
     }
     const raw = rawByCanvasId.get(b.canvasId)
     const aAu = meanDistanceAu(raw?.elements)
-    const km = auToKm(aAu)
+    // The catalog snapshot is a hair under 1 AU. Here, 1 AU is Earth's average distance.
+    const km =
+      b.kind === "planet" && b.row.id === EARTH_CATALOG_ID
+        ? KM_PER_AU
+        : auToKm(aAu)
     distanceFromSunByCanvasId.set(b.canvasId, km ?? Number.NaN)
   }
 
@@ -214,7 +219,10 @@ export function collectDistanceBodies(
     const apKm = auToKm(apAu)
 
     const semiMajorAxisAu = meanDistanceAu(raw?.elements)
-    const semiMajorAxisKm = auToKm(semiMajorAxisAu)
+    const semiMajorAxisKm =
+      b.kind === "planet" && b.row.id === EARTH_CATALOG_ID
+        ? KM_PER_AU
+        : auToKm(semiMajorAxisAu)
 
     const dist = distanceFromSunByCanvasId.get(b.canvasId)
     const distanceFromSunKm = isFiniteNonNegative(dist) ? dist : Number.NaN

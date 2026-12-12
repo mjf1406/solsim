@@ -1,6 +1,6 @@
-import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router"
+import { createFileRoute, Outlet } from "@tanstack/react-router"
 import { createPortal } from "react-dom"
-import { useCallback, useState } from "react"
+import { useCallback, useState, type CSSProperties } from "react"
 import { PanelLeftIcon, PanelRightIcon } from "lucide-react"
 
 import {
@@ -82,16 +82,6 @@ function SidebarDockRightTriggerPortal({
 }
 
 function AppShellLayout() {
-  const isWideSidebarRoute = useRouterState({
-    select: (s) => {
-      const p = s.location.pathname
-      return (
-        p.startsWith("/solar-system/size") ||
-        p.startsWith("/solar-system/distance") ||
-        p.startsWith("/solar-system/orbits")
-      )
-    },
-  })
   const isMobile = useIsMobile()
   const {
     leftMount,
@@ -114,12 +104,14 @@ function AppShellLayout() {
   return (
     <SidebarProvider
       storageKey={SIDEBAR_STORAGE_KEY_LEFT}
-      className={cn(
-        "flex min-h-0 w-full flex-1",
-        isWideSidebarRoute
-          ? "[--sidebar-width:28.75rem] md:[--sidebar-width:30.75rem]"
-          : "[--sidebar-width:21rem] md:[--sidebar-width:22.5rem]"
-      )}
+      className="flex min-h-0 w-full flex-1"
+      style={
+        {
+          /* Inline --sidebar-width on SidebarProvider wins over className; set width here.
+           * 24rem = 50% wider than the default 16rem sidebar. */
+          "--sidebar-width": "24rem",
+        } as CSSProperties
+      }
     >
       <SidebarDockLeftTriggerPortal mount={leftDockMount} show={isMobile} />
 

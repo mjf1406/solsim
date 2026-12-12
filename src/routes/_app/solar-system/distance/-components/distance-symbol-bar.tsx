@@ -1,6 +1,8 @@
 import { useMemo } from "react"
 
 import { BodySymbolBarTrack } from "@/components/solar-system/body-symbol-bar-shell"
+import { useSymbolBarIconMode } from "@/components/solar-system/symbol-bar-icon-mode"
+import { SymbolBarIconToggle } from "@/components/solar-system/symbol-bar-icon-toggle"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,
@@ -11,6 +13,7 @@ import {
   useDistanceCameraKm,
   type DistanceCameraKmStore,
 } from "@/lib/solar-system/distance/distance-camera-km"
+import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
 import {
   DISTANCE_REGIONS,
   type DistanceRegion,
@@ -19,6 +22,7 @@ import {
   isSizeBodyIdVisibleUnderFilter,
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
+import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import { cn } from "@/lib/utils"
 
@@ -31,6 +35,22 @@ import {
 
 function symbolHref(body: DistanceBody): string | null {
   return planetSymbolHrefForDisplayName(body.row.name)
+}
+
+/** Short AU label for toolbar tooltips. Earth is "1 AU". */
+export function formatSymbolBarAu(km: number): string | null {
+  if (!Number.isFinite(km) || km < 0) return null
+  const au = km / KM_PER_AU
+  if (au < 0.05) return "0 AU"
+  const maximumFractionDigits = au >= 100 ? 0 : au >= 10 ? 1 : 2
+  return `${au.toLocaleString("en-US", { maximumFractionDigits })} AU`
+}
+
+function rowTooltip(label: string, km: number, nearest: boolean): string {
+  const au = formatSymbolBarAu(km)
+  const parts = au ? [label, au] : [label]
+  if (nearest) parts.push("in view")
+  return parts.join(" · ")
 }
 
 function isSymbolBarBody(body: DistanceBody): boolean {
@@ -68,6 +88,7 @@ export function DistanceSymbolBar({
   onSelectBody: (bodyId: string) => void
 }) {
   const centerKmFromSun = useDistanceCameraKm(cameraKmStore)
+  const [iconMode, setIconMode] = useSymbolBarIconMode()
   const distanceBodies = useMemo(
     () => collectDistanceBodies(model, json),
     [model, json]
@@ -136,6 +157,8 @@ export function DistanceSymbolBar({
 
   if (rows.length === 0) return null
 
+  const showingArt = iconMode === "art"
+
   return (
     <BodySymbolBarTrack>
       {rows.map((row) => {
@@ -146,8 +169,15 @@ export function DistanceSymbolBar({
             : row.region.canvasId === selectedBodyId
         const nearest = key === nearestKey && !selected
         const label = row.kind === "body" ? row.body.row.name : row.region.label
-        const href = row.kind === "body" ? row.href : row.region.iconSrc
-        const keepColors = row.kind === "region" && row.region.iconKeepColors
+        const href =
+          row.kind === "region"
+            ? row.region.iconSrc
+            : showingArt
+              ? bodyDiskSrc(row.body.row.name, row.body.kind)
+              : row.href
+        const invertForDark =
+          row.kind === "region" ? !row.region.iconKeepColors : !showingArt
+        const tip = rowTooltip(label, row.sortKm, nearest)
         return (
           <Tooltip key={key}>
             <TooltipTrigger asChild>
@@ -162,9 +192,7 @@ export function DistanceSymbolBar({
                   nearest &&
                     "ring-1 ring-sky-300/80 ring-offset-1 ring-offset-background"
                 )}
-                aria-label={
-                  nearest ? `${label}, closest to the map center` : label
-                }
+                aria-label={nearest ? `${tip}, closest to the map center` : tip}
                 aria-pressed={selected}
                 onClick={() =>
                   onSelectBody(
@@ -179,18 +207,19 @@ export function DistanceSymbolBar({
                   alt=""
                   className={cn(
                     "size-7",
-                    !keepColors && "dark:filter-[invert(1)_brightness(1.1)]"
+                    invertForDark && "dark:filter-[invert(1)_brightness(1.1)]"
                   )}
                   draggable={false}
                 />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6}>
-              {nearest ? `${label} · in view` : label}
+              {tip}
             </TooltipContent>
           </Tooltip>
         )
       })}
+      <SymbolBarIconToggle mode={iconMode} onModeChange={setIconMode} />
     </BodySymbolBarTrack>
   )
 }

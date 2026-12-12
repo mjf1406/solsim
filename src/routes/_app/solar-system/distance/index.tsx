@@ -76,8 +76,12 @@ import type { DistanceUnitOrAll } from "@/lib/solar-system/distance/distance-uni
 import { DistanceCanvas } from "./-components/distance-canvas"
 import { DistanceStorySidebarPortal } from "./-components/distance-story-sidebar-panel"
 import { DistanceMeasureSidebarPortal } from "./-components/distance-measure-sidebar-panel"
-import { DistanceMinimapScrubber } from "./-components/distance-minimap-scrubber"
+import {
+  DistanceMinimapScrubber,
+  type DistanceMinimapMarker,
+} from "./-components/distance-minimap-scrubber"
 import { LightSpeedBanner } from "./-components/light-speed-banner"
+import { DistanceNeighborArrows } from "./-components/distance-neighbor-arrows"
 import { LightSpeedEtaReadout } from "./-components/light-speed-eta-readout"
 import { LightSpeedMultiplierControl } from "./-components/light-speed-multiplier-control"
 import { LightSpeedSidebarPortal } from "./-components/light-speed-sidebar-panel"
@@ -241,7 +245,7 @@ function SolarSystemDistancePage() {
     cameraKmStoreRef.current = createDistanceCameraKmStore()
   }
   const cameraKmStore = cameraKmStoreRef.current
-  const [distanceUnit, setDistanceUnit] = useState<DistanceUnitOrAll>("km")
+  const [distanceUnit, setDistanceUnit] = useState<DistanceUnitOrAll>("au")
   const [travelOn, setTravelOn] = useState(false)
   const [travelPaused, setTravelPaused] = useState(false)
   useEffect(() => {
@@ -794,18 +798,63 @@ function SolarSystemDistancePage() {
     setDistanceSliderValue,
   ])
 
-  const markerKm = useMemo(
-    () =>
-      distanceBodies
-        .filter(
-          (body) =>
-            body.kind === "planet" && Number.isFinite(body.distanceFromSunKm)
-        )
-        .map((body) => body.distanceFromSunKm),
-    [distanceBodies]
-  )
+  const minimapMarkers = useMemo(() => {
+    const shortName: Record<string, string> = {
+      Mercury: "Mer",
+      Venus: "Ven",
+      Jupiter: "Jup",
+      Saturn: "Sat",
+      Uranus: "Ura",
+      Neptune: "Nep",
+    }
+    const markers: DistanceMinimapMarker[] = []
+    for (const body of distanceBodies) {
+      if (body.kind === "star" && body.row.name === "Sun") {
+        markers.push({
+          canvasId: body.canvasId,
+          name: "Sun",
+          shortLabel: "Sun",
+          km: 0,
+        })
+        continue
+      }
+      if (body.kind !== "planet" || !Number.isFinite(body.distanceFromSunKm)) {
+        continue
+      }
+      markers.push({
+        canvasId: body.canvasId,
+        name: body.row.name,
+        shortLabel: shortName[body.row.name] ?? body.row.name,
+        km: body.distanceFromSunKm,
+      })
+    }
+    markers.push({
+      canvasId: OORT_CLOUD_REGION.canvasId,
+      name: OORT_CLOUD_REGION.label,
+      shortLabel: "Oort",
+      km: OORT_CLOUD_REGION.innerKm,
+    })
+    markers.sort((a, b) => a.km - b.km)
+    return markers
+  }, [distanceBodies])
 
   const travelPreset = findTravelSpeedPreset(travelPresetId)
+
+  const selectedReadout = useMemo(() => {
+    if (!selectedBodyId || travelOn) return null
+    const region = findDistanceRegionByCanvasId(selectedBodyId)
+    if (region) {
+      return {
+        name: region.label,
+        km: (region.innerKm + region.outerKm) / 2,
+      }
+    }
+    const body = distanceBodies.find((item) => item.canvasId === selectedBodyId)
+    if (!body) return null
+    const km = bodyWorldKm(body, parentKmByCatalogId(distanceBodies))
+    if (km == null) return null
+    return { name: body.row.name, km }
+  }, [distanceBodies, selectedBodyId, travelOn])
 
   const measureBanner = measureArmed
     ? {
@@ -1003,7 +1052,18 @@ function SolarSystemDistancePage() {
             autoPauseStops={autoPauseStops}
             pausedStopId={autoPausedStopId}
           />
-        ) : null}
+        ) : (
+          <DistanceNeighborArrows
+            distanceBodies={distanceBodies}
+            bodyDisplayFilter={bodyDisplayFilter}
+            pxPerKmSize={sizeScale.debouncedPxPerKm}
+            pxPerKmDistance={distanceScale.debouncedPxPerKm}
+            cameraKmStore={cameraKmStore}
+            unit={distanceUnit}
+            selectedBodyId={selectedBodyId}
+            onJump={(canvasId) => focusBody(canvasId, "smooth")}
+          />
+        )}
 
         <CanvasBottomHudStack aria-label="Distance canvas controls">
           <DistanceTraveledReadout
@@ -1012,6 +1072,8 @@ function SolarSystemDistancePage() {
             unit={distanceUnit}
             onUnitChange={setDistanceUnit}
             disableUnitSelect={travelOn}
+            pinnedKm={selectedReadout?.km ?? null}
+            pinnedName={selectedReadout?.name ?? null}
             trailingControl={
               travelOn ? (
                 <LightSpeedMultiplierControl
@@ -1035,7 +1097,7 @@ function SolarSystemDistancePage() {
 
           <DistanceMinimapScrubber
             cameraKmStore={cameraKmStore}
-            markerKm={markerKm}
+            markers={minimapMarkers}
             onSeek={(km) => {
               clearAutoPauseBanner()
               issueCameraCommand({ type: "center", km, behavior: "instant" })

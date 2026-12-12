@@ -931,12 +931,21 @@ function DistanceRulerOverlay({
           <div key={index} className="absolute top-0" style={{ left: local }}>
             <div
               className={cn(
-                "absolute -translate-x-1/2 bg-white/35",
-                tick.major ? "h-3 w-px" : "top-1 h-1.5 w-px bg-white/20"
+                "absolute -translate-x-1/2",
+                tick.emphasis
+                  ? "h-4 w-0.5 bg-sky-300"
+                  : tick.major
+                    ? "h-3 w-px bg-white/35"
+                    : "top-1 h-1.5 w-px bg-white/20"
               )}
             />
             {tick.label ? (
-              <span className="absolute top-3.5 left-1/2 -translate-x-1/2 font-jetbrains-mono text-[10px] whitespace-nowrap text-white/55">
+              <span
+                className={cn(
+                  "absolute top-3.5 left-1/2 -translate-x-1/2 font-jetbrains-mono text-[10px] whitespace-nowrap",
+                  tick.emphasis ? "font-semibold text-sky-200" : "text-white/55"
+                )}
+              >
                 {tick.label}
               </span>
             ) : null}

@@ -54,6 +54,23 @@ describe("distance ruler", () => {
     expect(stepKm * pxPerKm).toBeGreaterThan(160)
   })
 
+  it("marks Earth's distance when the ruler uses astronomical units", () => {
+    const pxPerKm = 800 / (3 * KM_PER_AU)
+    const ticks = buildDistanceRuler({
+      minKm: 0,
+      maxKm: 3 * KM_PER_AU,
+      pxPerKmDistance: pxPerKm,
+      cameraCenterKm: 1.5 * KM_PER_AU,
+      gutterCenterX: 400,
+      unit: "au",
+      viewportW: 800,
+    })
+    const earth = ticks.filter((tick) => tick.emphasis)
+    expect(earth).toHaveLength(1)
+    expect(earth[0]?.label).toBe("1 AU")
+    expect(earth[0]?.km).toBeCloseTo(KM_PER_AU, 0)
+  })
+
   it("uses a light-time step when the unit is light time", () => {
     const stepKm = chooseRulerMajorStepKm(1 / 299_792.458, "ltime")
     expect(stepKm).toBeGreaterThan(0)

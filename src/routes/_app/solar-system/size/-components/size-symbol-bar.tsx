@@ -1,14 +1,22 @@
 import { memo, useMemo } from "react"
 
 import { BodySymbolBarTrack } from "@/components/solar-system/body-symbol-bar-shell"
+import {
+  useSymbolBarIconMode,
+  type SymbolBarIconMode,
+} from "@/components/solar-system/symbol-bar-icon-mode"
+import { SymbolBarIconToggle } from "@/components/solar-system/symbol-bar-icon-toggle"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { isRenderableAtScale } from "@/lib/solar-system/body-type-display"
-import type { SizeBodyDisplayFilter } from "@/lib/solar-system/body-type-display"
+import {
+  isRenderableAtScale,
+  type SizeBodyDisplayFilter,
+} from "@/lib/solar-system/body-type-display"
+import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import { cn } from "@/lib/utils"
 
@@ -28,18 +36,22 @@ function isSymbolBarBody(body: SizeCanvasBody): boolean {
 
 function SizeSymbolButton({
   body,
-  href,
+  symbolHref,
+  iconMode,
   selected,
   tooSmall,
   onSelectBody,
 }: {
   body: SizeCanvasBody
-  href: string
+  symbolHref: string
+  iconMode: SymbolBarIconMode
   selected: boolean
   tooSmall: boolean
   onSelectBody: (bodyId: string) => void
 }) {
   const zoomHint = `Zoom in to see ${body.row.name}`
+  const showingArt = iconMode === "art"
+  const href = showingArt ? bodyDiskSrc(body.row.name, body.kind) : symbolHref
 
   return (
     <Tooltip>
@@ -65,7 +77,10 @@ function SizeSymbolButton({
           <img
             src={href}
             alt=""
-            className="size-7 dark:filter-[invert(1)_brightness(1.1)]"
+            className={cn(
+              "size-7",
+              !showingArt && "dark:filter-[invert(1)_brightness(1.1)]"
+            )}
             draggable={false}
           />
         </Button>
@@ -90,6 +105,7 @@ export const SizeSymbolBar = memo(function SizeSymbolBar({
   selectedBodyId: string | null
   onSelectBody: (bodyId: string) => void
 }) {
+  const [iconMode, setIconMode] = useSymbolBarIconMode()
   const rows = useMemo(() => {
     return collectSizeCanvasBodies(model).flatMap((body) => {
       if (!isSymbolBarBody(body)) return []
@@ -108,12 +124,14 @@ export const SizeSymbolBar = memo(function SizeSymbolBar({
         <SizeSymbolButton
           key={body.canvasId}
           body={body}
-          href={href}
+          symbolHref={href}
+          iconMode={iconMode}
           selected={selectedBodyId === body.canvasId}
           tooSmall={!isRenderableAtScale(body.row.diameterKm, pxPerKm, 1)}
           onSelectBody={onSelectBody}
         />
       ))}
+      <SymbolBarIconToggle mode={iconMode} onModeChange={setIconMode} />
     </BodySymbolBarTrack>
   )
 })
