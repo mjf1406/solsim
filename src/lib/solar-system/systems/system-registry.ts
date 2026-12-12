@@ -117,7 +117,7 @@ export const SYSTEM_REGISTRY: readonly SystemRegistryEntry[] = [
     catalogId: "136108",
     name: "Haumea",
     hostKind: "dwarf",
-    status: "planned",
+    status: "ready",
   },
 ]
 
