@@ -54,6 +54,8 @@ import {
 import {
   collectAutoPauseStops,
   TRAVEL_AUTO_PAUSE_OFF,
+  travelAutoPauseApproachKm,
+  travelAutoPauseLeadKm,
   type TravelAutoPauseConfig,
   type TravelAutoPauseStop,
 } from "@/lib/solar-system/distance/travel-auto-pause"
@@ -717,6 +719,55 @@ function SolarSystemDistancePage() {
     [revealBody]
   )
 
+  const focusSymbolBarBody = useCallback(
+    (bodyId: string) => {
+      const region = findDistanceRegionByCanvasId(bodyId)
+      if (!travelOn || region) {
+        focusBody(bodyId)
+        return
+      }
+      const body = distanceBodies.find((item) => item.canvasId === bodyId)
+      if (!body) {
+        focusBody(bodyId)
+        return
+      }
+      const worldKm = bodyWorldKm(body, parentKmByCatalogId(distanceBodies))
+      if (worldKm == null) {
+        focusBody(bodyId)
+        return
+      }
+      const leadKm = travelAutoPauseLeadKm({
+        diameterKm: body.row.diameterKm,
+        pxPerKmSize: sizeScale.debouncedPxPerKm,
+        pxPerKmDistance: distanceScale.debouncedPxPerKm,
+        frontInsetPx: findTravelSpeedPreset(travelPresetId).craft.frontInsetPx,
+      })
+      issueCameraCommand({
+        type: "center",
+        km: travelAutoPauseApproachKm(worldKm, leadKm),
+        behavior: "smooth",
+        approachStopId: body.canvasId,
+      })
+      handleTravelAutoPause({
+        canvasId: body.canvasId,
+        name: body.row.name,
+        kind: body.kind,
+        worldKm,
+        diameterKm: body.row.diameterKm,
+      })
+    },
+    [
+      distanceBodies,
+      distanceScale.debouncedPxPerKm,
+      focusBody,
+      handleTravelAutoPause,
+      issueCameraCommand,
+      sizeScale.debouncedPxPerKm,
+      travelOn,
+      travelPresetId,
+    ]
+  )
+
   const onAutoPauseConfigChange = useCallback((next: TravelAutoPauseConfig) => {
     setAutoPauseConfig(next)
     if (next.story) setStoryOn(true)
@@ -998,7 +1049,7 @@ function SolarSystemDistancePage() {
             pxPerKmSize={sizeScale.debouncedPxPerKm}
             cameraKmStore={cameraKmStore}
             selectedBodyId={selectedBodyId}
-            onSelectBody={focusBody}
+            onSelectBody={focusSymbolBarBody}
           />
         </CanvasBottomHudStack>
 

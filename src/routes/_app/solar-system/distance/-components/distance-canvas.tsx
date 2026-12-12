@@ -293,6 +293,24 @@ function buildDistanceLayoutSource(
   return { bodiesAll, entries, worldKmById, parents }
 }
 
+/** Stop record for a toolbar jump, including bodies Pause at is not watching. */
+function approachStopFromLayout(
+  source: DistanceLayoutSource,
+  canvasId: string
+): TravelAutoPauseStop | null {
+  const body = source.bodiesAll.find((item) => item.canvasId === canvasId)
+  if (!body) return null
+  const worldKm = bodyWorldKm(body, source.parents)
+  if (worldKm == null || !Number.isFinite(worldKm)) return null
+  return {
+    canvasId: body.canvasId,
+    name: body.row.name,
+    kind: body.kind,
+    worldKm,
+    diameterKm: body.row.diameterKm,
+  }
+}
+
 type DistanceLayoutItem = {
   canvasId: string
   name: string
@@ -1147,6 +1165,8 @@ export function DistanceCanvas({
   const pausedStoryIdRef = useRef(pausedStoryId)
   const lastAutoPausedStopIdRef = useRef<string | null>(null)
   const pausedApproachKmRef = useRef<number | null>(null)
+  /** Toolbar landing that is not in the current Pause-at list. */
+  const pinnedApproachStopRef = useRef<TravelAutoPauseStop | null>(null)
   const travelFrontInsetPxRef = useRef(0)
   const travelLightMultipleRef = useRef<LightSpeedMultiplier | null>(null)
   const onPinchZoomStartRef = useRef(onPinchZoomStart)
@@ -1231,6 +1251,7 @@ export function DistanceCanvas({
       stopAnimation()
       cameraReadyRef.current = true
       lastAutoPausedStopIdRef.current = null
+      pinnedApproachStopRef.current = null
       const playing = travelActiveRef.current && !travelPausedRef.current
       if (command.type === "home") {
         cameraRef.current = initialCameraCenterKm(
@@ -1253,6 +1274,14 @@ export function DistanceCanvas({
         return
       }
       homeFollowPxRef.current = false
+      if (command.approachStopId) {
+        lastAutoPausedStopIdRef.current = command.approachStopId
+        pinnedApproachStopRef.current = approachStopFromLayout(
+          layoutSourceRef.current,
+          command.approachStopId
+        )
+        pausedApproachKmRef.current = clampCamera(command.km)
+      }
       const behavior = playing ? "instant" : command.behavior
       if (behavior === "instant") {
         cameraRef.current = clampCamera(command.km)
@@ -1446,6 +1475,7 @@ export function DistanceCanvas({
     if (!travelActive) {
       lastAutoPausedStopIdRef.current = null
       pausedApproachKmRef.current = null
+      pinnedApproachStopRef.current = null
     }
   }, [travelActive])
 
@@ -1462,9 +1492,10 @@ export function DistanceCanvas({
     if (!(px > 0) || !(width > 0)) return
     const deltaPx = Math.abs(cameraRef.current - anchored) * px
     if (deltaPx > 2) return
-    const stop = autoPauseStopsRef.current.find(
-      (item) => item.canvasId === stopId
-    )
+    const pinned = pinnedApproachStopRef.current
+    const stop =
+      autoPauseStopsRef.current.find((item) => item.canvasId === stopId) ??
+      (pinned?.canvasId === stopId ? pinned : null)
     if (!stop) return
     const leadKm = travelStopLeadKm(stop, {
       pxPerKmSize,

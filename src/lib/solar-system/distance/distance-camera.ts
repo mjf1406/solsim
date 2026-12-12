@@ -11,6 +11,11 @@ export type DistanceCameraRequest =
       behavior: DistanceCameraBehavior
       type: "center"
       km: number
+      /**
+       * Body the camera is stopping short of.
+       * Zoom keeps the same nose gap while travel stays paused on this id.
+       */
+      approachStopId?: string
     }
   | {
       behavior: DistanceCameraBehavior

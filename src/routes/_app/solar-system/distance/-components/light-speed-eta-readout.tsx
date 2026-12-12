@@ -171,7 +171,10 @@ export function LightSpeedEtaReadout({
   presetId: string
   /** Selects the ETA target body so the left sidebar shows its details. */
   onSelectBody: (canvasId: string) => void
-  /** When set, the countdown uses the next auto-pause stop instead of the next visible body. */
+  /**
+   * When a stop is still ahead, the countdown uses it.
+   * If every stop is behind, the countdown falls back to the next visible body.
+   */
   autoPauseStops?: readonly TravelAutoPauseStop[]
   /** Body the trip is already paused at. Its countdown is hidden. */
   pausedStopId?: string | null
@@ -216,18 +219,20 @@ export function LightSpeedEtaReadout({
         (item) =>
           item.canvasId !== pausedStopId && item.worldKm > centerKmFromSun + 1
       )
-      return stop
-        ? {
-            canvasId: stop.canvasId,
-            name: stop.name,
-            distanceFromSunKm: stop.worldKm,
-            kind: stop.kind,
-          }
-        : null
+      if (stop) {
+        return {
+          canvasId: stop.canvasId,
+          name: stop.name,
+          distanceFromSunKm: stop.worldKm,
+          kind: stop.kind,
+        }
+      }
     }
     const body =
       targets.find(
-        (target) => target.distanceFromSunKm > centerKmFromSun + 1
+        (target) =>
+          target.canvasId !== pausedStopId &&
+          target.distanceFromSunKm > centerKmFromSun + 1
       ) ?? null
     if (!body) return null
     return {
@@ -288,15 +293,15 @@ export function LightSpeedEtaReadout({
               writeEtaDistanceUnit(unit)
             }}
           />
+          <div className="my-2 border-b border-border/50" aria-hidden />
+          <p className="font-jetbrains-mono text-base leading-tight text-foreground tabular-nums sm:text-lg">
+            {totalLightFromSun}
+          </p>
+          <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
+            total light travel from Sun
+          </p>
           {next != null && remainingKm > 0 ? (
             <>
-              <div className="my-2 border-b border-border/50" aria-hidden />
-              <p className="font-jetbrains-mono text-base leading-tight text-foreground tabular-nums sm:text-lg">
-                {totalLightFromSun}
-              </p>
-              <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
-                total light travel from Sun
-              </p>
               <div className="my-2 border-b border-border/50" aria-hidden />
 
               {atLight ? (
