@@ -31,13 +31,23 @@ export type MainNavGroup = {
 
 export type MainNavEntry = MainNavLink | MainNavGroup
 
-const planetSystems: MainNavChildLink[] = SYSTEM_REGISTRY.filter(
-  (entry) => entry.status === "ready"
-).map((entry) => ({
+const systemLink = (
+  entry: (typeof SYSTEM_REGISTRY)[number]
+): MainNavChildLink => ({
   to: "/solar-system/systems/$systemId",
   label: entry.name,
   params: { systemId: entry.slug },
-}))
+})
+
+const readySystems = SYSTEM_REGISTRY.filter((entry) => entry.status === "ready")
+
+const planetSystems: MainNavChildLink[] = readySystems
+  .filter((entry) => entry.hostKind === "planet")
+  .map(systemLink)
+
+const dwarfPlanetSystems: MainNavChildLink[] = readySystems
+  .filter((entry) => entry.hostKind === "dwarf")
+  .map(systemLink)
 
 export const mainNav: MainNavEntry[] = [
   { kind: "link", to: "/", label: "Home" },
@@ -52,6 +62,11 @@ export const mainNav: MainNavEntry[] = [
     kind: "group",
     label: "Planets",
     items: planetSystems,
+  },
+  {
+    kind: "group",
+    label: "Dwarf planets",
+    items: dwarfPlanetSystems,
   },
   {
     kind: "group",

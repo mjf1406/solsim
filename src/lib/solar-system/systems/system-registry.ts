@@ -89,7 +89,7 @@ export const SYSTEM_REGISTRY: readonly SystemRegistryEntry[] = [
     catalogId: "1",
     name: "Ceres",
     hostKind: "dwarf",
-    status: "planned",
+    status: "ready",
   },
   {
     slug: "eris",
