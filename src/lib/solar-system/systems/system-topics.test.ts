@@ -26,52 +26,42 @@ function learningFor(slug: SystemSlug) {
 }
 
 const EXPECTED: Record<SystemSlug, TopicId[]> = {
-  mercury: ["rotational-period"],
-  venus: ["rotational-period"],
-  earth: [
-    "natural-satellites",
-    "orbital-shapes",
-    "tidal-locking",
-    "barycenters",
-    "rotational-period",
-  ],
+  mercury: [],
+  venus: [],
+  earth: ["natural-satellites", "tidal-locking", "barycenters"],
   mars: [
     "natural-satellites",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
     "inner-outer",
-    "rotational-period",
   ],
   jupiter: [
     "natural-satellites",
     "orbital-shapes",
     "orbital-periods",
+    "orbital-resonance",
     "tidal-locking",
     "barycenters",
     "inner-outer",
     "orbital-speed",
-    "rotational-period",
   ],
   saturn: [
     "natural-satellites",
     "orbital-shapes",
     "orbital-periods",
+    "orbital-resonance",
     "tidal-locking",
     "barycenters",
     "inner-outer",
     "orbital-speed",
-    "rotational-period",
   ],
   uranus: [
     "natural-satellites",
-    "orbital-shapes",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
     "inner-outer",
-    "orbital-speed",
-    "rotational-period",
   ],
   neptune: [
     "natural-satellites",
@@ -81,27 +71,18 @@ const EXPECTED: Record<SystemSlug, TopicId[]> = {
     "barycenters",
     "inner-outer",
     "orbital-speed",
-    "rotational-period",
   ],
-  ceres: ["rotational-period"],
-  eris: ["natural-satellites", "rotational-period"],
-  makemake: ["rotational-period"],
+  ceres: [],
+  eris: ["natural-satellites"],
+  makemake: [],
   pluto: [
     "natural-satellites",
     "orbital-periods",
     "tidal-locking",
     "barycenters",
     "inner-outer",
-    "rotational-period",
   ],
-  haumea: [
-    "natural-satellites",
-    "orbital-shapes",
-    "orbital-periods",
-    "inner-outer",
-    "orbital-speed",
-    "rotational-period",
-  ],
+  haumea: ["natural-satellites", "orbital-periods", "inner-outer"],
 }
 
 describe("evaluateSystemLearning", () => {
@@ -168,6 +149,9 @@ describe("evaluateSystemLearning", () => {
     expect(
       learning.topics.some((topic) => topic.id === "orbital-periods")
     ).toBe(false)
+    expect(
+      learning.topics.some((topic) => topic.id === "orbital-resonance")
+    ).toBe(false)
   })
 
   it("highlights Jupiter's resonant moons together", () => {
@@ -175,12 +159,19 @@ describe("evaluateSystemLearning", () => {
     const periods = learning.topics.find(
       (topic) => topic.id === "orbital-periods"
     )
-    expect(periods?.scope).toBe("system")
-    expect(periods?.title).toBe("Orbital periods and resonance")
-    expect(periods?.focusLocalIds).toEqual(
+    expect(periods?.title).toBe("Orbital periods")
+    expect(systemLessonPlainText(periods?.paragraphs ?? [])).not.toContain(
+      "resonance"
+    )
+    const resonance = learning.topics.find(
+      (topic) => topic.id === "orbital-resonance"
+    )
+    expect(resonance?.scope).toBe("system")
+    expect(resonance?.title).toBe("Orbital resonance")
+    expect(resonance?.focusLocalIds).toEqual(
       expect.arrayContaining(["moon:501", "moon:502", "moon:503"])
     )
-    const text = systemLessonPlainText(periods?.paragraphs ?? [])
+    const text = systemLessonPlainText(resonance?.paragraphs ?? [])
     expect(text).toContain("resonance")
     expect(text).not.toContain("Callisto")
   })
@@ -191,14 +182,22 @@ describe("evaluateSystemLearning", () => {
       (topic) => topic.id === "orbital-periods"
     )
     expect(periods?.scope).toBe("system")
-    expect(periods?.focusLocalIds.length).toBeGreaterThan(2)
+    expect(systemLessonPlainText(periods?.paragraphs ?? [])).not.toContain(
+      "resonance"
+    )
+    const resonance = learning.topics.find(
+      (topic) => topic.id === "orbital-resonance"
+    )
+    expect(resonance?.scope).toBe("system")
+    expect(resonance?.focusLocalIds.length).toBeGreaterThan(2)
     const speed = learning.topics.find((topic) => topic.id === "orbital-speed")
-    expect(speed?.scope).toBe("system")
-    expect(speed?.viewHint.kepler).toBe(false)
-    expect(speed?.focusLocalIds.length).toBeGreaterThan(1)
+    expect(speed?.scope).toBe("object")
+    expect(speed?.viewHint.kepler).toBe(true)
+    expect(speed?.focusLocalIds).toHaveLength(1)
     const speedText = systemLessonPlainText(speed?.paragraphs ?? [])
-    expect(speedText).toContain("larger orbit")
+    expect(speedText).toContain("Albiorix")
     expect(speedText).toContain("kilometers per second")
+    expect(speedText).not.toContain("larger orbit")
   })
 
   it("explains Neptune's stretched speed without a resonance", () => {
@@ -207,42 +206,40 @@ describe("evaluateSystemLearning", () => {
       (topic) => topic.id === "orbital-periods"
     )
     expect(periods?.title).toBe("Orbital periods")
-    expect(systemLessonPlainText(periods?.paragraphs ?? [])).toContain(
-      "repeating pattern"
+    expect(systemLessonPlainText(periods?.paragraphs ?? [])).not.toContain(
+      "resonance"
     )
+    expect(
+      learning.topics.some((topic) => topic.id === "orbital-resonance")
+    ).toBe(false)
     const speed = learning.topics.find((topic) => topic.id === "orbital-speed")
-    expect(speed?.scope).toBe("system")
+    expect(speed?.scope).toBe("object")
     expect(speed?.primaryLocalId).toBe("moon:802")
     expect(speed?.viewHint.kepler).toBe(true)
-    expect(speed?.focusLocalIds).toEqual(
-      expect.arrayContaining(["moon:802", "moon:801"])
-    )
-    expect(speed?.focusLocalIds.length).toBeGreaterThan(2)
+    expect(speed?.focusLocalIds).toEqual(["moon:802"])
     const speedText = systemLessonPlainText(speed?.paragraphs ?? [])
     expect(speedText).toContain("Nereid")
-    expect(speedText).toContain("larger orbit")
+    expect(speedText).not.toContain("larger orbit")
     expect(speedText).toContain("kilometers per second")
   })
 
-  it("gives a moonless host an overview and a day-length topic", () => {
+  it("gives a moonless host an overview and no topics", () => {
     const learning = learningFor("mercury")
-    expect(learning.topics.map((topic) => topic.id)).toEqual([
-      "rotational-period",
-    ])
+    expect(learning.topics).toEqual([])
     const overview = systemLessonPlainText(learning.overview)
     expect(overview).toContain("No moons")
     expect(overview).toContain("Click Mercury")
+    expect(overview).not.toContain("Explore topics")
     expect(overview).not.toContain("Click a moon")
   })
 
   it("acknowledges a known moon when the view draws no moons", () => {
     const learning = learningFor("makemake")
-    expect(learning.topics.map((topic) => topic.id)).toEqual([
-      "rotational-period",
-    ])
+    expect(learning.topics).toEqual([])
     const overview = systemLessonPlainText(learning.overview)
     expect(overview).toContain("1 known moon")
     expect(overview).not.toContain("No moons travel")
+    expect(overview).not.toContain("Explore topics")
     expect(overview).not.toContain("Click a moon")
   })
 
@@ -256,29 +253,6 @@ describe("evaluateSystemLearning", () => {
     const overview = systemLessonPlainText(learning.overview)
     expect(overview).toContain("2 known moons")
     expect(overview).toContain("their orbits are")
-  })
-
-  it("defines rotational period as day length and fits the host", () => {
-    for (const slug of Object.keys(EXPECTED) as SystemSlug[]) {
-      const topic = learningFor(slug).topics.find(
-        (item) => item.id === "rotational-period"
-      )
-      expect(topic, slug).toMatchObject({
-        scope: "object",
-        primaryLocalId: "host",
-        title: "Day length",
-        viewHint: { fitHost: true },
-      })
-      const text = systemLessonPlainText(topic?.paragraphs ?? [])
-      expect(text, slug).toContain("rotational period")
-      expect(text, slug).toContain("day length")
-    }
-    const venus = systemLessonPlainText(
-      learningFor("venus").topics.find(
-        (topic) => topic.id === "rotational-period"
-      )?.paragraphs ?? []
-    )
-    expect(venus).toContain("backwards")
   })
 
   it("keeps lesson prose free of internal jargon", () => {

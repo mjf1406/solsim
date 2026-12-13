@@ -62,13 +62,6 @@ export function lessonSpeed(kmPerSec: number): SpokenMeasure {
   return measure(n, unit, digits)
 }
 
-export function lessonAngle(degrees: number): SpokenMeasure {
-  const digits = degrees >= 10 ? 0 : 1
-  const n = rounded(degrees, digits)
-  const unit = n === 1 ? "degree" : "degrees"
-  return measure(n, unit, digits)
-}
-
 /** Eccentricity for a sentence. Not a unit, so there is nothing to switch. */
 export function formatEccentricity(value: number): string {
   if (!Number.isFinite(value) || value < 0.001) return "nearly 0"

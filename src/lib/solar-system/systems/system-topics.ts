@@ -8,7 +8,6 @@ import { factsForBody, type PlanetaryFactsCatalog } from "./system-facts"
 import {
   formatEccentricity,
   formatTimes,
-  lessonAngle,
   lessonPeriod,
   lessonSpeed,
 } from "./system-format"
@@ -30,12 +29,12 @@ export const TOPIC_IDS = [
   "natural-satellites",
   "orbital-shapes",
   "orbital-periods",
+  "orbital-resonance",
   "tidal-locking",
   "barycenters",
   "inner-outer",
   "rings-moons",
   "orbital-speed",
-  "rotational-period",
 ] as const
 
 export type TopicId = (typeof TOPIC_IDS)[number]
@@ -56,7 +55,6 @@ export type SystemLessonKeyword =
   | "barycenter"
   | "shepherd moon"
   | "orbital speed"
-  | "rotational period"
 
 export type SystemLessonPiece =
   | { kind: "text"; text: string }
@@ -65,7 +63,6 @@ export type SystemLessonPiece =
   | { kind: "length"; km: number }
   | { kind: "speed"; kmPerSec: number }
   | { kind: "period"; seconds: number }
-  | { kind: "angle"; degrees: number }
 
 export type TopicViewHint = {
   /** Turn on the balance-point orbits when this topic opens. */
@@ -106,10 +103,10 @@ const NO_HINT: TopicViewHint = {
   fitHost: false,
 }
 const CLOSE_CRAFT_PERIOD_SEC = 7 * 86_400
-/** Host centered, moon at the edge of a 1080px-tall screen. */
-const SCREEN_HALF_PX = 540
-const SCREEN_HEIGHT_PX = 1080
-const NEREID_ID = "802"
+/** Orbital shape and speed lessons use a moon at least this stretched. */
+const ECCENTRIC_TOPIC_MIN = 0.5
+/** Prefer a moon this wide when one exists, so the lesson has something to see. */
+const VISIBLE_MOON_DIAMETER_KM = 30
 
 function pieces(
   strings: TemplateStringsArray,
@@ -160,10 +157,6 @@ function speed(kmPerSec: number): SystemLessonPiece {
 
 function period(seconds: number): SystemLessonPiece {
   return { kind: "period", seconds }
-}
-
-function angle(degrees: number): SystemLessonPiece {
-  return { kind: "angle", degrees }
 }
 
 function startName(name: string): string {
@@ -311,24 +304,33 @@ function naturalSatelliteLesson(
   })
 }
 
+/**
+ * Most eccentric moon with a closest and farthest distance.
+ * Moons at least 30 km across win when any of them qualify.
+ * Returns null below the eccentricity cutoff.
+ */
+function eccentricTarget(science: SystemScience): AnalyzedMoon | null {
+  const candidates = science.usableMoons.filter(
+    (moon) => moon.periapsisKm != null && moon.apoapsisKm != null
+  )
+  const visible = candidates.filter(
+    (moon) => moon.diameterKm >= VISIBLE_MOON_DIAMETER_KM
+  )
+  const pool = visible.length > 0 ? visible : candidates
+  const oval = [...pool].sort((a, b) => b.eccentricity - a.eccentricity)[0]
+  if (!oval || oval.eccentricity < ECCENTRIC_TOPIC_MIN) return null
+  return oval
+}
+
 function orbitalShapeLesson(
   model: PlanetarySystemModel,
   science: SystemScience
 ): TopicLesson | null {
+  const oval = eccentricTarget(science)
+  if (!oval || oval.periapsisKm == null || oval.apoapsisKm == null) return null
   const candidates = science.usableMoons.filter(
     (moon) => moon.periapsisKm != null && moon.apoapsisKm != null
   )
-  const visible = candidates.filter((moon) => moon.diameterKm >= 30)
-  const pool = visible.length > 0 ? visible : candidates
-  const oval = [...pool].sort((a, b) => b.eccentricity - a.eccentricity)[0]
-  if (
-    !oval ||
-    oval.eccentricity < 0.04 ||
-    oval.periapsisKm == null ||
-    oval.apoapsisKm == null
-  ) {
-    return null
-  }
   const round = [...candidates]
     .filter(
       (moon) =>
@@ -420,14 +422,11 @@ function ratioSentence(
   return pieces` In the same stretch of time, ${runningName(first.name)} completes about ${String(firstMultiple)} orbits and ${runningName(last.name)} completes about ${String(lastMultiple)}.`
 }
 
-function orbitalPeriodLesson(
-  model: PlanetarySystemModel,
-  science: SystemScience
-): TopicLesson | null {
-  const listed = science.usableMoons.filter((moon) => moon.periodListed)
-  if (listed.length < 2) return null
-  const host = model.host.name
-  const chains = science.resonances
+function resonanceGroups(science: SystemScience): Array<{
+  chain: ResonanceChain
+  members: AnalyzedMoon[]
+}> {
+  return science.resonances
     .map((chain) => ({
       chain,
       members: chain.memberIds
@@ -435,50 +434,15 @@ function orbitalPeriodLesson(
         .filter((moon): moon is AnalyzedMoon => moon != null),
     }))
     .filter((row) => row.members.length >= 2)
-    .slice(0, 3)
+}
 
-  if (chains.length > 0) {
-    const focus = chains.flatMap((row) => row.members)
-    const lead = chains[0]
-    if (!lead) return null
-    const notes: Record<string, string> = {}
-    for (const row of chains) {
-      for (const moon of row.members) {
-        notes[moon.localId] =
-          `${startName(moon.name)} is part of a ${row.chain.label} orbital resonance around ${host}.`
-      }
-    }
-    return emptyLesson({
-      id: "orbital-periods",
-      title: "Orbital periods and resonance",
-      scope: "system",
-      focusLocalIds: focus.map((moon) => moon.localId),
-      primaryLocalId: lead.members[0]?.localId ?? focus[0]!.localId,
-      overviewRank: 90,
-      overviewClause: pieces`the repeating orbital times of ${joinNames(lead.members.map((moon) => moon.name))}`,
-      objectNotes: notes,
-      paragraphs: [
-        pieces`An ${keyword("orbital period")} is the time one full trip around ${host} takes.`,
-        ...chains.map((row, index) => {
-          const sentence: SystemLessonPiece[] = [
-            ...periodListSentence(row.members),
-            text(` Those times stay near ${row.chain.label}.`),
-          ]
-          if (index === 0) {
-            sentence.push(
-              text(" That repeating pattern is an orbital "),
-              keyword("resonance"),
-              text(".")
-            )
-          }
-          sentence.push(...ratioSentence(row.chain, row.members))
-          return sentence
-        }),
-        pieces`Press play and watch the highlighted moons. Notice how often they line up.`,
-      ],
-    })
-  }
-
+function orbitalPeriodLesson(
+  model: PlanetarySystemModel,
+  science: SystemScience
+): TopicLesson | null {
+  const listed = science.usableMoons.filter((moon) => moon.periodListed)
+  if (listed.length < 2) return null
+  const host = model.host.name
   const ordered = [...listed].sort((a, b) => a.periodSec - b.periodSec)
   const short = ordered[0]
   const long = ordered[ordered.length - 1]
@@ -499,6 +463,59 @@ function orbitalPeriodLesson(
       pieces`An ${keyword("orbital period")} is the time one full trip around ${host} takes. ${startName(short.name)} finishes in ${period(short.periodSec)}. ${startName(long.name)} takes ${period(long.periodSec)}.`,
       pieces`A longer path usually takes more time. These two trips do not share a simple repeating pattern.`,
       pieces`Watch the highlighted moons and notice which trip around ${host} takes longer.`,
+    ],
+  })
+}
+
+function orbitalResonanceLesson(
+  model: PlanetarySystemModel,
+  science: SystemScience
+): TopicLesson | null {
+  const groups = resonanceGroups(science)
+  const distinct = new Set(
+    groups.flatMap((row) => row.members.map((moon) => moon.id))
+  )
+  if (distinct.size < 3) return null
+  const chains = groups.slice(0, 3)
+  const focus = chains.flatMap((row) => row.members)
+  const lead = chains[0]
+  const first = focus[0]
+  if (!lead || !first) return null
+  const host = model.host.name
+  const notes: Record<string, string> = {}
+  for (const row of chains) {
+    for (const moon of row.members) {
+      notes[moon.localId] =
+        `${startName(moon.name)} is part of a ${row.chain.label} orbital resonance around ${host}.`
+    }
+  }
+  return emptyLesson({
+    id: "orbital-resonance",
+    title: "Orbital resonance",
+    scope: "system",
+    focusLocalIds: focus.map((moon) => moon.localId),
+    primaryLocalId: lead.members[0]?.localId ?? first.localId,
+    overviewRank: 90,
+    overviewClause: pieces`the repeating orbital times of ${joinNames(lead.members.map((moon) => moon.name))}`,
+    objectNotes: notes,
+    paragraphs: [
+      pieces`An ${keyword("orbital period")} is the time one full trip around ${host} takes.`,
+      ...chains.map((row, index) => {
+        const sentence: SystemLessonPiece[] = [
+          ...periodListSentence(row.members),
+          text(` Those times stay near ${row.chain.label}.`),
+        ]
+        if (index === 0) {
+          sentence.push(
+            text(" That repeating pattern is an orbital "),
+            keyword("resonance"),
+            text(".")
+          )
+        }
+        sentence.push(...ratioSentence(row.chain, row.members))
+        return sentence
+      }),
+      pieces`Press play and watch the highlighted moons. Notice how often they line up.`,
     ],
   })
 }
@@ -734,148 +751,41 @@ function ringsLesson(
   })
 }
 
-function diskPxAtScreenEdge(
-  diameterKm: number | null,
-  axisKm: number
-): number | null {
-  if (diameterKm == null || !(diameterKm > 0) || !(axisKm > 0)) return null
-  return (diameterKm / axisKm) * SCREEN_HALF_PX
-}
-
-/** Real disk is at least 1px, and the host disk still fits on a 1080p screen. */
-function moonVisibleWithHost(
-  moon: AnalyzedMoon,
-  hostDiameterKm: number
-): boolean {
-  const moonPx = diskPxAtScreenEdge(moon.diameterKm, moon.semiMajorAxisKm)
-  const hostPx = diskPxAtScreenEdge(hostDiameterKm, moon.semiMajorAxisKm)
-  if (moonPx == null || hostPx == null) return false
-  return moonPx >= 1 && hostPx >= 1 && hostPx < SCREEN_HEIGHT_PX
-}
-
-function nereidForSpeedLesson(science: SystemScience): AnalyzedMoon | null {
-  const nereid = science.naturalMoons.find((moon) => moon.id === NEREID_ID)
-  if (
-    !nereid ||
-    nereid.periSpeedKmS == null ||
-    nereid.apoSpeedKmS == null ||
-    nereid.periapsisKm == null ||
-    nereid.apoapsisKm == null
-  ) {
-    return null
-  }
-  return nereid
-}
-
 function orbitalSpeedLesson(
   model: PlanetarySystemModel,
   science: SystemScience
 ): TopicLesson | null {
-  const visible = science.usableMoons.filter(
-    (moon) =>
-      moon.circularSpeedKmS != null &&
-      moonVisibleWithHost(moon, model.host.diameterKm)
-  )
-  const ordered = [...visible].sort(
-    (a, b) => a.semiMajorAxisKm - b.semiMajorAxisKm
-  )
-  const inner = ordered[0]
-  const outer = ordered[ordered.length - 1]
-  const innerSpeed = inner?.circularSpeedKmS
-  const outerSpeed = outer?.circularSpeedKmS
+  const moon = eccentricTarget(science)
+  const periSpeed = moon?.periSpeedKmS
+  const apoSpeed = moon?.apoSpeedKmS
   if (
-    !inner ||
-    !outer ||
-    inner.id === outer.id ||
-    innerSpeed == null ||
-    outerSpeed == null ||
-    !(innerSpeed > outerSpeed)
+    !moon ||
+    moon.periapsisKm == null ||
+    moon.apoapsisKm == null ||
+    periSpeed == null ||
+    apoSpeed == null
   ) {
     return null
   }
-
-  const nereid = model.slug === "neptune" ? nereidForSpeedLesson(science) : null
-  const focus = [inner, outer]
-  if (nereid && !focus.some((moon) => moon.id === nereid.id)) {
-    focus.push(nereid)
-  }
   const host = model.host.name
-  const notes: Record<string, string> = {
-    [inner.localId]: `${startName(inner.name)} has the smaller orbit, so it moves faster.`,
-    [outer.localId]: `${startName(outer.name)} has the larger orbit, so it moves more slowly.`,
-  }
-  const paragraphs: SystemLessonPiece[][] = [
-    pieces`${keyword("orbital speed", "Orbital speed")} is how fast a moon moves along its path. A moon on a larger orbit moves more slowly than a moon on a smaller orbit.`,
-    pieces`${startName(inner.name)} orbits about ${length(inner.semiMajorAxisKm)} from ${host} and moves about ${speed(innerSpeed)}. ${startName(outer.name)} orbits about ${length(outer.semiMajorAxisKm)} and moves about ${speed(outerSpeed)}.`,
-  ]
-  if (
-    nereid &&
-    nereid.periSpeedKmS != null &&
-    nereid.apoSpeedKmS != null &&
-    nereid.periapsisKm != null &&
-    nereid.apoapsisKm != null
-  ) {
-    notes[nereid.localId] =
-      `${startName(nereid.name)} moves faster on the close side of its oval than on the far side.`
-    paragraphs.push(
-      pieces`${startName(nereid.name)} follows a long oval, with an eccentricity of ${formatEccentricity(nereid.eccentricity)}. At its closest, about ${length(nereid.periapsisKm)}, it moves about ${speed(nereid.periSpeedKmS)}. At its farthest, about ${length(nereid.apoapsisKm)}, it moves about ${speed(nereid.apoSpeedKmS)}.`,
-      pieces`On that oval, ${runningName(nereid.name)} speeds up on the close side and slows down on the far side. The paths are drawn as real ovals, so press play and watch it speed up as it swings inward.`
-    )
-  } else {
-    paragraphs.push(
-      pieces`A closer moon feels a stronger pull, so it has to move faster to stay in orbit. Press play and watch the inner highlighted moon pull ahead.`
-    )
-  }
-
   return emptyLesson({
     id: "orbital-speed",
     title: "Orbital speed",
-    scope: "system",
-    focusLocalIds: focus.map((moon) => moon.localId),
-    primaryLocalId: nereid?.localId ?? inner.localId,
+    scope: "object",
+    focusLocalIds: [moon.localId],
+    primaryLocalId: moon.localId,
     overviewRank: 65,
     cardRank: 70,
-    viewHint: { barycenter: false, kepler: nereid != null, fitHost: false },
-    overviewClause: pieces`how ${runningName(inner.name)} moves faster than ${runningName(outer.name)}`,
-    objectNotes: notes,
-    paragraphs,
-  })
-}
-
-function rotationalPeriodLesson(
-  model: PlanetarySystemModel
-): TopicLesson | null {
-  const hours = model.host.rotationPeriodH
-  if (hours == null || !Number.isFinite(hours) || hours === 0) return null
-  const host = model.host.name
-  const backward = hours < 0
-  const tilt = model.host.obliquityDeg
-  const paragraphs: SystemLessonPiece[][] = [
-    pieces`A ${keyword("rotational period")} is the day length: how long ${host} takes to spin around once. A day on ${host} lasts ${period(Math.abs(hours) * 3_600)}.`,
-  ]
-  if (backward) {
-    paragraphs.push(pieces`${host} spins backwards compared with most planets.`)
-  }
-  if (tilt != null && Number.isFinite(tilt)) {
-    paragraphs.push(pieces`Its axis is tilted ${angle(Math.abs(tilt))}.`)
-  }
-  paragraphs.push(
-    pieces`The view is zoomed in on ${host}. Press Play and watch it spin.`
-  )
-  return emptyLesson({
-    id: "rotational-period",
-    title: "Day length",
-    scope: "object",
-    focusLocalIds: [HOST_LOCAL_ID],
-    primaryLocalId: HOST_LOCAL_ID,
-    overviewRank: 30,
-    cardRank: 110,
-    viewHint: { barycenter: false, kepler: false, fitHost: true },
-    overviewClause: pieces`how long a day on ${host} lasts`,
+    viewHint: { barycenter: false, kepler: true, fitHost: false },
+    overviewClause: pieces`how ${runningName(moon.name)} speeds up on the close side of its oval`,
     objectNotes: {
-      [HOST_LOCAL_ID]: `A day on ${host} is its rotational period: how long one full spin takes.`,
+      [moon.localId]: `${startName(moon.name)} moves faster on the close side of its oval than on the far side.`,
     },
-    paragraphs,
+    paragraphs: [
+      pieces`${keyword("orbital speed", "Orbital speed")} is how fast a moon moves along its path. On a stretched orbit, the moon moves faster on the close side and slower on the far side.`,
+      pieces`${startName(moon.name)} follows a long oval, with an eccentricity of ${formatEccentricity(moon.eccentricity)}. At its closest, about ${length(moon.periapsisKm)}, it moves about ${speed(periSpeed)}. At its farthest, about ${length(moon.apoapsisKm)}, it moves about ${speed(apoSpeed)}.`,
+      pieces`The path is drawn as a real oval. Press play and watch ${runningName(moon.name)} speed up as it swings closer to ${host}.`,
+    ],
   })
 }
 
@@ -887,12 +797,12 @@ function buildTopics(
     naturalSatelliteLesson(model, science),
     orbitalShapeLesson(model, science),
     orbitalPeriodLesson(model, science),
+    orbitalResonanceLesson(model, science),
     tidalLesson(model, science),
     barycenterLesson(model, science),
     innerOuterLesson(model, science),
     ringsLesson(model, science),
     orbitalSpeedLesson(model, science),
-    rotationalPeriodLesson(model),
   ].filter((lesson): lesson is TopicLesson => lesson != null)
 }
 
@@ -966,16 +876,20 @@ function buildOverview(
     .map((topic) => topic.overviewClause)
   if (moonGap) {
     const paragraphs: SystemLessonPiece[][] = [opening, moonGap]
-    if (clauses.length > 0) paragraphs.push(clauseParagraph(clauses))
-    paragraphs.push(
-      pieces`Click ${host} to look closer, or open Explore topics and pick a topic to explore.`
-    )
+    if (clauses.length > 0) {
+      paragraphs.push(clauseParagraph(clauses))
+      paragraphs.push(
+        pieces`Click ${host} to look closer, or open Explore topics and pick a topic to explore.`
+      )
+    } else {
+      paragraphs.push(pieces`Click ${host} to look closer.`)
+    }
     return paragraphs
   }
   if (clauses.length === 0) {
     return [
       opening,
-      pieces`No moons travel with ${host}, so this page is about the ${worldKind(model)} itself. Click ${host} to see its size and spin.`,
+      pieces`No moons travel with ${host}, so this page is about the ${worldKind(model)} itself. Click ${host} to look closer.`,
     ]
   }
   return [
@@ -1040,8 +954,6 @@ function piecePlainText(piece: SystemLessonPiece): string {
       return lessonSpeed(piece.kmPerSec).display
     case "period":
       return lessonPeriod(piece.seconds).display
-    case "angle":
-      return lessonAngle(piece.degrees).display
   }
 }
 

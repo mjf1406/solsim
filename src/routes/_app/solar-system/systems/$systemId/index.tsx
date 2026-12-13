@@ -41,10 +41,7 @@ import {
 } from "@/lib/solar-system/systems/system-scale"
 import {
   DEFAULT_SYSTEM_TIME_SPEED_INDEX,
-  REALTIME_SYSTEM_TIME_SPEED_INDEX,
   SYSTEM_TIME_SPEED_PRESETS,
-  dayLengthSpeed,
-  type DayLengthClock,
 } from "@/lib/solar-system/systems/system-time"
 import {
   pxPerKmToSliderValue,
@@ -539,24 +536,6 @@ function PlanetarySystemPage() {
     setSelectedBodyId(null)
   }, [])
 
-  const onPlayDayLength = useCallback(
-    (clock: DayLengthClock) => {
-      const lesson = dayLengthSpeed(model.host.rotationPeriodH)
-      const index =
-        clock === "realtime" ? REALTIME_SYSTEM_TIME_SPEED_INDEX : lesson?.index
-      if (index == null) return
-      const playing = !paused && rotationEnabled && speedIndex === index
-      if (playing) {
-        setPaused(true)
-        return
-      }
-      setSpeedIndex(index)
-      setRotationEnabled(true)
-      setPaused(false)
-    },
-    [model.host.rotationPeriodH, paused, rotationEnabled, speedIndex]
-  )
-
   const highlightedBodyIds = useMemo(() => {
     const topic = learning.topics.find((item) => item.id === activeTopicId)
     if (!topic) return []
@@ -712,10 +691,6 @@ function PlanetarySystemPage() {
           onSelectTopic={onSelectTopic}
           onShowOverview={onShowOverview}
           onSelectBody={onJump}
-          paused={paused}
-          speedIndex={speedIndex}
-          rotationEnabled={rotationEnabled}
-          onPlayDayLength={onPlayDayLength}
         />
       </div>
     </TooltipProvider>

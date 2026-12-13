@@ -7,7 +7,6 @@ import {
   spokenStudentLength,
 } from "@/lib/solar-system/size/size-lesson"
 import {
-  lessonAngle,
   lessonPeriod,
   lessonSpeed,
 } from "@/lib/solar-system/systems/system-format"
@@ -37,9 +36,7 @@ const GLOSSARY: Record<SystemLessonKeyword, string> = {
   "shepherd moon":
     "A moon that orbits near a ring. Its gravity helps hold the ring's edge in place.",
   "orbital speed":
-    "How fast a moon moves along its path. Closer moons move faster. On a stretched oval, a moon also speeds up on the close side.",
-  "rotational period":
-    "Day length: how long a planet or dwarf planet takes to spin around once.",
+    "How fast a moon moves along its path. On a stretched oval, a moon speeds up on the close side and slows down on the far side.",
 }
 
 function LessonPiece({ piece }: { piece: SystemLessonPiece }) {
@@ -85,9 +82,7 @@ function LessonPiece({ piece }: { piece: SystemLessonPiece }) {
   const measure =
     piece.kind === "speed"
       ? lessonSpeed(piece.kmPerSec)
-      : piece.kind === "period"
-        ? lessonPeriod(piece.seconds)
-        : lessonAngle(piece.degrees)
+      : lessonPeriod(piece.seconds)
   return (
     <ReadingNumberButton spoken={measure.spoken}>
       {measure.display}

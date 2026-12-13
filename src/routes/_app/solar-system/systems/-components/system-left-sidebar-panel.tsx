@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom"
-import { ExternalLink, Pause, Play } from "lucide-react"
+import { ExternalLink } from "lucide-react"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
@@ -16,11 +16,6 @@ import {
   type PlanetarySystemModel,
   type SystemSatellite,
 } from "@/lib/solar-system/systems/system-model"
-import {
-  REALTIME_SYSTEM_TIME_SPEED_INDEX,
-  dayLengthSpeed,
-  type DayLengthClock,
-} from "@/lib/solar-system/systems/system-time"
 import {
   objectLessonsFor,
   relatedTopicsFor,
@@ -58,12 +53,6 @@ function formatPeriod(seconds: number): string {
   if (days < 400)
     return `${days < 10 ? days.toFixed(1) : Math.round(days)} days`
   return `${(days / 365.25).toFixed(2)} yr`
-}
-
-function formatHours(hours: number): string {
-  const magnitude = Math.abs(hours)
-  if (magnitude < 48) return `${magnitude.toFixed(1)} hr`
-  return `${(magnitude / 24).toFixed(magnitude / 24 < 10 ? 1 : 0)} days`
 }
 
 function findSatellite(
@@ -150,23 +139,6 @@ function BodyStats({
                 : "Marker"}
             </dd>
           </div>
-          {model.host.rotationPeriodH != null ? (
-            <div className="flex justify-between gap-3">
-              <dt>Day length</dt>
-              <dd className="text-right text-sidebar-foreground">
-                {model.host.rotationPeriodH < 0 ? "Retrograde, " : ""}
-                {formatHours(model.host.rotationPeriodH)}
-              </dd>
-            </div>
-          ) : null}
-          {model.host.obliquityDeg != null ? (
-            <div className="flex justify-between gap-3">
-              <dt>Axis tilt</dt>
-              <dd className="text-sidebar-foreground tabular-nums">
-                {model.host.obliquityDeg.toFixed(1)}°
-              </dd>
-            </div>
-          ) : null}
         </dl>
         <CoolFacts facts={facts} />
       </section>
@@ -227,14 +199,6 @@ function BodyStats({
               : "Marker"}
           </dd>
         </div>
-        {satellite.rotationPeriodH != null ? (
-          <div className="flex justify-between gap-3">
-            <dt>Day length</dt>
-            <dd className="text-right text-sidebar-foreground">
-              {formatHours(satellite.rotationPeriodH)}
-            </dd>
-          </div>
-        ) : null}
       </dl>
       {satellite.tidalLocked ? (
         <p className="mt-3 text-xs leading-snug text-sidebar-foreground/80">
@@ -259,112 +223,18 @@ function BodyStats({
   )
 }
 
-function aboutWallTime(seconds: number): string {
-  if (seconds < 90) {
-    const n = Math.max(1, Math.round(seconds))
-    return `${n} ${n === 1 ? "second" : "seconds"}`
-  }
-  const minutes = seconds / 60
-  if (minutes < 90) {
-    const n = Math.max(1, Math.round(minutes))
-    return `${n} ${n === 1 ? "minute" : "minutes"}`
-  }
-  const days = seconds / 86_400
-  if (days >= 2) {
-    const n = Math.round(days)
-    return `${n} ${n === 1 ? "day" : "days"}`
-  }
-  const hours = Math.max(1, Math.round(minutes / 60))
-  return `${hours} ${hours === 1 ? "hour" : "hours"}`
-}
-
-function DayLengthPlay({
-  rotationPeriodH,
-  paused,
-  speedIndex,
-  rotationEnabled,
-  onPlayDayLength,
-}: {
-  rotationPeriodH: number | null
-  paused: boolean
-  speedIndex: number
-  rotationEnabled: boolean
-  onPlayDayLength: (clock: DayLengthClock) => void
-}) {
-  const speed = dayLengthSpeed(rotationPeriodH)
-  if (!speed || rotationPeriodH == null) return null
-  const realtimePlaying =
-    !paused &&
-    rotationEnabled &&
-    speedIndex === REALTIME_SYSTEM_TIME_SPEED_INDEX
-  const lessonPlaying = !paused && rotationEnabled && speedIndex === speed.index
-  const realSpin = aboutWallTime(Math.abs(rotationPeriodH) * 3_600)
-  return (
-    <div className="mt-3">
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={realtimePlaying ? "default" : "secondary"}
-          aria-pressed={realtimePlaying}
-          aria-label={realtimePlaying ? "Pause real time" : "Play at real time"}
-          onClick={() => onPlayDayLength("realtime")}
-        >
-          {realtimePlaying ? (
-            <Pause aria-hidden className="size-4" />
-          ) : (
-            <Play aria-hidden className="size-4" />
-          )}
-          {realtimePlaying ? "Pause" : "Real time"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={lessonPlaying ? "default" : "secondary"}
-          aria-pressed={lessonPlaying}
-          aria-label={
-            lessonPlaying
-              ? "Pause day length"
-              : `Play day length at ${speed.label}`
-          }
-          onClick={() => onPlayDayLength("lesson")}
-        >
-          {lessonPlaying ? (
-            <Pause aria-hidden className="size-4" />
-          ) : (
-            <Play aria-hidden className="size-4" />
-          )}
-          {lessonPlaying ? "Pause" : "Play"}
-        </Button>
-      </div>
-      <p className="mt-2 text-xs leading-snug text-sidebar-foreground/80">
-        At real time, one spin takes {realSpin}. At {speed.label}, it takes
-        about {aboutWallTime(speed.wallSeconds)}.
-      </p>
-    </div>
-  )
-}
-
 function ObjectLessons({
   learning,
   model,
   localId,
   activeTopic,
   onSelectTopic,
-  paused,
-  speedIndex,
-  rotationEnabled,
-  onPlayDayLength,
 }: {
   learning: SystemLearning
   model: PlanetarySystemModel
   localId: string
   activeTopic: TopicLesson | null
   onSelectTopic: (topicId: TopicId) => void
-  paused: boolean
-  speedIndex: number
-  rotationEnabled: boolean
-  onPlayDayLength: (clock: DayLengthClock) => void
 }) {
   const matches = objectLessonsFor(learning, localId)
   const activeHere =
@@ -390,15 +260,6 @@ function ObjectLessons({
           <div className="mt-2">
             <SystemLessonText paragraphs={topic.paragraphs} />
           </div>
-          {topic.id === "rotational-period" ? (
-            <DayLengthPlay
-              rotationPeriodH={model.host.rotationPeriodH}
-              paused={paused}
-              speedIndex={speedIndex}
-              rotationEnabled={rotationEnabled}
-              onPlayDayLength={onPlayDayLength}
-            />
-          ) : null}
         </section>
       ))}
       {links.length > 0 ? (
@@ -428,8 +289,10 @@ function ObjectLessons({
       ) : null}
       {shown.length === 0 && links.length === 0 ? (
         <p className="text-sm leading-snug text-sidebar-foreground/80">
-          {bodyName(model, localId)} is on the canvas. Open Explore topics to
-          see what this system can teach.
+          {bodyName(model, localId)} is on the canvas.
+          {learning.topics.length > 0
+            ? " Open Explore topics to see what this system can teach."
+            : ""}
         </p>
       ) : null}
     </>
@@ -561,10 +424,6 @@ export function SystemLeftSidebarPortal({
   onSelectTopic,
   onShowOverview,
   onSelectBody,
-  paused,
-  speedIndex,
-  rotationEnabled,
-  onPlayDayLength,
 }: {
   primary: PlanetarySystemModel
   systems: readonly PlanetarySystemModel[]
@@ -578,10 +437,6 @@ export function SystemLeftSidebarPortal({
   onSelectTopic: (topicId: TopicId) => void
   onShowOverview: () => void
   onSelectBody: (bodyId: string) => void
-  paused: boolean
-  speedIndex: number
-  rotationEnabled: boolean
-  onPlayDayLength: (clock: DayLengthClock) => void
 }) {
   const { leftSidebarContentMount } = useAppHeaderSlots()
   if (!leftSidebarContentMount) return null
@@ -635,10 +490,6 @@ export function SystemLeftSidebarPortal({
               localId={localId}
               activeTopic={topic}
               onSelectTopic={onSelectTopic}
-              paused={paused}
-              speedIndex={speedIndex}
-              rotationEnabled={rotationEnabled}
-              onPlayDayLength={onPlayDayLength}
             />
           ) : null}
         </>
@@ -654,11 +505,13 @@ export function SystemLeftSidebarPortal({
           <CoolFacts facts={factsForBody(facts, primary.host.catalogId)} />
         </section>
       ) : null}
-      <BarycenterCard
-        model={primary}
-        enabled={barycenterEnabled}
-        onEnabledChange={onBarycenterEnabledChange}
-      />
+      {onPrimary && activeTopicId === "barycenters" ? (
+        <BarycenterCard
+          model={primary}
+          enabled={barycenterEnabled}
+          onEnabledChange={onBarycenterEnabledChange}
+        />
+      ) : null}
     </div>,
     leftSidebarContentMount
   )
