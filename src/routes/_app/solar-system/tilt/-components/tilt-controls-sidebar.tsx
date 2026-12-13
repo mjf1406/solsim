@@ -43,6 +43,24 @@ export function TiltControlsSidebar({
 
   return createPortal(
     <div className="flex flex-col gap-4 px-1">
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={sort === "sun" ? "default" : "outline"}
+          onClick={() => onSort("sun")}
+        >
+          From the Sun
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={sort === "tilt" ? "default" : "outline"}
+          onClick={() => onSort("tilt")}
+        >
+          By angle
+        </Button>
+      </div>
       <label className="flex flex-col gap-1 text-sm text-sidebar-foreground">
         World
         <select
@@ -84,24 +102,6 @@ export function TiltControlsSidebar({
           onClick={onReset}
         >
           Reset to real tilt
-        </Button>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={sort === "tilt" ? "default" : "outline"}
-          onClick={() => onSort("tilt")}
-        >
-          By angle
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={sort === "sun" ? "default" : "outline"}
-          onClick={() => onSort("sun")}
-        >
-          From the Sun
         </Button>
       </div>
     </div>,
