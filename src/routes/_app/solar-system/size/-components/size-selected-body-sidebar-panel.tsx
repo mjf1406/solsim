@@ -37,12 +37,14 @@ import {
 } from "@/lib/solar-system/size/body-size-math"
 import {
   bodyRunningName,
+  diameterRulerSteps,
   formatStudentLength,
   formatStudentLengthImperial,
   sizeLesson,
   spokenStudentCount,
   spokenStudentLength,
   type LessonPiece,
+  type SizeLessonLineup,
 } from "@/lib/solar-system/size/size-lesson"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import {
@@ -82,6 +84,14 @@ type SelectedBodySidebarProps = {
   /** Canvas id of the comparison body. Null means Earth. */
   compareCanvasId: string | null
   onSelectBody: (canvasId: string) => void
+  /** Canvas id currently set as the ruler unit, if any. */
+  measureUnitCanvasId: string | null
+  /** True while the canvas is waiting for a measure target. */
+  measureArmed: boolean
+  /** Sets the ruler unit and arms the measure tool. */
+  onUseRuler: (canvasId: string) => void
+  /** Disarms the measure tool. */
+  onCancelRuler: () => void
 }
 
 export const SizeSelectedBodySidebarContent = memo(
@@ -94,6 +104,10 @@ export const SizeSelectedBodySidebarContent = memo(
     onOpenCalibration,
     compareCanvasId,
     onSelectBody,
+    measureUnitCanvasId,
+    measureArmed,
+    onUseRuler,
+    onCancelRuler,
   }: SelectedBodySidebarProps) {
     const { unitSystem, setUnitSystem } = useReadingUnitSystem()
     const detail = useMemo(
@@ -202,21 +216,38 @@ export const SizeSelectedBodySidebarContent = memo(
         </h2>
         {lesson ? (
           <div className="flex flex-col gap-3">
-            {lesson.paragraphs.map((paragraph, index) => (
-              <p
-                key={index}
-                className="text-base leading-snug break-words text-sidebar-foreground/90"
-              >
-                {paragraph.map((part, partIndex) => (
-                  <LessonPartView
-                    key={partIndex}
-                    part={part}
-                    unitSystem={unitSystem}
-                    onSystemChange={setUnitSystem}
-                  />
-                ))}
-              </p>
-            ))}
+            {lesson.paragraphs.map((paragraph, index) => {
+              const rulerCanvasId =
+                lesson.lineup == null
+                  ? null
+                  : lesson.lineup.ruler === "compare"
+                    ? compareId
+                    : selectedBodyId
+              return (
+                <Fragment key={index}>
+                  <p className="text-base leading-snug break-words text-sidebar-foreground/90">
+                    {paragraph.map((part, partIndex) => (
+                      <LessonPartView
+                        key={partIndex}
+                        part={part}
+                        unitSystem={unitSystem}
+                        onSystemChange={setUnitSystem}
+                      />
+                    ))}
+                  </p>
+                  {index === 1 && lesson.lineup && rulerCanvasId ? (
+                    <DiameterRulerPrompt
+                      lineup={lesson.lineup}
+                      armed={
+                        measureArmed && measureUnitCanvasId === rulerCanvasId
+                      }
+                      onUse={() => onUseRuler(rulerCanvasId)}
+                      onCancel={onCancelRuler}
+                    />
+                  ) : null}
+                </Fragment>
+              )
+            })}
             <p className="text-base leading-snug break-words text-sidebar-foreground/90">
               {lesson.screen}
             </p>
@@ -278,6 +309,8 @@ type SelectedBodySidebarFooterProps = {
   onMeasureWithBody: () => void
   /** True while the canvas is waiting for a measure target. */
   measureArmed: boolean
+  /** Canvas id of the armed ruler unit, if one is set. */
+  measureUnitCanvasId: string | null
 }
 
 export const SizeSelectedBodySidebarFooter = memo(
@@ -290,6 +323,7 @@ export const SizeSelectedBodySidebarFooter = memo(
     onZoomToFit,
     onMeasureWithBody,
     measureArmed,
+    measureUnitCanvasId,
   }: SelectedBodySidebarFooterProps) {
     const detail = useMemo(
       () => findSizeBodyDetail(model, selectedBodyId, pxPerKm),
@@ -323,7 +357,7 @@ export const SizeSelectedBodySidebarFooter = memo(
             </FooterIconButton>
             <FooterIconButton
               label={measureLabel}
-              pressed={measureArmed}
+              pressed={measureArmed && measureUnitCanvasId === selectedBodyId}
               onClick={onMeasureWithBody}
             >
               <Ruler />
@@ -427,6 +461,42 @@ function DisclosureSection({
         {children}
       </CollapsibleContent>
     </Collapsible>
+  )
+}
+
+function DiameterRulerPrompt({
+  lineup,
+  armed,
+  onUse,
+  onCancel,
+}: {
+  lineup: SizeLessonLineup
+  armed: boolean
+  onUse: () => void
+  onCancel: () => void
+}) {
+  const steps = diameterRulerSteps(lineup)
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <p className="text-base leading-snug text-sidebar-foreground/90">
+        {steps.intro}
+      </p>
+      <ol className="list-decimal space-y-1 pl-5 text-base leading-snug text-sidebar-foreground/90">
+        <li>{steps.tapButton}</li>
+        <li>{steps.tapBody}</li>
+      </ol>
+      <Button
+        type="button"
+        size="sm"
+        variant={armed ? "default" : "outline"}
+        className="h-auto min-h-8 max-w-full whitespace-normal"
+        aria-pressed={armed}
+        onClick={armed ? onCancel : onUse}
+      >
+        <Ruler />
+        {armed ? "Cancel" : steps.buttonLabel}
+      </Button>
+    </div>
   )
 }
 

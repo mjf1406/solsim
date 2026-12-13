@@ -98,6 +98,9 @@ const SizePageLeftSidebarPortal = memo(function SizePageLeftSidebarPortal({
   onZoomToFit,
   onMeasureWithBody,
   measureArmed,
+  measureUnitCanvasId,
+  onUseRuler,
+  onCancelRuler,
 }: {
   model: SizePageModel
   selectedBodyId: string | null
@@ -111,6 +114,9 @@ const SizePageLeftSidebarPortal = memo(function SizePageLeftSidebarPortal({
   onZoomToFit: () => void
   onMeasureWithBody: () => void
   measureArmed: boolean
+  measureUnitCanvasId: string | null
+  onUseRuler: (canvasId: string) => void
+  onCancelRuler: () => void
 }) {
   const { leftSidebarContentMount, leftSidebarFooterMount } =
     useAppHeaderSlots()
@@ -127,6 +133,10 @@ const SizePageLeftSidebarPortal = memo(function SizePageLeftSidebarPortal({
           onOpenCalibration={onOpenCalibration}
           compareCanvasId={compareCanvasId}
           onSelectBody={onSelectBody}
+          measureUnitCanvasId={measureUnitCanvasId}
+          measureArmed={measureArmed}
+          onUseRuler={onUseRuler}
+          onCancelRuler={onCancelRuler}
         />,
         leftSidebarContentMount
       )}
@@ -141,6 +151,7 @@ const SizePageLeftSidebarPortal = memo(function SizePageLeftSidebarPortal({
               onZoomToFit={onZoomToFit}
               onMeasureWithBody={onMeasureWithBody}
               measureArmed={measureArmed}
+              measureUnitCanvasId={measureUnitCanvasId}
             />,
             leftSidebarFooterMount
           )
@@ -609,6 +620,12 @@ function SolarSystemSizePage() {
     setMeasureArmed(true)
   }, [selectedBodyId])
 
+  const useRuler = useCallback((canvasId: string) => {
+    setMeasureUnitCanvasId(canvasId)
+    setBodyMeasureOverlay(null)
+    setMeasureArmed(true)
+  }, [])
+
   const clearMeasureArmed = useCallback(() => {
     setMeasureArmed(false)
   }, [])
@@ -849,6 +866,9 @@ function SolarSystemSizePage() {
           onZoomToFit={zoomSelectedBodyToFit}
           onMeasureWithBody={measureWithSelectedBody}
           measureArmed={measureArmed}
+          measureUnitCanvasId={measureUnitCanvasId}
+          onUseRuler={useRuler}
+          onCancelRuler={clearMeasureArmed}
         />
       </div>
     </TooltipProvider>

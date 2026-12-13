@@ -11,6 +11,7 @@ import {
 import {
   SIZE_LESSON_SCREEN,
   bodyRunningName,
+  diameterRulerSteps,
   formatStudentLengthImperial,
   sizeLesson,
   sizeLessonText,
@@ -61,6 +62,25 @@ describe("sizeLesson", () => {
       "By volume, you could fit about 49 Moons inside Earth."
     )
     expect(text).toContain(SIZE_LESSON_SCREEN)
+    const moonLesson = sizeLesson({
+      catalogId: "301",
+      name: "Moon",
+      diameterKm: 3474.8,
+      radiusKm: 1737.4,
+      ...earthCompare,
+    })
+    expect(moonLesson?.lineup).toEqual({
+      ruler: "subject",
+      rulerName: "the Moon",
+      acrossName: "Earth",
+    })
+    expect(diameterRulerSteps(moonLesson!.lineup!)).toEqual({
+      intro: "Check this with the ruler.",
+      tapButton: "Tap \u201CUse the Moon as the ruler.\u201D",
+      tapBody: "Then tap Earth on the page.",
+      buttonLabel: "Use the Moon as the ruler",
+    })
+    expect(text).not.toContain("Check this with the ruler.")
     expect(text).not.toContain("enormous")
     expect(text).not.toMatch(/mass|kilogram|undefined|NaN|\bnull\b/i)
   })
@@ -94,6 +114,24 @@ describe("sizeLesson", () => {
     expect(text).toContain(
       "By volume, about 1.3 million Earths could fit inside the Sun."
     )
+    const sunLesson = sizeLesson({
+      catalogId: "10",
+      name: "Sun",
+      diameterKm: 1_391_400,
+      radiusKm: 695_700,
+      ...earthCompare,
+    })
+    expect(sunLesson?.lineup).toEqual({
+      ruler: "compare",
+      rulerName: "Earth",
+      acrossName: "the Sun",
+    })
+    expect(diameterRulerSteps(sunLesson!.lineup!)).toEqual({
+      intro: "Check this with the ruler.",
+      tapButton: "Tap \u201CUse Earth as the ruler.\u201D",
+      tapBody: "Then tap the Sun on the page.",
+      buttonLabel: "Use Earth as the ruler",
+    })
   })
 
   it("calls Venus about the same size as Earth", () => {
@@ -108,6 +146,15 @@ describe("sizeLesson", () => {
     expect(text).not.toContain("Earths could fit")
     expect(text).not.toContain("copies of Venus")
     expect(text).not.toContain("enormous")
+    expect(
+      sizeLesson({
+        catalogId: "299",
+        name: "Venus",
+        diameterKm: 12_103.6,
+        radiusKm: 12_103.6 / 2,
+        ...earthCompare,
+      })?.lineup
+    ).toBeUndefined()
   })
 
   it("treats Earth as the comparison body", () => {
@@ -120,6 +167,7 @@ describe("sizeLesson", () => {
     expect(text).not.toContain("about the same width as Earth")
     expect(text).not.toContain("Earths could fit")
     expect(text).not.toContain("copies of Earth")
+    expect(sizeLesson({ ...EARTH, ...earthCompare })?.lineup).toBeUndefined()
   })
 
   it("states a sub-kilometer body in meters", () => {
@@ -149,6 +197,21 @@ describe("sizeLesson", () => {
     expect(text).toContain("times wider than Mars.")
     expect(text).toContain("copies of Mars")
     expect(text).not.toContain("Marses")
+    expect(text).toContain(
+      "It would take about 1.9 copies of Mars lined up side by side to stretch across Earth."
+    )
+    const marsLesson = sizeLesson({
+      catalogId: "499",
+      name: "Mars",
+      diameterKm: 6792,
+      radiusKm: 3396,
+      ...earthCompare,
+    })
+    expect(marsLesson?.lineup).toEqual({
+      ruler: "subject",
+      rulerName: "Mars",
+      acrossName: "Earth",
+    })
   })
 
   it("keeps volume tappable and counts readable aloud", () => {

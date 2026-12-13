@@ -43,9 +43,44 @@ export type LessonPiece =
   | { kind: "count"; text: string }
   | { kind: "keyword"; word: "diameter" | "volume" | "Volume" }
 
+/** Which body the lineup sentence uses as the ruler. */
+export type SizeLessonLineupRuler = "compare" | "subject"
+
+/**
+ * Present when the width paragraph says how many copies line up across a diameter.
+ * `rulerName` and `acrossName` are running names ("Earth", "the Moon", "the Sun").
+ */
+export type SizeLessonLineup = {
+  ruler: SizeLessonLineupRuler
+  rulerName: string
+  acrossName: string
+}
+
+export type DiameterRulerSteps = {
+  intro: string
+  tapButton: string
+  tapBody: string
+  buttonLabel: string
+}
+
 export type SizeLesson = {
   paragraphs: LessonPiece[][]
   screen: string
+  /** Set only when the width paragraph includes the lineup sentence. */
+  lineup?: SizeLessonLineup
+}
+
+/** Short steps that teach the ruler for a diameter lineup sentence. */
+export function diameterRulerSteps(
+  lineup: SizeLessonLineup
+): DiameterRulerSteps {
+  const buttonLabel = `Use ${lineup.rulerName} as the ruler`
+  return {
+    intro: "Check this with the ruler.",
+    tapButton: `Tap \u201C${buttonLabel}.\u201D`,
+    tapBody: `Then tap ${lineup.acrossName} on the page.`,
+    buttonLabel,
+  }
 }
 
 export type ReadingUnitSystem = "metric" | "imperial"
@@ -373,6 +408,7 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
     comparedWidth <= SIMILAR_WIDTH_MAX
 
   let width: LessonPiece[]
+  let lineup: SizeLessonLineup | undefined = undefined
   if (isReference) {
     width = [
       text(
@@ -398,18 +434,33 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
       noun,
       running
     )
+    if (lineupSentenceIncluded(noun)) {
+      lineup = {
+        ruler: "compare",
+        rulerName: compareRunning,
+        acrossName: running,
+      }
+    }
   } else {
     const copies = compare.diameterKm / input.diameterKm
     const times = formatStudentCount(copies)
     if (!times) return null
     const noun = bodyCountNoun(input.name, copies)
+    const acrossName = compareIsEarth ? "Earth" : compareRunning
     width = comparisonPieces(
       `${compareStart} is about `,
       times,
       ` times wider than ${running}.`,
       noun,
-      compareIsEarth ? "Earth" : compareRunning
+      acrossName
     )
+    if (lineupSentenceIncluded(noun)) {
+      lineup = {
+        ruler: "subject",
+        rulerName: running,
+        acrossName,
+      }
+    }
   }
 
   const similarVolume =
@@ -467,11 +518,17 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
   return {
     paragraphs: [intro, width, volume],
     screen: SIZE_LESSON_SCREEN,
+    ...(lineup ? { lineup } : {}),
   }
 }
 
 function text(value: string): LessonPiece {
   return { kind: "text", text: value }
+}
+
+/** Same gate as the lineup sentence: singular "copy of …" skips it. "copies of …" does not. */
+function lineupSentenceIncluded(noun: string): boolean {
+  return !noun.startsWith("copy ")
 }
 
 function comparisonPieces(
@@ -486,7 +543,7 @@ function comparisonPieces(
     { kind: "count", text: times },
     text(after),
   ]
-  if (noun.startsWith("copy")) return pieces
+  if (!lineupSentenceIncluded(noun)) return pieces
   pieces.push(
     text(" It would take about "),
     { kind: "count", text: times },
