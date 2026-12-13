@@ -1,3 +1,10 @@
+import { worldKmToScreenX } from "./distance-camera"
+
+/** Max prev/next card width: `max-w-[14rem]` at 16px per rem. */
+const NEIGHBOR_CARD_WIDTH_PX = 224
+/** Extra reach so a disk and its label count as under the card. */
+const NEIGHBOR_CARD_BODY_PAD_PX = 36
+
 export type DistanceNeighborStop = {
   canvasId: string
   name: string
@@ -74,4 +81,41 @@ export function pickOffScreenNeighbors(
     else if (next == null && stop.km > right) next = stop
   }
   return { previous, next }
+}
+
+/**
+ * True when a prev/next card on the vertical middle would sit on a body.
+ * Screen x is measured from the left edge of the gutter.
+ * A zoomed-in world stays near the middle, so its center misses the side slots.
+ */
+export function neighborCardCoversBody(
+  stops: readonly { km: number }[],
+  centerKm: number,
+  gutterWidthPx: number,
+  pxPerKmDistance: number,
+  side: "previous" | "next"
+): boolean {
+  if (
+    !Number.isFinite(centerKm) ||
+    !(gutterWidthPx > 0) ||
+    !(pxPerKmDistance > 0)
+  ) {
+    return false
+  }
+  const slot = NEIGHBOR_CARD_WIDTH_PX + NEIGHBOR_CARD_BODY_PAD_PX
+  const slotStart = side === "previous" ? 0 : Math.max(0, gutterWidthPx - slot)
+  const slotEnd =
+    side === "previous" ? Math.min(gutterWidthPx, slot) : gutterWidthPx
+  const gutterCenterX = gutterWidthPx / 2
+  for (const stop of stops) {
+    if (!Number.isFinite(stop.km)) continue
+    const x = worldKmToScreenX(
+      stop.km,
+      centerKm,
+      gutterCenterX,
+      pxPerKmDistance
+    )
+    if (x >= slotStart && x <= slotEnd) return true
+  }
+  return false
 }

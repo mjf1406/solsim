@@ -14,6 +14,7 @@ import {
   parentKmByCatalogId,
 } from "@/lib/solar-system/distance/distance-measure"
 import {
+  neighborCardCoversBody,
   pickDistanceNeighbors,
   pickOffScreenNeighbors,
   screenKmSpan,
@@ -88,6 +89,20 @@ export function DistanceNeighborArrows({
       : { previous: null, next: null }
   const previousFromKm = selected ? selected.km : (screen?.leftKm ?? centerKm)
   const nextFromKm = selected ? selected.km : (screen?.rightKm ?? centerKm)
+  const raisePrevious = neighborCardCoversBody(
+    stops,
+    centerKm,
+    gutterWidthPx,
+    pxPerKmDistance,
+    "previous"
+  )
+  const raiseNext = neighborCardCoversBody(
+    stops,
+    centerKm,
+    gutterWidthPx,
+    pxPerKmDistance,
+    "next"
+  )
 
   return (
     <>
@@ -99,6 +114,7 @@ export function DistanceNeighborArrows({
           unit={unitForLabel}
           pxPerKmDistance={pxPerKmDistance}
           insetPx={insets.left}
+          raised={raisePrevious}
           onJump={onJump}
         />
       ) : null}
@@ -110,6 +126,7 @@ export function DistanceNeighborArrows({
           unit={unitForLabel}
           pxPerKmDistance={pxPerKmDistance}
           insetPx={insets.right}
+          raised={raiseNext}
           onJump={onJump}
         />
       ) : null}
@@ -124,6 +141,7 @@ function NeighborArrow({
   unit,
   pxPerKmDistance,
   insetPx,
+  raised,
   onJump,
 }: {
   side: "previous" | "next"
@@ -132,6 +150,8 @@ function NeighborArrow({
   unit: DistanceUnit
   pxPerKmDistance: number
   insetPx: number
+  /** Sit under the header so the card does not cover a world. */
+  raised: boolean
   onJump: (canvasId: string) => void
 }) {
   const awayKm = Math.abs(stop.km - fromKm)
@@ -144,7 +164,10 @@ function NeighborArrow({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed top-1/2 z-[24] -translate-y-1/2",
+        "pointer-events-none fixed z-[24]",
+        raised
+          ? "top-[calc(var(--app-header-h)+0.75rem)]"
+          : "top-1/2 -translate-y-1/2",
         towardSun ? "pl-3" : "pr-3"
       )}
       style={towardSun ? { left: insetPx } : { right: insetPx }}

@@ -109,7 +109,7 @@ function OverviewButton({ onShowOverview }: { onShowOverview: () => void }) {
   return (
     <button
       type="button"
-      className="w-fit text-sm font-medium text-primary underline underline-offset-2"
+      className="w-fit text-sm font-medium text-link underline underline-offset-2"
       onClick={onShowOverview}
     >
       System overview
@@ -247,7 +247,7 @@ function BodyStats({
           href={satellite.referenceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2"
+          className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2"
         >
           Source
           <ExternalLink aria-hidden className="size-3.5" />
@@ -411,7 +411,7 @@ function ObjectLessons({
               <li key={topic.id}>
                 <button
                   type="button"
-                  className="text-left text-sm font-medium text-primary underline underline-offset-2"
+                  className="text-left text-sm font-medium text-link underline underline-offset-2"
                   onClick={() => onSelectTopic(topic.id)}
                 >
                   {topic.title}

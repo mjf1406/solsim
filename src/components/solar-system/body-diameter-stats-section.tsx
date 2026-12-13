@@ -513,13 +513,10 @@ export function DiameterExplainerSection() {
           href="https://www.mathnasium.com/math-terms/diameter"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/90"
+          className="inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
         >
           Mathnasium — Diameter
-          <ExternalLink
-            aria-hidden
-            className="size-3.5 shrink-0 text-primary"
-          />
+          <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
           <span className="sr-only">(opens in new tab)</span>
         </a>
       </p>
@@ -588,13 +585,10 @@ export function VolumeExplainerSection() {
           href="https://www.mathnasium.com/math-terms/volume"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/90"
+          className="inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
         >
           Mathnasium — Volume
-          <ExternalLink
-            aria-hidden
-            className="size-3.5 shrink-0 text-primary"
-          />
+          <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
           <span className="sr-only">(opens in new tab)</span>
         </a>
       </p>

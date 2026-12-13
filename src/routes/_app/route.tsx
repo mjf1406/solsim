@@ -124,9 +124,10 @@ function AppShellLayout() {
           )}
         </SidebarHeader>
         <SidebarContent className="min-h-0">
+          {/* No overflow on this div. overflow-x hidden would make it the scroller and the text would shift when a section opens. */}
           <div
             ref={setLeftSidebarContentMount}
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden p-2"
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2"
           />
         </SidebarContent>
         <SidebarFooter className="gap-0 p-0">
@@ -153,9 +154,10 @@ function AppShellLayout() {
               )}
             </SidebarHeader>
             <SidebarContent className="min-h-0">
+              {/* No overflow on this div. overflow-x hidden would make it the scroller and the text would shift when a section opens. */}
               <div
                 ref={setRightSidebarContentMount}
-                className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden p-2"
+                className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2"
               />
             </SidebarContent>
           </Sidebar>

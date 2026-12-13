@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import {
+  neighborCardCoversBody,
   pickDistanceNeighbors,
   pickOffScreenNeighbors,
   type DistanceNeighborStop,
@@ -50,5 +51,61 @@ describe("pickOffScreenNeighbors", () => {
   it("hides an arrow when that side of the screen has no further body", () => {
     expect(pickOffScreenNeighbors(STOPS, -10, 50).previous).toBeNull()
     expect(pickOffScreenNeighbors(STOPS, 250, 400).next).toBeNull()
+  })
+})
+
+describe("neighborCardCoversBody", () => {
+  const gutter = 800
+  const centerKm = 400
+
+  it("leaves a centered world on the midline", () => {
+    const stops = [{ km: centerKm }]
+    expect(
+      neighborCardCoversBody(stops, centerKm, gutter, 10, "previous")
+    ).toBe(false)
+    expect(neighborCardCoversBody(stops, centerKm, gutter, 10, "next")).toBe(
+      false
+    )
+  })
+
+  it("raises the sunward card when a world sits in the left slot", () => {
+    const stops = [{ km: 140 }]
+    expect(neighborCardCoversBody(stops, centerKm, gutter, 1, "previous")).toBe(
+      true
+    )
+    expect(neighborCardCoversBody(stops, centerKm, gutter, 1, "next")).toBe(
+      false
+    )
+  })
+
+  it("raises the outward card when a world sits in the right slot", () => {
+    const stops = [{ km: 700 }]
+    expect(neighborCardCoversBody(stops, centerKm, gutter, 1, "next")).toBe(
+      true
+    )
+    expect(neighborCardCoversBody(stops, centerKm, gutter, 1, "previous")).toBe(
+      false
+    )
+  })
+
+  it("counts the disk pad just inside the card edge", () => {
+    expect(
+      neighborCardCoversBody([{ km: 250 }], centerKm, gutter, 1, "previous")
+    ).toBe(true)
+    expect(
+      neighborCardCoversBody([{ km: 261 }], centerKm, gutter, 1, "previous")
+    ).toBe(false)
+  })
+
+  it("leaves the midline when the other world is off the gutter", () => {
+    expect(
+      neighborCardCoversBody(
+        [{ km: 0 }, { km: centerKm }],
+        centerKm,
+        gutter,
+        10,
+        "previous"
+      )
+    ).toBe(false)
   })
 })

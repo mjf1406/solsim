@@ -32,10 +32,10 @@ function orbitExplainerLink(href: string, label: string) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/90"
+      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
     >
       {label}
-      <ExternalLink aria-hidden className="size-3.5 shrink-0 text-primary" />
+      <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
       <span className="sr-only">(opens in new tab)</span>
     </a>
   )
