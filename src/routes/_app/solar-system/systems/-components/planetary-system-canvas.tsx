@@ -17,6 +17,7 @@ import {
   satelliteLocalId,
   systemBodyId,
   type PlanetarySystemModel,
+  type SystemSatelliteCategory,
 } from "@/lib/solar-system/systems/system-model"
 import {
   isTidallyLocked,
@@ -102,7 +103,7 @@ function drawDiameterPx(
 }
 
 function orbitStyle(
-  category: "majorMoon" | "otherMoon" | "artificial",
+  category: SystemSatelliteCategory,
   tint: string | null,
   emphasized: boolean
 ): { stroke: string; width: number; opacity: number; dash?: string } {

@@ -68,6 +68,8 @@ export type BodyTypeDisplayRow<TKind extends string = SizeBodyKind> = {
   /** When set, the visibility switch stays off and explains why. */
   toggleDisabled?: boolean
   toggleDisabledExplanation?: string
+  /** Shown under the row. The switch stays usable. */
+  note?: string
   /** When set, a nested collapsible lists this content (e.g. per-body canvas status). */
   detailContent?: ReactNode
 }
@@ -169,6 +171,11 @@ export function BodyTypeDisplayCollapsible<
           {expandedHelp}
           <ul className="space-y-2">
             {rows.map((row) => {
+              const note = row.note ? (
+                <p className="mt-1 text-[11px] leading-snug text-amber-800 dark:text-amber-200">
+                  {row.note}
+                </p>
+              ) : null
               const summary = (
                 <>
                   <span className="min-w-0 flex-1 font-medium text-sidebar-foreground/95">
@@ -237,6 +244,7 @@ export function BodyTypeDisplayCollapsible<
                           onSetVisibility={row.onSetVisibility}
                         />
                       </div>
+                      {note ? <div className="pr-1 pl-9">{note}</div> : null}
                       <CollapsibleContent>
                         <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-sidebar-border/50 bg-sidebar/25 px-2 py-1.5">
                           {row.detailContent}
@@ -248,11 +256,9 @@ export function BodyTypeDisplayCollapsible<
               }
 
               return (
-                <li
-                  key={row.kind}
-                  className="flex items-center gap-2 text-xs text-sidebar-foreground"
-                >
-                  {summary}
+                <li key={row.kind} className="text-xs text-sidebar-foreground">
+                  <div className="flex items-center gap-2">{summary}</div>
+                  {note}
                 </li>
               )
             })}

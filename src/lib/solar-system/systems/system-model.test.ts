@@ -13,7 +13,9 @@ import { EMPTY_PLANETARY_SYSTEMS_CATALOG } from "./system-catalog"
 import type { PlanetarySystemsCatalog } from "./system-catalog"
 import {
   GRAVITATIONAL_CONSTANT_KM3,
+  OUTER_MOON_MIN_HOST_RADII,
   buildPlanetarySystemModel,
+  moonDistanceCategory,
   sideBySideOrigins,
 } from "./system-model"
 
@@ -97,12 +99,42 @@ describe("buildPlanetarySystemModel", () => {
       .filter((satellite) => satellite.category === "majorMoon")
       .map((satellite) => satellite.id)
       .sort()
-    const other = model!.satellites
-      .filter((satellite) => satellite.category === "otherMoon")
-      .map((satellite) => satellite.id)
     expect(major).toEqual([...majorMoonIdsForParent(moons, parentId)].sort())
     expect(major).toContain("602")
-    expect(other).toEqual(["tiny"])
+    expect(
+      model!.satellites.find((satellite) => satellite.id === "tiny")?.category
+    ).toBe("innerMoon")
+  })
+
+  it("keeps a distant major moon major and splits the rest by distance", () => {
+    const parentId = "599"
+    const hostRadiusKm = 6_378
+    const moons = [
+      moon("far-major", parentId, 5000, { elements: { a_au: 0.05 } }),
+      moon("m2", parentId, 4000),
+      moon("m3", parentId, 3000),
+      moon("m4", parentId, 2000),
+      moon("m5", parentId, 1500),
+      moon("close", parentId, 40, { elements: { a_au: 0.0004 } }),
+      moon("far", parentId, 30, { elements: { a_au: 0.02 } }),
+    ]
+    const model = buildPlanetarySystemModel(
+      jsonFor(
+        [host({ id: parentId, name: "Jupiter", category: "planet" })],
+        moons
+      ),
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "jupiter"
+    )
+    expect(model).not.toBeNull()
+    const categoryOf = (id: string) =>
+      model!.satellites.find((satellite) => satellite.id === id)?.category
+    expect(categoryOf("far-major")).toBe("majorMoon")
+    expect(categoryOf("close")).toBe("innerMoon")
+    expect(categoryOf("far")).toBe("outerMoon")
+    const lineKm = hostRadiusKm * OUTER_MOON_MIN_HOST_RADII
+    expect(moonDistanceCategory(lineKm, hostRadiusKm)).toBe("innerMoon")
+    expect(moonDistanceCategory(lineKm + 1, hostRadiusKm)).toBe("outerMoon")
   })
 
   it("uses Earth's listed barycenter, inside the planet", () => {

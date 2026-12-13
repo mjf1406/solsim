@@ -28,7 +28,28 @@ export const GRAVITATIONAL_CONSTANT_KM3 = 6.6743e-20
 
 const DAY_SEC = 86_400
 
-export type SystemSatelliteCategory = "majorMoon" | "otherMoon" | "artificial"
+/**
+ * Non-major moons farther than this many host radii are outer moons.
+ * Close moons of the giant planets end near 30 radii. Distant moons start
+ * past about 100. 50 sits in that gap.
+ */
+export const OUTER_MOON_MIN_HOST_RADII = 50
+
+export type SystemSatelliteCategory =
+  | "majorMoon"
+  | "innerMoon"
+  | "outerMoon"
+  | "artificial"
+
+/** Inner when the orbit is at or inside the outer-moon line. Outer when it is farther. */
+export function moonDistanceCategory(
+  semiMajorAxisKm: number,
+  hostRadiusKm: number
+): "innerMoon" | "outerMoon" {
+  return semiMajorAxisKm > hostRadiusKm * OUTER_MOON_MIN_HOST_RADII
+    ? "outerMoon"
+    : "innerMoon"
+}
 
 export type PeriodSource = "listed" | "kepler" | "none"
 
@@ -358,14 +379,12 @@ export function buildPlanetarySystemModel(
   const satellites: SystemSatellite[] = []
   let unrenderedMoonCount = 0
   for (const moon of moons) {
+    const source = orbitSourceForMoon(moon, primary?.id ?? null, isOutsideHost)
+    const axisKm = semiMajorKm(source)
     const category: SystemSatelliteCategory = majorIds.has(moon.id)
       ? "majorMoon"
-      : "otherMoon"
-    const satellite = moonToSatellite(
-      orbitSourceForMoon(moon, primary?.id ?? null, isOutsideHost),
-      category,
-      hostMassKg
-    )
+      : moonDistanceCategory(axisKm ?? 0, hostSize.radiusKm)
+    const satellite = moonToSatellite(source, category, hostMassKg)
     if (satellite) satellites.push(satellite)
     else unrenderedMoonCount += 1
   }

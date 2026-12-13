@@ -11,7 +11,8 @@ import {
 export const SATELLITE_KIND_ORDER = [
   "host",
   "majorMoon",
-  "otherMoon",
+  "innerMoon",
+  "outerMoon",
   "artificial",
   "orbitalBand",
 ] as const
@@ -27,7 +28,8 @@ export type SatelliteDisplayFilter = {
 export const SATELLITE_KIND_LABEL: Record<SatelliteKind, string> = {
   host: "Host",
   majorMoon: "Major moons",
-  otherMoon: "Other natural moons",
+  innerMoon: "Inner moons",
+  outerMoon: "Outer moons",
   artificial: "Artificial satellites",
   orbitalBand: "Orbital bands",
 }
@@ -43,7 +45,8 @@ function allHidden(): Record<SatelliteKind, KindRowVisibility> {
   return {
     host: "hidden",
     majorMoon: "hidden",
-    otherMoon: "hidden",
+    innerMoon: "hidden",
+    outerMoon: "hidden",
     artificial: "hidden",
     orbitalBand: "hidden",
   }
@@ -55,7 +58,10 @@ export function applySatellitePreset(
   const kindVisibility = allHidden()
   kindVisibility.host = "visible"
   kindVisibility.majorMoon = "visible"
-  if (id === "natural" || id === "all") kindVisibility.otherMoon = "visible"
+  if (id === "natural" || id === "all") {
+    kindVisibility.innerMoon = "visible"
+    kindVisibility.outerMoon = "visible"
+  }
   if (id === "all") {
     kindVisibility.artificial = "visible"
     kindVisibility.orbitalBand = "visible"
@@ -209,7 +215,8 @@ export function statsBySatelliteKind(
   > => ({
     host: { total: 0, renderable: 0 },
     majorMoon: { total: 0, renderable: 0 },
-    otherMoon: { total: 0, renderable: 0 },
+    innerMoon: { total: 0, renderable: 0 },
+    outerMoon: { total: 0, renderable: 0 },
     artificial: { total: 0, renderable: 0 },
     orbitalBand: { total: 0, renderable: 0 },
   })

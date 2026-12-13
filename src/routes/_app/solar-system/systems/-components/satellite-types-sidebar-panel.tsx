@@ -20,6 +20,9 @@ import {
   type PlanetarySystemModel,
 } from "@/lib/solar-system/systems/system-model"
 
+const MOON_GROUP_NOTE =
+  "This group has the most moons. Showing them can slow the page."
+
 export const SatelliteTypesSidebarPortal = memo(
   function SatelliteTypesSidebarPortal({
     model,
@@ -29,8 +32,7 @@ export const SatelliteTypesSidebarPortal = memo(
     pxPerKmDistance,
     selectedBodyId,
     onSelectBody,
-    otherMoonsBlocked = false,
-    otherMoonsExplanation = null,
+    heavierMoonKind = null,
   }: {
     model: PlanetarySystemModel
     filter: SatelliteDisplayFilter
@@ -39,9 +41,8 @@ export const SatelliteTypesSidebarPortal = memo(
     pxPerKmDistance: number
     selectedBodyId: string | null
     onSelectBody: (bodyId: string) => void
-    /** Full moon set stays off because this device cannot draw it smoothly. */
-    otherMoonsBlocked?: boolean
-    otherMoonsExplanation?: string | null
+    /** Inner or outer group with more moons. That row warns; the switch still works. */
+    heavierMoonKind?: "innerMoon" | "outerMoon" | null
   }) {
     const { rightSidebarContentMount } = useAppHeaderSlots()
     const stats = statsBySatelliteKind(
@@ -78,11 +79,7 @@ export const SatelliteTypesSidebarPortal = memo(
         visibility: filter.kindVisibility[kind],
         onSetVisibility: (visibility: "visible" | "hidden") =>
           setKindVisibility(kind, visibility),
-        toggleDisabled: kind === "otherMoon" && otherMoonsBlocked,
-        toggleDisabledExplanation:
-          kind === "otherMoon" && otherMoonsBlocked
-            ? (otherMoonsExplanation ?? undefined)
-            : undefined,
+        note: kind === heavierMoonKind ? MOON_GROUP_NOTE : undefined,
         detailContent:
           kindItems.length === 0 ? (
             <p className="text-[11px] text-sidebar-foreground/60">
@@ -134,8 +131,6 @@ export const SatelliteTypesSidebarPortal = memo(
           modeButtonLabel={satellitePresetButtonLabel(filter)}
           onCycleMode={() => setFilter((prev) => cycleSatellitePreset(prev))}
           cycleAriaLabel="Cycle satellite preset: Major, Natural, or All. Custom resets to Major."
-          modeControlDisabled={otherMoonsBlocked}
-          modeDisabledExplanation={otherMoonsExplanation ?? undefined}
           rows={rows}
           expandedHelp={
             <div className="space-y-2 text-xs leading-snug text-sidebar-foreground/80">
@@ -150,7 +145,7 @@ export const SatelliteTypesSidebarPortal = memo(
                 <span className="font-medium text-sidebar-foreground">
                   Natural
                 </span>{" "}
-                adds every other moon.
+                adds inner moons and outer moons.
               </p>
               <p>
                 <span className="font-medium text-sidebar-foreground">All</span>{" "}
