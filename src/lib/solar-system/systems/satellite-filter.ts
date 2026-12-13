@@ -40,6 +40,7 @@ const LABEL_ON_CANVAS = "On canvas"
 const LABEL_MARKER_ONLY = "Marker only"
 const LABEL_KIND_HIDDEN = "Kind hidden"
 const LABEL_RING_SMALL = "Ring too small"
+const LABEL_TOPIC_EXAMPLE = "Shown for this topic"
 
 function allHidden(): Record<SatelliteKind, KindRowVisibility> {
   return {
@@ -118,6 +119,40 @@ export function kindIsVisible(
   return filter.kindVisibility[kind] === "visible"
 }
 
+/**
+ * Host and major moons on. Inner and outer groups off.
+ * Spacecraft and orbit bands stay as they were.
+ * Returns the same filter when it already matches.
+ */
+export function limitFilterForSparseTopic(
+  filter: SatelliteDisplayFilter
+): SatelliteDisplayFilter {
+  const kindVisibility = { ...filter.kindVisibility }
+  kindVisibility.host = "visible"
+  kindVisibility.majorMoon = "visible"
+  kindVisibility.innerMoon = "hidden"
+  kindVisibility.outerMoon = "hidden"
+  const next = { kindVisibility }
+  return filtersEqual(filter, next) ? filter : next
+}
+
+export function satelliteIsShown(
+  filter: SatelliteDisplayFilter,
+  kind: SatelliteKind,
+  localId: string,
+  exampleLocalIds: ReadonlySet<string> | null
+): boolean {
+  if (exampleLocalIds?.has(localId)) return true
+  return kindIsVisible(filter, kind)
+}
+
+function asExampleSet(
+  exampleLocalIds: readonly string[] | null | undefined
+): ReadonlySet<string> | null {
+  if (!exampleLocalIds || exampleLocalIds.length === 0) return null
+  return new Set(exampleLocalIds)
+}
+
 export type SatelliteCanvasItem = {
   localId: string
   name: string
@@ -141,15 +176,31 @@ function diskReason(
   return { onCanvas: true, reasonLabel: LABEL_MARKER_ONLY }
 }
 
+function shownReason(
+  kindVisible: boolean,
+  pinned: boolean,
+  diameterKm: number | null,
+  pxPerKmSize: number
+): { onCanvas: boolean; reasonLabel: string } {
+  if (!kindVisible && pinned) {
+    return { onCanvas: true, reasonLabel: LABEL_TOPIC_EXAMPLE }
+  }
+  return diskReason(kindVisible, diameterKm, pxPerKmSize)
+}
+
 export function satelliteCanvasItems(
   model: PlanetarySystemModel,
   filter: SatelliteDisplayFilter,
   pxPerKmSize: number,
-  pxPerKmDistance: number
+  pxPerKmDistance: number,
+  exampleLocalIds?: readonly string[] | null
 ): SatelliteCanvasItem[] {
+  const examples = asExampleSet(exampleLocalIds)
   const items: SatelliteCanvasItem[] = []
-  const host = diskReason(
-    kindIsVisible(filter, "host"),
+  const hostVisible = kindIsVisible(filter, "host")
+  const host = shownReason(
+    hostVisible,
+    examples?.has(HOST_LOCAL_ID) ?? false,
     model.host.diameterKm,
     pxPerKmSize
   )
@@ -162,13 +213,15 @@ export function satelliteCanvasItems(
 
   for (const satellite of model.satellites) {
     const kind = satellite.category satisfies SystemSatelliteCategory
-    const row = diskReason(
+    const localId = satelliteLocalId(satellite)
+    const row = shownReason(
       kindIsVisible(filter, kind),
+      examples?.has(localId) ?? false,
       satellite.diameterKm,
       pxPerKmSize
     )
     items.push({
-      localId: satelliteLocalId(satellite),
+      localId,
       name: satellite.name,
       kind,
       ...row,
@@ -207,7 +260,8 @@ export function statsBySatelliteKind(
   model: PlanetarySystemModel,
   filter: SatelliteDisplayFilter,
   pxPerKmSize: number,
-  pxPerKmDistance: number
+  pxPerKmDistance: number,
+  exampleLocalIds?: readonly string[] | null
 ): Record<SatelliteKind, { total: number; renderable: number }> {
   const empty = (): Record<
     SatelliteKind,
@@ -225,7 +279,8 @@ export function statsBySatelliteKind(
     model,
     filter,
     pxPerKmSize,
-    pxPerKmDistance
+    pxPerKmDistance,
+    exampleLocalIds
   )) {
     const bucket = out[item.kind]
     bucket.total += 1
@@ -236,11 +291,22 @@ export function statsBySatelliteKind(
 
 export function visibleOrbitRadiiKm(
   model: PlanetarySystemModel,
-  filter: SatelliteDisplayFilter
+  filter: SatelliteDisplayFilter,
+  exampleLocalIds?: readonly string[] | null
 ): number[] {
+  const examples = asExampleSet(exampleLocalIds)
   const radii: number[] = []
   for (const satellite of model.satellites) {
-    if (!kindIsVisible(filter, satellite.category)) continue
+    if (
+      !satelliteIsShown(
+        filter,
+        satellite.category,
+        satelliteLocalId(satellite),
+        examples
+      )
+    ) {
+      continue
+    }
     radii.push(satellite.semiMajorAxisKm)
   }
   return radii

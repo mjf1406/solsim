@@ -20,6 +20,7 @@ import { heavierMoonGroup } from "@/lib/solar-system/systems/moon-render-budget"
 import { fetchPlanetarySystemsCatalog } from "@/lib/solar-system/systems/system-catalog"
 import { fetchPlanetaryFactsCatalog } from "@/lib/solar-system/systems/system-facts"
 import {
+  limitFilterForSparseTopic,
   visibleOrbitRadiiKm,
   type SatelliteDisplayFilter,
 } from "@/lib/solar-system/systems/satellite-filter"
@@ -54,7 +55,9 @@ import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample
 import {
   evaluateSystemLearning,
   isTopicId,
+  topicUsesSparseMoons,
   type TopicId,
+  type TopicLesson,
 } from "@/lib/solar-system/systems/system-topics"
 import { fetchSolarSystemJson } from "@/routes/_app/solar-system/size/-data"
 
@@ -139,11 +142,14 @@ function topicFromSearch(topic: string | undefined): TopicId | null {
 function revealTopicBodies(
   filter: SatelliteDisplayFilter,
   model: PlanetarySystemModel,
-  localIds: readonly string[]
+  topic: TopicLesson
 ): SatelliteDisplayFilter {
+  if (topicUsesSparseMoons(topic, model)) {
+    return limitFilterForSparseTopic(filter)
+  }
   const next = { kindVisibility: { ...filter.kindVisibility } }
   let changed = false
-  for (const localId of localIds) {
+  for (const localId of topic.focusLocalIds) {
     if (localId === HOST_LOCAL_ID) {
       if (next.kindVisibility.host !== "visible") {
         next.kindVisibility.host = "visible"
@@ -405,7 +411,7 @@ function PlanetarySystemPage() {
       setRotationEnabled(true)
     }
     if (!topic.viewHint.fitHost) fitHostKeyRef.current = null
-    setFilter((prev) => revealTopicBodies(prev, model, topic.focusLocalIds))
+    setFilter((prev) => revealTopicBodies(prev, model, topic))
     const bodyId = systemBodyId(model.slug, topic.primaryLocalId)
     setSelectedBodyId(bodyId)
     setCenterOnBodyId(bodyId)
@@ -518,13 +524,19 @@ function PlanetarySystemPage() {
     [model.slug, origins, systems]
   )
 
+  const exampleLocalIds = useMemo(() => {
+    const topic = learning.topics.find((item) => item.id === activeTopicId)
+    if (!topic || !topicUsesSparseMoons(topic, model)) return null
+    return topic.focusLocalIds
+  }, [activeTopicId, learning, model])
+
   const showLowOrbitWarning =
     !scaleLinked &&
     anyOrbitInsideHostDisk({
       hostRadiusKm: model.host.radiusKm,
       pxPerKmSize: sizeScale.pxPerKm,
       pxPerKmDistance: distanceScale.pxPerKm,
-      orbitRadiiKm: visibleOrbitRadiiKm(model, filter),
+      orbitRadiiKm: visibleOrbitRadiiKm(model, filter, exampleLocalIds),
     })
 
   const onCanvasSelect = useCallback((bodyId: string) => {
@@ -584,6 +596,7 @@ function PlanetarySystemPage() {
           simSpeedSecondsPerWallSecond={simSpeed}
           selectedBodyId={selectedBodyId}
           highlightedBodyIds={highlightedBodyIds}
+          exampleLocalIds={exampleLocalIds}
           onBodySelect={onCanvasSelect}
           centerOnBodyId={centerOnBodyId}
           centerOnBodyToken={centerOnBodyToken}
@@ -669,6 +682,7 @@ function PlanetarySystemPage() {
           pxPerKmDistance={distanceScale.debouncedPxPerKm}
           selectedBodyId={selectedBodyId}
           onSelectBody={onJump}
+          exampleLocalIds={exampleLocalIds}
         />
         <SystemTimeControlsSidebarPortal
           paused={paused}

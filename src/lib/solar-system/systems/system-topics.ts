@@ -4,6 +4,7 @@ import {
   bodySentenceStartName,
 } from "@/lib/solar-system/size/size-lesson"
 
+import { heavierMoonGroup } from "./moon-render-budget"
 import { factsForBody, type PlanetaryFactsCatalog } from "./system-facts"
 import {
   formatEccentricity,
@@ -41,6 +42,40 @@ export type TopicId = (typeof TOPIC_IDS)[number]
 
 export function isTopicId(value: string): value is TopicId {
   return (TOPIC_IDS as readonly string[]).includes(value)
+}
+
+/** Topics that illustrate with one or two moons, not a whole moon group. */
+const SPARSE_MOON_TOPIC_IDS = new Set<TopicId>([
+  "orbital-shapes",
+  "orbital-periods",
+  "inner-outer",
+  "orbital-speed",
+])
+
+/**
+ * True when opening this topic should show major moons plus its examples,
+ * and leave the inner and outer groups off.
+ * Named lessons always do. Any other lesson does when it points at an outer
+ * moon and that group is the slow one.
+ */
+export function topicUsesSparseMoons(
+  topic: Pick<TopicLesson, "id" | "focusLocalIds">,
+  model: PlanetarySystemModel
+): boolean {
+  if (SPARSE_MOON_TOPIC_IDS.has(topic.id)) return true
+  let innerCount = 0
+  let outerCount = 0
+  for (const satellite of model.satellites) {
+    if (satellite.category === "innerMoon") innerCount += 1
+    else if (satellite.category === "outerMoon") outerCount += 1
+  }
+  if (heavierMoonGroup(innerCount, outerCount) !== "outerMoon") return false
+  const focus = new Set(topic.focusLocalIds)
+  return model.satellites.some(
+    (satellite) =>
+      satellite.category === "outerMoon" &&
+      focus.has(satelliteLocalId(satellite))
+  )
 }
 
 export type LessonScope = "object" | "system"

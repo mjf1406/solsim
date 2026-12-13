@@ -6,8 +6,10 @@ import {
   applySatellitePreset,
   classifySatellitePreset,
   cycleSatellitePreset,
+  limitFilterForSparseTopic,
   satelliteCanvasItems,
   statsBySatelliteKind,
+  visibleOrbitRadiiKm,
 } from "./satellite-filter"
 import { EMPTY_PLANETARY_SYSTEMS_CATALOG } from "./system-catalog"
 import type { PlanetarySystemsCatalog } from "./system-catalog"
@@ -149,5 +151,96 @@ describe("satellite display filter", () => {
     )
     expect(items.find((item) => item.kind === "artificial")).toBeUndefined()
     expect(items.find((item) => item.localId === "host")?.onCanvas).toBe(true)
+  })
+
+  it("keeps major moons and hides inner and outer groups for a sparse topic", () => {
+    const natural = applySatellitePreset("natural")
+    const limited = limitFilterForSparseTopic(natural)
+    expect(limited.kindVisibility.host).toBe("visible")
+    expect(limited.kindVisibility.majorMoon).toBe("visible")
+    expect(limited.kindVisibility.innerMoon).toBe("hidden")
+    expect(limited.kindVisibility.outerMoon).toBe("hidden")
+    expect(limited.kindVisibility.artificial).toBe("hidden")
+    expect(limited.kindVisibility.orbitalBand).toBe("hidden")
+    expect(limitFilterForSparseTopic(limited)).toBe(limited)
+
+    const all = limitFilterForSparseTopic(applySatellitePreset("all"))
+    expect(all.kindVisibility.artificial).toBe("visible")
+    expect(all.kindVisibility.orbitalBand).toBe("visible")
+    expect(all.kindVisibility.innerMoon).toBe("hidden")
+    expect(all.kindVisibility.outerMoon).toBe("hidden")
+  })
+
+  it("draws only the named outer moon when that group is hidden", () => {
+    const json: SolarSystemJson = {
+      metadata: {},
+      categories: {
+        planets: [
+          {
+            id: "599",
+            name: "Jupiter",
+            category: "planet",
+            physical: {
+              diameter_km: 142_984,
+              mean_radius_km: 69_911,
+              mass_kg: 1.9e27,
+            },
+          },
+        ],
+        moons: [
+          ...["a", "b", "c", "d", "e"].map((id) => ({
+            id,
+            name: id,
+            category: "moon" as const,
+            parent_id: "599",
+            elements: { a_au: 0.001, period_days: 2 },
+            physical: { diameter_km: 100 },
+          })),
+          {
+            id: "inner",
+            name: "Inner",
+            category: "moon",
+            parent_id: "599",
+            elements: { a_au: 0.0004, period_days: 0.5 },
+            physical: { diameter_km: 1 },
+          },
+          {
+            id: "outer",
+            name: "Outer",
+            category: "moon",
+            parent_id: "599",
+            elements: { a_au: 0.08, period_days: 700 },
+            physical: { diameter_km: 1 },
+          },
+        ],
+      },
+    }
+    const jupiter = buildPlanetarySystemModel(
+      json,
+      EMPTY_PLANETARY_SYSTEMS_CATALOG,
+      "jupiter"
+    )!
+    const filter = limitFilterForSparseTopic(applySatellitePreset("natural"))
+    const items = satelliteCanvasItems(jupiter, filter, 1, 1, ["moon:outer"])
+    const outer = items.find((item) => item.localId === "moon:outer")!
+    const inner = items.find((item) => item.localId === "moon:inner")!
+    expect(outer.onCanvas).toBe(true)
+    expect(outer.reasonLabel).toBe("Shown for this topic")
+    expect(inner.onCanvas).toBe(false)
+    expect(inner.reasonLabel).toBe("Kind hidden")
+    const stats = statsBySatelliteKind(jupiter, filter, 1, 1, ["moon:outer"])
+    expect(stats.majorMoon.renderable).toBe(5)
+    expect(stats.outerMoon.renderable).toBe(1)
+    expect(stats.outerMoon.total).toBe(1)
+    expect(stats.innerMoon.renderable).toBe(0)
+    const radii = visibleOrbitRadiiKm(jupiter, filter, ["moon:outer"])
+    const outerRadius = jupiter.satellites.find(
+      (satellite) => satellite.id === "outer"
+    )!.semiMajorAxisKm
+    const innerRadius = jupiter.satellites.find(
+      (satellite) => satellite.id === "inner"
+    )!.semiMajorAxisKm
+    expect(radii).toContain(outerRadius)
+    expect(radii).not.toContain(innerRadius)
   })
 })

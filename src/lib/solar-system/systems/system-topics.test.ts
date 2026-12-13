@@ -7,11 +7,12 @@ import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
 
 import type { PlanetarySystemsCatalog } from "./system-catalog"
 import type { PlanetaryFactsCatalog } from "./system-facts"
-import { buildPlanetarySystemModel } from "./system-model"
+import { buildPlanetarySystemModel, satelliteLocalId } from "./system-model"
 import type { SystemSlug } from "./system-registry"
 import {
   evaluateSystemLearning,
   systemLessonPlainText,
+  topicUsesSparseMoons,
   type TopicId,
 } from "./system-topics"
 
@@ -282,6 +283,47 @@ describe("evaluateSystemLearning", () => {
     const overview = systemLessonPlainText(learning.overview)
     expect(overview).toContain("2 known moons")
     expect(overview).toContain("their orbits are")
+  })
+
+  it("keeps outer-moon lessons to the example moons", () => {
+    const saturn = buildPlanetarySystemModel(json, catalog, "saturn")
+    expect(saturn).not.toBeNull()
+    const saturnSpeed = evaluateSystemLearning(saturn!, facts).topics.find(
+      (topic) => topic.id === "orbital-speed"
+    )
+    expect(saturnSpeed).toBeDefined()
+    expect(topicUsesSparseMoons(saturnSpeed!, saturn!)).toBe(true)
+
+    const neptune = buildPlanetarySystemModel(json, catalog, "neptune")
+    expect(neptune).not.toBeNull()
+    const neptuneSpeed = evaluateSystemLearning(neptune!, facts).topics.find(
+      (topic) => topic.id === "orbital-speed"
+    )
+    expect(neptuneSpeed).toBeDefined()
+    expect(topicUsesSparseMoons(neptuneSpeed!, neptune!)).toBe(true)
+
+    const jupiter = buildPlanetarySystemModel(json, catalog, "jupiter")
+    expect(jupiter).not.toBeNull()
+    const resonance = evaluateSystemLearning(jupiter!, facts).topics.find(
+      (topic) => topic.id === "orbital-resonance"
+    )
+    expect(resonance).toBeDefined()
+    expect(topicUsesSparseMoons(resonance!, jupiter!)).toBe(false)
+
+    const outer = jupiter!.satellites.find(
+      (satellite) => satellite.category === "outerMoon"
+    )
+    expect(outer).toBeDefined()
+    expect(
+      topicUsesSparseMoons(
+        {
+          ...resonance!,
+          id: "tidal-locking",
+          focusLocalIds: [satelliteLocalId(outer!)],
+        },
+        jupiter!
+      )
+    ).toBe(true)
   })
 
   it("keeps lesson prose free of internal jargon", () => {

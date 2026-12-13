@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -9,8 +10,14 @@ import {
 
 import { usePinchZoom, type PinchZoomCenter } from "@/hooks/use-pinch-zoom"
 import { BODY_CLASS_STYLE } from "@/lib/constants"
-import { posesAtSimTime } from "@/lib/solar-system/systems/barycenter-math"
-import { kindIsVisible } from "@/lib/solar-system/systems/satellite-filter"
+import {
+  posesAtSimTime,
+  type PoseSatellite,
+} from "@/lib/solar-system/systems/barycenter-math"
+import {
+  kindIsVisible,
+  satelliteIsShown,
+} from "@/lib/solar-system/systems/satellite-filter"
 import type { SatelliteDisplayFilter } from "@/lib/solar-system/systems/satellite-filter"
 import {
   HOST_LOCAL_ID,
@@ -144,6 +151,54 @@ function mutuallyLockedPrimaryId(model: PlanetarySystemModel): string | null {
   return primary.id
 }
 
+function followedSatelliteId(
+  model: PlanetarySystemModel,
+  bodyId: string
+): string | null {
+  for (const satellite of model.satellites) {
+    if (systemBodyId(model.slug, satelliteLocalId(satellite)) === bodyId) {
+      return satellite.id
+    }
+  }
+  return null
+}
+
+function poseSatellites(
+  model: PlanetarySystemModel,
+  filter: SatelliteDisplayFilter,
+  exampleIds: ReadonlySet<string> | null,
+  extraSatelliteId: string | null
+) {
+  const primaryId = model.barycenter.primaryMoonId
+  const lockedId = mutuallyLockedPrimaryId(model)
+  const satellites: PoseSatellite[] = []
+  for (const satellite of model.satellites) {
+    const localId = satelliteLocalId(satellite)
+    const shown = satelliteIsShown(
+      filter,
+      satellite.category,
+      localId,
+      exampleIds
+    )
+    const required =
+      satellite.id === primaryId ||
+      satellite.id === lockedId ||
+      satellite.id === extraSatelliteId
+    if (!shown && !required) continue
+    satellites.push({
+      id: satellite.id,
+      semiMajorAxisKm: satellite.semiMajorAxisKm,
+      eccentricity: satellite.eccentricity,
+      argPeriRad: satellite.argPeriRad,
+      periodSec: satellite.periodSec,
+      rotationPeriodH: satellite.rotationPeriodH,
+      tidalLocked: satellite.tidalLocked,
+      phaseRad: stablePhaseRad(localId),
+    })
+  }
+  return satellites
+}
+
 function worldOfBody(
   systems: readonly SystemCanvasInstance[],
   bodyId: string,
@@ -153,6 +208,8 @@ function worldOfBody(
     revolutionEnabled: boolean
     rotationEnabled: boolean
     orbitModel: OrbitPathModel
+    filter: SatelliteDisplayFilter
+    exampleIds: ReadonlySet<string> | null
   }
 ): WorldKm | null {
   for (const system of systems) {
@@ -165,16 +222,12 @@ function worldOfBody(
       rotationEnabled: flags.rotationEnabled,
       orbitModel: flags.orbitModel,
       simTimeSec,
-      satellites: system.model.satellites.map((satellite) => ({
-        id: satellite.id,
-        semiMajorAxisKm: satellite.semiMajorAxisKm,
-        eccentricity: satellite.eccentricity,
-        argPeriRad: satellite.argPeriRad,
-        periodSec: satellite.periodSec,
-        rotationPeriodH: satellite.rotationPeriodH,
-        tidalLocked: satellite.tidalLocked,
-        phaseRad: stablePhaseRad(satelliteLocalId(satellite)),
-      })),
+      satellites: poseSatellites(
+        system.model,
+        flags.filter,
+        flags.exampleIds,
+        followedSatelliteId(system.model, bodyId)
+      ),
     })
     const slug = system.model.slug
     if (bodyId === systemBodyId(slug, HOST_LOCAL_ID)) {
@@ -209,6 +262,7 @@ export function PlanetarySystemCanvas({
   simSpeedSecondsPerWallSecond,
   selectedBodyId,
   highlightedBodyIds = [],
+  exampleLocalIds = null,
   onBodySelect,
   centerOnBodyId,
   centerOnBodyToken,
@@ -231,6 +285,8 @@ export function PlanetarySystemCanvas({
   selectedBodyId: string | null
   /** Bodies and orbits to emphasize together. Empty during ordinary browsing. */
   highlightedBodyIds?: readonly string[]
+  /** Moons drawn even when their group is hidden. Topic examples. */
+  exampleLocalIds?: readonly string[] | null
   onBodySelect: (bodyId: string) => void
   centerOnBodyId: string | null
   centerOnBodyToken: number
@@ -240,6 +296,11 @@ export function PlanetarySystemCanvas({
   onPinchZoomTo?: (factor: number) => void
   onPinchZoomEnd?: () => void
 }) {
+  const exampleIds = useMemo(() => {
+    if (!exampleLocalIds || exampleLocalIds.length === 0) return null
+    return new Set(exampleLocalIds)
+  }, [exampleLocalIds])
+
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ w: 0, h: 0 })
   const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -386,6 +447,8 @@ export function PlanetarySystemCanvas({
       revolutionEnabled,
       rotationEnabled,
       orbitModel,
+      filter,
+      exampleIds,
     })
     if (!world || !(pxPerKmDistance > 0)) return
     const targetX = -world.xKm * pxPerKmDistance
@@ -401,6 +464,8 @@ export function PlanetarySystemCanvas({
     })
   }, [
     barycenterEnabled,
+    exampleIds,
+    filter,
     followId,
     orbitModel,
     pxPerKmDistance,
@@ -443,16 +508,7 @@ export function PlanetarySystemCanvas({
         rotationEnabled,
         orbitModel,
         simTimeSec,
-        satellites: model.satellites.map((satellite) => ({
-          id: satellite.id,
-          semiMajorAxisKm: satellite.semiMajorAxisKm,
-          eccentricity: satellite.eccentricity,
-          argPeriRad: satellite.argPeriRad,
-          periodSec: satellite.periodSec,
-          rotationPeriodH: satellite.rotationPeriodH,
-          tidalLocked: satellite.tidalLocked,
-          phaseRad: stablePhaseRad(satelliteLocalId(satellite)),
-        })),
+        satellites: poseSatellites(model, filter, exampleIds, null),
       })
 
       const hostWorld = {
@@ -474,7 +530,7 @@ export function PlanetarySystemCanvas({
         wobbleR: poses.wobbleRadiusKm * pxPerKmDistance,
       })
 
-      if (kindIsVisible(filter, "host")) {
+      if (satelliteIsShown(filter, "host", HOST_LOCAL_ID, exampleIds)) {
         const hostId = systemBodyId(model.slug, HOST_LOCAL_ID)
         const diameterPx = drawDiameterPx(
           model.host.diameterKm,
@@ -537,10 +593,15 @@ export function PlanetarySystemCanvas({
       }
 
       for (const satellite of model.satellites) {
-        if (!kindIsVisible(filter, satellite.category)) continue
+        const localId = satelliteLocalId(satellite)
+        if (
+          !satelliteIsShown(filter, satellite.category, localId, exampleIds)
+        ) {
+          continue
+        }
         const placed = poses.satellites.find((row) => row.id === satellite.id)
         if (!placed) continue
-        const bodyId = systemBodyId(model.slug, satelliteLocalId(satellite))
+        const bodyId = systemBodyId(model.slug, localId)
         const selected = bodyId === selectedBodyId
         const highlighted = highlightIds.has(bodyId)
         const style = orbitStyle(

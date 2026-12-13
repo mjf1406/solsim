@@ -32,6 +32,7 @@ export const SatelliteTypesSidebarPortal = memo(
     pxPerKmDistance,
     selectedBodyId,
     onSelectBody,
+    exampleLocalIds = null,
     heavierMoonKind = null,
   }: {
     model: PlanetarySystemModel
@@ -41,6 +42,8 @@ export const SatelliteTypesSidebarPortal = memo(
     pxPerKmDistance: number
     selectedBodyId: string | null
     onSelectBody: (bodyId: string) => void
+    /** Moons counted on the canvas even when their group is hidden. */
+    exampleLocalIds?: readonly string[] | null
     /** Inner or outer group with more moons. That row warns; the switch still works. */
     heavierMoonKind?: "innerMoon" | "outerMoon" | null
   }) {
@@ -49,13 +52,15 @@ export const SatelliteTypesSidebarPortal = memo(
       model,
       filter,
       pxPerKmSize,
-      pxPerKmDistance
+      pxPerKmDistance,
+      exampleLocalIds
     )
     const items = satelliteCanvasItems(
       model,
       filter,
       pxPerKmSize,
-      pxPerKmDistance
+      pxPerKmDistance,
+      exampleLocalIds
     )
 
     const setKindVisibility = useCallback(
