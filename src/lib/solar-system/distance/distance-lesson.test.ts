@@ -102,6 +102,9 @@ describe("distanceLesson", () => {
     expect(text).not.toContain("Light takes")
     expect(text.toLowerCase()).not.toContain("aphelion")
     expect(text.toLowerCase()).not.toContain("perihelion")
+    expect(text).toContain("The farthest point is called apoapsis.")
+    expect(text).toContain("The closest point is called periapsis.")
+    expect(text).toContain("from Earth")
     expect(pieceKinds(lesson)).not.toContain("lightTime")
   })
 

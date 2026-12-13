@@ -229,6 +229,15 @@ export function DistanceRegionSidebarPanel({
   )
 }
 
+export type OrbitRangeGuide = {
+  orbitOn: boolean
+  onOrbitOnChange: (next: boolean) => void
+  onZoomToVisibleScale: () => void
+  onResetScale: () => void
+  canResetScale: boolean
+  nearlyCircular: boolean
+}
+
 type DistanceFromSunSidebarSectionProps = {
   detailDistance: DistanceBodyDetail
   model: SizePageModel
@@ -237,6 +246,8 @@ type DistanceFromSunSidebarSectionProps = {
   pxPerMm: number
   isCalibrated: boolean
   onOpenCalibration: () => void
+  /** Present on `/distance` only. The orbits page leaves this unset. */
+  orbitGuide?: OrbitRangeGuide | null
 }
 
 /** Distance lesson plus orbit distances — shared with the orbits page. */
@@ -248,6 +259,7 @@ export function DistanceFromSunSidebarSection({
   pxPerMm,
   isCalibrated,
   onOpenCalibration,
+  orbitGuide = null,
 }: DistanceFromSunSidebarSectionProps) {
   const [distanceUnit, setDistanceUnit] = useState<"km" | "mi">("km")
   const [scaledUnitSystem, setScaledUnitSystem] =
@@ -296,6 +308,13 @@ export function DistanceFromSunSidebarSection({
         Distance from the Sun
       </h2>
       <DistanceLessonParagraphs detail={detailDistance} />
+      {orbitGuide && !isStar ? (
+        <OrbitRangeGuideCard
+          isMoon={isMoon}
+          parentLabel={parentLabel}
+          guide={orbitGuide}
+        />
+      ) : null}
       {isStar ? null : (
         <SidebarStatsDataCollapsible title="Orbit distances">
           <dl className="space-y-2 text-base text-sidebar-foreground/90">
@@ -470,6 +489,7 @@ type DistanceSelectedBodySidebarProps = {
   isCalibrated: boolean
   onOpenCalibration: () => void
   onSelectBody?: (bodyId: string) => void
+  orbitGuide?: OrbitRangeGuide | null
 }
 
 export function DistanceSelectedBodySidebarContent({
@@ -482,6 +502,7 @@ export function DistanceSelectedBodySidebarContent({
   isCalibrated,
   onOpenCalibration,
   onSelectBody,
+  orbitGuide = null,
 }: DistanceSelectedBodySidebarProps) {
   const bodies = useMemo(
     () => collectDistanceBodies(model, json),
@@ -556,6 +577,7 @@ export function DistanceSelectedBodySidebarContent({
         pxPerMm={pxPerMm}
         isCalibrated={isCalibrated}
         onOpenCalibration={onOpenCalibration}
+        orbitGuide={orbitGuide}
       />
     </div>
   )
@@ -597,6 +619,8 @@ export function DistanceSelectedBodySidebarFooter({
   orbitDisabled,
   onCenter,
   onFit,
+  fitFromSunOn = false,
+  fitDisabled = false,
   onToggleOrbit,
   onMeasure,
 }: {
@@ -606,6 +630,8 @@ export function DistanceSelectedBodySidebarFooter({
   orbitDisabled: boolean
   onCenter: () => void
   onFit: () => void
+  fitFromSunOn?: boolean
+  fitDisabled?: boolean
   onToggleOrbit: () => void
   onMeasure: () => void
 }) {
@@ -615,7 +641,16 @@ export function DistanceSelectedBodySidebarFooter({
       <FooterIconButton label="Center on map" onClick={onCenter}>
         <Crosshair />
       </FooterIconButton>
-      <FooterIconButton label="Fit from the Sun" onClick={onFit}>
+      <FooterIconButton
+        label={
+          fitFromSunOn
+            ? "Exit Fit from the Sun (restore prior scale)"
+            : "Fit from the Sun"
+        }
+        pressed={fitFromSunOn}
+        disabled={fitDisabled}
+        onClick={onFit}
+      >
         <Scan />
       </FooterIconButton>
       <FooterIconButton
@@ -766,7 +801,77 @@ function keywordExplainer(word: DistanceLessonKeyword) {
     case "perihelion":
     case "Perihelion":
       return <PerihelionExplainer />
+    case "apoapsis":
+    case "Apoapsis":
+      return <ApoapsisExplainer />
+    case "periapsis":
+    case "Periapsis":
+      return <PeriapsisExplainer />
   }
+}
+
+function OrbitRangeGuideCard({
+  isMoon,
+  parentLabel,
+  guide,
+}: {
+  isMoon: boolean
+  parentLabel: string
+  guide: OrbitRangeGuide
+}) {
+  const closeWord = isMoon ? "periapsis" : "perihelion"
+  const farWord = isMoon ? "apoapsis" : "aphelion"
+  const around = isMoon ? ` around ${parentLabel}` : ""
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-sidebar-border bg-sidebar/40 px-2 py-2">
+      <p className="text-sm leading-snug text-sidebar-foreground/90">
+        The map can mark this orbit&apos;s closest point ({closeWord}) and
+        farthest point ({farWord}){around}. Use <strong>Show range</strong>{" "}
+        here, or <strong>Show orbit range</strong> in the bar at the bottom of
+        this sidebar.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={guide.orbitOn ? "default" : "secondary"}
+          aria-pressed={guide.orbitOn}
+          onClick={() => guide.onOrbitOnChange(!guide.orbitOn)}
+        >
+          {guide.orbitOn ? "Hide range" : "Show range"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={guide.onZoomToVisibleScale}
+        >
+          Zoom to visible scale
+        </Button>
+        {guide.canResetScale ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={guide.onResetScale}
+          >
+            Reset scale
+          </Button>
+        ) : null}
+      </div>
+      {guide.canResetScale ? (
+        <p className="text-xs leading-snug text-sidebar-foreground/70">
+          Hiding the range also puts the scale back.
+        </p>
+      ) : null}
+      {guide.nearlyCircular ? (
+        <p className="text-xs leading-snug text-sidebar-foreground/70">
+          This orbit is almost a circle, so the two points stay close together
+          even at the largest zoom.
+        </p>
+      ) : null}
+    </div>
+  )
 }
 
 function SemiMajorAxisExplainer() {
@@ -802,6 +907,42 @@ function PerihelionExplainer() {
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Perihelion_and_aphelion",
         "Wikipedia — perihelion and aphelion"
+      )}
+    </section>
+  )
+}
+
+function PeriapsisExplainer() {
+  return (
+    <section className="rounded-xl px-0.5 py-0.5">
+      <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
+        Periapsis
+      </h3>
+      <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
+        <strong>Periapsis</strong> is the closest point in an orbit around a
+        planet, dwarf planet, or other body that is not the Sun.
+      </p>
+      {orbitExplainerLink(
+        "https://en.wikipedia.org/wiki/Apsis",
+        "Wikipedia — apsis"
+      )}
+    </section>
+  )
+}
+
+function ApoapsisExplainer() {
+  return (
+    <section className="rounded-xl px-0.5 py-0.5">
+      <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
+        Apoapsis
+      </h3>
+      <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
+        <strong>Apoapsis</strong> is the farthest point in an orbit around a
+        planet, dwarf planet, or other body that is not the Sun.
+      </p>
+      {orbitExplainerLink(
+        "https://en.wikipedia.org/wiki/Apsis",
+        "Wikipedia — apsis"
       )}
     </section>
   )

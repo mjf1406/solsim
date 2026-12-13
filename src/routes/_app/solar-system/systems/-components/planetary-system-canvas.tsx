@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
+import { usePinchZoom, type PinchZoomCenter } from "@/hooks/use-pinch-zoom"
 import { BODY_CLASS_STYLE } from "@/lib/constants"
 import { posesAtSimTime } from "@/lib/solar-system/systems/barycenter-math"
 import { kindIsVisible } from "@/lib/solar-system/systems/satellite-filter"
@@ -212,7 +213,9 @@ export function PlanetarySystemCanvas({
   centerOnBodyToken,
   compareMode,
   onOriginChange,
-  onZoomDistanceBy,
+  onPinchZoomStart,
+  onPinchZoomTo,
+  onPinchZoomEnd,
 }: {
   systems: readonly SystemCanvasInstance[]
   filter: SatelliteDisplayFilter
@@ -232,7 +235,9 @@ export function PlanetarySystemCanvas({
   centerOnBodyToken: number
   compareMode: CompareMode
   onOriginChange: (slug: string, origin: { xKm: number; yKm: number }) => void
-  onZoomDistanceBy?: (factor: number) => void
+  onPinchZoomStart?: () => void
+  onPinchZoomTo?: (factor: number) => void
+  onPinchZoomEnd?: () => void
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ w: 0, h: 0 })
@@ -249,6 +254,17 @@ export function PlanetarySystemCanvas({
   } | null>(null)
   const panRef = useRef(pan)
   const pxRef = useRef(pxPerKmDistance)
+  const viewportRef = useRef(viewport)
+  const gestureLiveRef = useRef(false)
+  const zoomAnchorRef = useRef<{
+    xKm: number
+    yKm: number
+    offsetX: number
+    offsetY: number
+  } | null>(null)
+  const onPinchZoomStartRef = useRef(onPinchZoomStart)
+  const onPinchZoomToRef = useRef(onPinchZoomTo)
+  const onPinchZoomEndRef = useRef(onPinchZoomEnd)
 
   useLayoutEffect(() => {
     panRef.current = pan
@@ -256,6 +272,79 @@ export function PlanetarySystemCanvas({
   useLayoutEffect(() => {
     pxRef.current = pxPerKmDistance
   }, [pxPerKmDistance])
+  useLayoutEffect(() => {
+    viewportRef.current = viewport
+  }, [viewport])
+  useLayoutEffect(() => {
+    onPinchZoomStartRef.current = onPinchZoomStart
+    onPinchZoomToRef.current = onPinchZoomTo
+    onPinchZoomEndRef.current = onPinchZoomEnd
+  }, [onPinchZoomEnd, onPinchZoomStart, onPinchZoomTo])
+
+  const setZoomAnchor = useCallback((center: PinchZoomCenter) => {
+    const px = pxRef.current
+    const view = viewportRef.current
+    const panNow = panRef.current
+    if (!(px > 0) || !(view.w > 0) || !(view.h > 0)) return
+    zoomAnchorRef.current = {
+      xKm: (center.offsetX - view.w / 2 - panNow.x) / px,
+      yKm: (center.offsetY - view.h / 2 - panNow.y) / px,
+      offsetX: center.offsetX,
+      offsetY: center.offsetY,
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const anchor = zoomAnchorRef.current
+    const px = pxPerKmDistance
+    const view = viewportRef.current
+    if (!anchor || !(px > 0) || !(view.w > 0)) return
+    const next = {
+      x: anchor.offsetX - view.w / 2 - anchor.xKm * px,
+      y: anchor.offsetY - view.h / 2 - anchor.yKm * px,
+    }
+    setPan((prev) => {
+      if (
+        Math.abs(prev.x - next.x) < 0.01 &&
+        Math.abs(prev.y - next.y) < 0.01
+      ) {
+        return prev
+      }
+      return next
+    })
+    if (!gestureLiveRef.current) zoomAnchorRef.current = null
+  }, [pxPerKmDistance])
+
+  usePinchZoom(wrapperRef, {
+    enabled: Boolean(onPinchZoomTo),
+    wheelZoomCtrlKey: true,
+    wheelZoomMetaKey: true,
+    onGestureStart: (center) => {
+      gestureLiveRef.current = true
+      panDragRef.current = null
+      setFollowId(null)
+      setZoomAnchor(center)
+      onPinchZoomStartRef.current?.()
+    },
+    onZoomTo: (factor, center) => {
+      const anchor = zoomAnchorRef.current
+      if (anchor) {
+        zoomAnchorRef.current = {
+          ...anchor,
+          offsetX: center.offsetX,
+          offsetY: center.offsetY,
+        }
+      }
+      onPinchZoomToRef.current?.(factor)
+    },
+    onGestureEnd: () => {
+      gestureLiveRef.current = false
+      onPinchZoomEndRef.current?.()
+      requestAnimationFrame(() => {
+        if (!gestureLiveRef.current) zoomAnchorRef.current = null
+      })
+    },
+  })
 
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current
@@ -554,6 +643,7 @@ export function PlanetarySystemCanvas({
   bodies.sort((a, b) => b.diameterPx - a.diameterPx)
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || gestureLiveRef.current) return
     const target = event.target
     if (target instanceof Element) {
       const originEl = target.closest("[data-origin-slug]")
@@ -624,13 +714,9 @@ export function PlanetarySystemCanvas({
     const wrapper = wrapperRef.current
     if (!wrapper) return
     const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return
       event.preventDefault()
       setFollowId(null)
-      if ((event.ctrlKey || event.metaKey) && onZoomDistanceBy) {
-        const factor = event.deltaY > 0 ? 0.9 : 1.1
-        onZoomDistanceBy(factor)
-        return
-      }
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1
       setPan((prev) => ({
         x: prev.x - event.deltaX * scale,
@@ -639,13 +725,13 @@ export function PlanetarySystemCanvas({
     }
     wrapper.addEventListener("wheel", onWheel, { passive: false })
     return () => wrapper.removeEventListener("wheel", onWheel)
-  }, [onZoomDistanceBy])
+  }, [])
 
   return (
     <div
       ref={wrapperRef}
       className="fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] touch-none overflow-hidden bg-[#020617] select-none"
-      aria-label="Top-down view of a planetary system. Drag to pan. Ctrl-scroll to zoom distance. Click a body or its orbit to select it."
+      aria-label="Top-down view of a planetary system. Drag to pan. Pinch, or Ctrl-scroll, to zoom distance. Click a body or its orbit to select it."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

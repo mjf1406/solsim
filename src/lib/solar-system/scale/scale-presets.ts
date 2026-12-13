@@ -509,6 +509,48 @@ export function stepSnapStopSliderValue(
 }
 
 /**
+ * Map a multiplicative pinch factor onto the log slider without snapping.
+ * `startPxPerKm * factor` is clamped to the slider range.
+ */
+export function sliderValueForPinchFactor(
+  startPxPerKm: number,
+  factor: number,
+  range: SliderRange
+): number {
+  const base =
+    startPxPerKm > 0 && Number.isFinite(startPxPerKm)
+      ? startPxPerKm
+      : range.minPxPerKm
+  if (!Number.isFinite(factor) || factor <= 0) {
+    return pxPerKmToSliderValue(base, range)
+  }
+  const target = base * factor
+  const clamped = Math.min(range.maxPxPerKm, Math.max(range.minPxPerKm, target))
+  return pxPerKmToSliderValue(clamped, range)
+}
+
+/**
+ * Map a multiplicative pinch factor onto the Moon ladder without snapping.
+ * The result stays inside x1/16 … x128.
+ */
+export function sliderValueForPinchFactorMoonLadder(
+  startPxPerKm: number,
+  factor: number
+): number {
+  const moon = pxPerKmForMoonOnePx()
+  const minPx = moon * 2 ** MOON_LADDER_MIN_N
+  const maxPx = moon * 2 ** MOON_LADDER_MAX_N
+  const base =
+    startPxPerKm > 0 && Number.isFinite(startPxPerKm) ? startPxPerKm : moon
+  if (!Number.isFinite(factor) || factor <= 0) {
+    return pxPerKmToSliderValueMoonLadder(base)
+  }
+  const target = base * factor
+  const clamped = Math.min(maxPx, Math.max(minPx, target))
+  return pxPerKmToSliderValueMoonLadder(clamped)
+}
+
+/**
  * Map a multiplicative pinch factor from a snapped start stop to the nearest
  * snap stop in log-pxPerKm space (gesture zoom stays on preset ticks).
  */

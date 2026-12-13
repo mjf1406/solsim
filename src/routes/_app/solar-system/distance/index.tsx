@@ -21,13 +21,13 @@ import {
   useDistanceGutterWidthPx,
 } from "@/hooks/use-distance-scale"
 import {
-  nearestSnapStopIndex,
   pxPerKmToSliderValue,
+  sliderValueForPinchFactor,
   sliderValueToPxPerKm,
-  snapStopSliderValueForPinchFactor,
   stepSnapStopSliderValue,
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
+import { computeOrbitRangeFitView } from "@/lib/solar-system/distance/orbit-overlay-scale"
 
 import { createDistanceCameraKmStore } from "@/lib/solar-system/distance/distance-camera-km"
 import {
@@ -94,6 +94,7 @@ import { DistanceTraveledReadout } from "./-components/distance-traveled-readout
 import {
   DistanceSelectedBodySidebarContent,
   DistanceSelectedBodySidebarFooter,
+  type OrbitRangeGuide,
 } from "./-components/distance-selected-body-sidebar-panel"
 import { SizePageBodyTypesSidebarPortal } from "../size/-components/size-body-types-sidebar-panel"
 import {
@@ -146,8 +147,11 @@ function DistancePageLeftSidebarPortal({
   orbitDisabled,
   onCenter,
   onFit,
+  fitFromSunOn,
+  fitDisabled,
   onToggleOrbit,
   onMeasure,
+  orbitGuide,
 }: {
   model: SizePageModel
   json: SolarSystemJson
@@ -163,8 +167,11 @@ function DistancePageLeftSidebarPortal({
   orbitDisabled: boolean
   onCenter: () => void
   onFit: () => void
+  fitFromSunOn: boolean
+  fitDisabled: boolean
   onToggleOrbit: () => void
   onMeasure: () => void
+  orbitGuide: OrbitRangeGuide | null
 }) {
   const { leftSidebarContentMount, leftSidebarFooterMount } =
     useAppHeaderSlots()
@@ -182,6 +189,7 @@ function DistancePageLeftSidebarPortal({
           isCalibrated={isCalibrated}
           onOpenCalibration={onOpenCalibration}
           onSelectBody={onSelectBody}
+          orbitGuide={orbitGuide}
         />,
         leftSidebarContentMount
       )}
@@ -194,6 +202,8 @@ function DistancePageLeftSidebarPortal({
               orbitDisabled={orbitDisabled}
               onCenter={onCenter}
               onFit={onFit}
+              fitFromSunOn={fitFromSunOn}
+              fitDisabled={fitDisabled}
               onToggleOrbit={onToggleOrbit}
               onMeasure={onMeasure}
             />,
@@ -202,6 +212,11 @@ function DistancePageLeftSidebarPortal({
         : null}
     </>
   )
+}
+
+type ScaleSnapshot = {
+  sizePxPerKm: number
+  distancePxPerKm: number
 }
 
 function nextScaleStopSliderValue(
@@ -241,6 +256,10 @@ function SolarSystemDistancePage() {
       distanceSearchToBodyDisplayFilter(search)
     )
   const [orbitOn, setOrbitOn] = useState(() => search.orbit === true)
+  const [fitFromSunOn, setFitFromSunOn] = useState(false)
+  const fitFromSunPriorRef = useRef<ScaleSnapshot | null>(null)
+  const [orbitZoomPriorScale, setOrbitZoomPriorScale] =
+    useState<ScaleSnapshot | null>(null)
   const cameraKmStoreRef = useRef<ReturnType<
     typeof createDistanceCameraKmStore
   > | null>(null)
@@ -353,15 +372,40 @@ function SolarSystemDistancePage() {
     initialPxPerKm: fitMarsPxPerKm,
   })
 
+  const clearGuidedScaleModes = useCallback(() => {
+    setFitFromSunOn(false)
+    fitFromSunPriorRef.current = null
+    setOrbitZoomPriorScale(null)
+  }, [])
+
+  const restoreScaleSnapshot = useCallback(
+    (snap: ScaleSnapshot) => {
+      const sizePx = Math.min(
+        sizeScale.range.maxPxPerKm,
+        Math.max(sizeScale.range.minPxPerKm, snap.sizePxPerKm)
+      )
+      const distancePx = Math.min(
+        distanceScale.range.maxPxPerKm,
+        Math.max(distanceScale.range.minPxPerKm, snap.distancePxPerKm)
+      )
+      sizeScale.setSliderValue(pxPerKmToSliderValue(sizePx, sizeScale.range))
+      distanceScale.setSliderValue(
+        pxPerKmToSliderValue(distancePx, distanceScale.range)
+      )
+    },
+    [distanceScale, sizeScale]
+  )
+
   const handleScaleLinkedChange = useCallback(
     (nextLinked: boolean) => {
+      clearGuidedScaleModes()
       setScaleLinked(nextLinked)
       if (!nextLinked) return
       sizeScale.setSliderValue(
         pxPerKmToSliderValue(distanceScale.pxPerKm, sizeScale.range)
       )
     },
-    [distanceScale.pxPerKm, sizeScale]
+    [clearGuidedScaleModes, distanceScale.pxPerKm, sizeScale]
   )
 
   const setSizeSliderValue = useCallback(
@@ -386,7 +430,24 @@ function SolarSystemDistancePage() {
     [distanceScale, scaleLinked, sizeScale]
   )
 
+  const handleManualSizeSliderChange = useCallback(
+    (value: number) => {
+      clearGuidedScaleModes()
+      setSizeSliderValue(value)
+    },
+    [clearGuidedScaleModes, setSizeSliderValue]
+  )
+
+  const handleManualDistanceSliderChange = useCallback(
+    (value: number) => {
+      clearGuidedScaleModes()
+      setDistanceSliderValue(value)
+    },
+    [clearGuidedScaleModes, setDistanceSliderValue]
+  )
+
   const cycleSizeScale = useCallback(() => {
+    clearGuidedScaleModes()
     if (!scaleLinked) {
       sizeScale.cycleMode()
       return
@@ -396,9 +457,10 @@ function SolarSystemDistancePage() {
       sizeScale.snapStops
     )
     if (next != null) setSizeSliderValue(next)
-  }, [scaleLinked, setSizeSliderValue, sizeScale])
+  }, [clearGuidedScaleModes, scaleLinked, setSizeSliderValue, sizeScale])
 
   const cycleDistanceScale = useCallback(() => {
+    clearGuidedScaleModes()
     if (!scaleLinked) {
       distanceScale.cycleMode()
       return
@@ -408,41 +470,44 @@ function SolarSystemDistancePage() {
       distanceScale.snapStops
     )
     if (next != null) setDistanceSliderValue(next)
-  }, [distanceScale, scaleLinked, setDistanceSliderValue])
+  }, [
+    clearGuidedScaleModes,
+    distanceScale,
+    scaleLinked,
+    setDistanceSliderValue,
+  ])
 
-  const pinchStartSliderRef = useRef(distanceScale.sliderValue)
-
-  const pxPerKmAtDistanceSlider = useCallback(
-    (sliderValue: number) =>
-      sliderValueToPxPerKm(sliderValue, distanceScale.range),
-    [distanceScale.range]
-  )
+  const pinchStartPxRef = useRef(distanceScale.pxPerKm)
+  const pinchingRef = useRef(false)
+  const [pinchLive, setPinchLive] = useState(false)
 
   const onPinchZoomStart = useCallback(() => {
-    const idx = nearestSnapStopIndex(
-      distanceScale.sliderValue,
-      distanceScale.snapStops
-    )
-    pinchStartSliderRef.current =
-      distanceScale.snapStops[idx]?.sliderValue ?? distanceScale.sliderValue
-  }, [distanceScale.sliderValue, distanceScale.snapStops])
+    pinchingRef.current = true
+    pinchStartPxRef.current = distanceScale.pxPerKm
+    setPinchLive(true)
+  }, [distanceScale.pxPerKm])
 
   const onPinchZoomTo = useCallback(
     (factor: number) => {
+      if (Math.abs(factor - 1) > 1e-4) clearGuidedScaleModes()
       setDistanceSliderValue(
-        snapStopSliderValueForPinchFactor(
-          pinchStartSliderRef.current,
+        sliderValueForPinchFactor(
+          pinchStartPxRef.current,
           factor,
-          distanceScale.snapStops,
-          pxPerKmAtDistanceSlider
+          distanceScale.range
         )
       )
     },
-    [distanceScale.snapStops, pxPerKmAtDistanceSlider, setDistanceSliderValue]
+    [clearGuidedScaleModes, distanceScale.range, setDistanceSliderValue]
   )
+
+  const onPinchZoomEnd = useCallback(() => {
+    pinchingRef.current = false
+  }, [])
 
   const onWheelZoomStep = useCallback(
     (direction: 1 | -1) => {
+      clearGuidedScaleModes()
       setDistanceSliderValue(
         stepSnapStopSliderValue(
           distanceScale.sliderValue,
@@ -451,8 +516,29 @@ function SolarSystemDistancePage() {
         )
       )
     },
-    [distanceScale.sliderValue, distanceScale.snapStops, setDistanceSliderValue]
+    [
+      clearGuidedScaleModes,
+      distanceScale.sliderValue,
+      distanceScale.snapStops,
+      setDistanceSliderValue,
+    ]
   )
+
+  useEffect(() => {
+    if (!pinchLive || pinchingRef.current) return
+    if (
+      sizeScale.pxPerKm === sizeScale.debouncedPxPerKm &&
+      distanceScale.pxPerKm === distanceScale.debouncedPxPerKm
+    ) {
+      setPinchLive(false)
+    }
+  }, [
+    distanceScale.debouncedPxPerKm,
+    distanceScale.pxPerKm,
+    pinchLive,
+    sizeScale.debouncedPxPerKm,
+    sizeScale.pxPerKm,
+  ])
 
   const searchRef = useRef(search)
   useEffect(() => {
@@ -618,32 +704,148 @@ function SolarSystemDistancePage() {
     [turnTravelOff, turnTravelOn]
   )
 
-  const fitSunToSelection = useCallback(() => {
-    if (!selectedBodyId) return
+  const selectionForScaleRef = useRef(selectedBodyId)
+  useEffect(() => {
+    if (selectionForScaleRef.current === selectedBodyId) return
+    selectionForScaleRef.current = selectedBodyId
+    setFitFromSunOn(false)
+    fitFromSunPriorRef.current = null
+    setOrbitZoomPriorScale(null)
+  }, [selectedBodyId])
+
+  const fitTargetKm = useMemo(() => {
+    if (!selectedBodyId) return null
     const region = findDistanceRegionByCanvasId(selectedBodyId)
+    if (region) return region.outerKm
     const body = distanceBodies.find((item) => item.canvasId === selectedBodyId)
-    const km = region
-      ? region.outerKm
-      : body
-        ? bodyWorldKm(body, parentKmByCatalogId(distanceBodies))
-        : null
-    if (km != null && km > 0) {
-      const px = pxPerKmForFitDistance(
-        km,
-        fitWidthPx,
-        DISTANCE_FIT_ORBIT_PX_OPTIONS
-      )
-      setDistanceSliderValue(pxPerKmToSliderValue(px, distanceScale.range))
+    if (!body) return null
+    return bodyWorldKm(body, parentKmByCatalogId(distanceBodies))
+  }, [distanceBodies, selectedBodyId])
+
+  const fitDisabled = !(fitTargetKm != null && fitTargetKm > 0)
+
+  const currentScaleSnapshot = useCallback(
+    (): ScaleSnapshot => ({
+      sizePxPerKm: sizeScale.pxPerKm,
+      distancePxPerKm: distanceScale.pxPerKm,
+    }),
+    [distanceScale.pxPerKm, sizeScale.pxPerKm]
+  )
+
+  const fitSunToSelection = useCallback(() => {
+    if (fitFromSunOn) {
+      const prior = fitFromSunPriorRef.current
+      fitFromSunPriorRef.current = null
+      setFitFromSunOn(false)
+      if (prior) restoreScaleSnapshot(prior)
+      return
     }
+    if (!(fitTargetKm != null && fitTargetKm > 0)) return
+    fitFromSunPriorRef.current = orbitZoomPriorScale ?? currentScaleSnapshot()
+    setOrbitZoomPriorScale(null)
+    setFitFromSunOn(true)
+    const px = pxPerKmForFitDistance(
+      fitTargetKm,
+      fitWidthPx,
+      DISTANCE_FIT_ORBIT_PX_OPTIONS
+    )
+    setDistanceSliderValue(pxPerKmToSliderValue(px, distanceScale.range))
     issueCameraCommand({ type: "home", behavior: "instant", followScale: true })
   }, [
-    distanceBodies,
+    currentScaleSnapshot,
     distanceScale.range,
+    fitFromSunOn,
+    fitTargetKm,
     fitWidthPx,
     issueCameraCommand,
-    selectedBodyId,
+    orbitZoomPriorScale,
+    restoreScaleSnapshot,
     setDistanceSliderValue,
   ])
+
+  const orbitFitView = useMemo(() => {
+    if (!orbitSidebarProps.hasOrbitData || !selectedBodyId) return null
+    const detail = findDistanceBodyDetail(model, json, selectedBodyId)
+    if (
+      !detail ||
+      detail.perihelionKm == null ||
+      detail.aphelionKm == null ||
+      !Number.isFinite(detail.perihelionKm) ||
+      !Number.isFinite(detail.aphelionKm)
+    ) {
+      return null
+    }
+    const body = distanceBodies.find((item) => item.canvasId === selectedBodyId)
+    let parentWorld = 0
+    if (body?.kind === "moon" && body.parentPlanetId) {
+      const parentKm = parentKmByCatalogId(distanceBodies).get(
+        body.parentPlanetId
+      )
+      if (parentKm == null || !Number.isFinite(parentKm)) return null
+      parentWorld = parentKm
+    }
+    return computeOrbitRangeFitView({
+      parentWorldKm: parentWorld,
+      periKm: detail.perihelionKm,
+      apoKm: detail.aphelionKm,
+      fitWidthPx,
+      minPxPerKm: distanceScale.range.minPxPerKm,
+      maxPxPerKm: distanceScale.range.maxPxPerKm,
+    })
+  }, [
+    distanceBodies,
+    distanceScale.range.maxPxPerKm,
+    distanceScale.range.minPxPerKm,
+    fitWidthPx,
+    json,
+    model,
+    orbitSidebarProps.hasOrbitData,
+    selectedBodyId,
+  ])
+
+  const handleOrbitOnChange = useCallback(
+    (next: boolean) => {
+      if (!next && orbitZoomPriorScale) {
+        restoreScaleSnapshot(orbitZoomPriorScale)
+        setOrbitZoomPriorScale(null)
+      }
+      setOrbitOn(next)
+    },
+    [orbitZoomPriorScale, restoreScaleSnapshot]
+  )
+
+  const zoomToOrbitRange = useCallback(() => {
+    if (!orbitFitView) return
+    if (!orbitZoomPriorScale) {
+      setOrbitZoomPriorScale(
+        fitFromSunPriorRef.current ?? currentScaleSnapshot()
+      )
+    }
+    fitFromSunPriorRef.current = null
+    setFitFromSunOn(false)
+    setOrbitOn(true)
+    setDistanceSliderValue(
+      pxPerKmToSliderValue(orbitFitView.pxPerKm, distanceScale.range)
+    )
+    issueCameraCommand({
+      type: "center",
+      km: orbitFitView.centerKm,
+      behavior: "instant",
+    })
+  }, [
+    currentScaleSnapshot,
+    distanceScale.range,
+    issueCameraCommand,
+    orbitFitView,
+    orbitZoomPriorScale,
+    setDistanceSliderValue,
+  ])
+
+  const resetOrbitZoomScale = useCallback(() => {
+    if (!orbitZoomPriorScale) return
+    restoreScaleSnapshot(orbitZoomPriorScale)
+    setOrbitZoomPriorScale(null)
+  }, [orbitZoomPriorScale, restoreScaleSnapshot])
 
   const clearMeasure = useCallback(() => {
     setMeasureArmed(false)
@@ -778,6 +980,7 @@ function SolarSystemDistancePage() {
 
   const fitMeasureSpan = useCallback(() => {
     if (!measure || !(measure.gapKm > 0)) return
+    clearGuidedScaleModes()
     const px = pxPerKmForFitDistance(
       measure.gapKm,
       fitWidthPx,
@@ -790,6 +993,7 @@ function SolarSystemDistancePage() {
       behavior: "instant",
     })
   }, [
+    clearGuidedScaleModes,
     distanceScale.range,
     fitWidthPx,
     issueCameraCommand,
@@ -1005,8 +1209,12 @@ function SolarSystemDistancePage() {
           onBodySelect={selectBodyFromMap}
           selectedBodyId={selectedBodyId}
           bodyDisplayFilter={bodyDisplayFilter}
-          pxPerKmSize={sizeScale.debouncedPxPerKm}
-          pxPerKmDistance={distanceScale.debouncedPxPerKm}
+          pxPerKmSize={
+            pinchLive ? sizeScale.pxPerKm : sizeScale.debouncedPxPerKm
+          }
+          pxPerKmDistance={
+            pinchLive ? distanceScale.pxPerKm : distanceScale.debouncedPxPerKm
+          }
           orbitOn={orbitOn}
           cameraKmStore={cameraKmStore}
           travelActive={travelOn}
@@ -1021,6 +1229,7 @@ function SolarSystemDistancePage() {
           pausedStoryId={pausedStoryId}
           onPinchZoomStart={onPinchZoomStart}
           onPinchZoomTo={onPinchZoomTo}
+          onPinchZoomEnd={onPinchZoomEnd}
           onWheelZoomStep={onWheelZoomStep}
           cameraCommand={cameraCommand}
           rulerUnit={distanceUnit}
@@ -1120,7 +1329,7 @@ function SolarSystemDistancePage() {
           sliderValue={sizeScale.sliderValue}
           readout={sizeScale.readout}
           isPending={sizeScale.isPending}
-          setSliderValue={setSizeSliderValue}
+          setSliderValue={handleManualSizeSliderChange}
           cycleMode={cycleSizeScale}
           snapStops={sizeScale.snapStops}
           calibration={calibration}
@@ -1138,7 +1347,7 @@ function SolarSystemDistancePage() {
           sliderValue={distanceScale.sliderValue}
           readout={distanceScale.readout}
           isPending={distanceScale.isPending}
-          setSliderValue={setDistanceSliderValue}
+          setSliderValue={handleManualDistanceSliderChange}
           cycleMode={cycleDistanceScale}
           snapStops={distanceScale.snapStops}
           calibration={calibration}
@@ -1194,7 +1403,7 @@ function SolarSystemDistancePage() {
           hasOrbitData={orbitSidebarProps.hasOrbitData}
           distanceRegionLabel={orbitSidebarProps.distanceRegionLabel}
           orbitOn={orbitOn}
-          onOrbitOnChange={setOrbitOn}
+          onOrbitOnChange={handleOrbitOnChange}
         />
 
         <LightSpeedSidebarPortal
@@ -1229,7 +1438,21 @@ function SolarSystemDistancePage() {
             if (selectedBodyId) focusBody(selectedBodyId, "smooth")
           }}
           onFit={fitSunToSelection}
-          onToggleOrbit={() => setOrbitOn((on) => !on)}
+          fitFromSunOn={fitFromSunOn}
+          fitDisabled={fitDisabled}
+          onToggleOrbit={() => handleOrbitOnChange(!orbitOn)}
+          orbitGuide={
+            orbitFitView
+              ? {
+                  orbitOn,
+                  onOrbitOnChange: handleOrbitOnChange,
+                  onZoomToVisibleScale: zoomToOrbitRange,
+                  onResetScale: resetOrbitZoomScale,
+                  canResetScale: orbitZoomPriorScale != null,
+                  nearlyCircular: orbitFitView.nearlyCircular,
+                }
+              : null
+          }
           onMeasure={() => {
             if (!selectedBodyId || isDistanceRegionCanvasId(selectedBodyId)) {
               return

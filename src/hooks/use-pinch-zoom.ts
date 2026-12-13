@@ -17,6 +17,8 @@ export type UsePinchZoomOptions = {
   wheelZoomShiftKey?: boolean
   /** Zoom on ctrl+wheel (trackpad pinch). Default true. */
   wheelZoomCtrlKey?: boolean
+  /** Zoom on meta+wheel (command+wheel). Default false. */
+  wheelZoomMetaKey?: boolean
   onGestureStart?: (center: PinchZoomCenter) => void
   /** Cumulative scale factor since gesture start (1 = unchanged). Pinch + ctrl+wheel. */
   onZoomTo?: (factor: number, center: PinchZoomCenter) => void
@@ -28,6 +30,8 @@ export type UsePinchZoomOptions = {
 const WHEEL_ZOOM_SENSITIVITY = 0.01
 const WHEEL_GESTURE_END_MS = 200
 const MIN_PINCH_DISTANCE_PX = 8
+/** Caps one wheel event so a notch cannot jump the scale by a huge factor. */
+const WHEEL_DELTA_CLAMP = 80
 
 function centerFromPointers(
   pointers: Map<number, { x: number; y: number }>,
@@ -71,20 +75,30 @@ function shouldWheelZoom(
     wheelZoomPlain: boolean
     wheelZoomShiftKey: boolean
     wheelZoomCtrlKey: boolean
+    wheelZoomMetaKey: boolean
   }
 ): boolean {
   const hasModifier = e.ctrlKey || e.shiftKey || e.altKey || e.metaKey
   if (opts.wheelZoomCtrlKey && e.ctrlKey) return true
+  if (opts.wheelZoomMetaKey && e.metaKey) return true
   if (opts.wheelZoomShiftKey && e.shiftKey) return true
   if (opts.wheelZoomPlain && !hasModifier) return true
   return false
 }
 
+function isPinchWheel(
+  e: WheelEvent,
+  opts: { wheelZoomMetaKey: boolean }
+): boolean {
+  return e.ctrlKey || (opts.wheelZoomMetaKey && e.metaKey)
+}
+
 /**
  * Two-finger pinch (touch pointers) and wheel zoom on a target element.
  * Wheel zoom modes are configurable: plain wheel, shift+wheel, and ctrl+wheel
- * (trackpad pinch). Pinch and ctrl+wheel report cumulative factor; plain/shift
- * wheel steps one snap stop per notch via `onWheelZoomStep`.
+ * (trackpad pinch) and optional meta+wheel. Pinch, ctrl+wheel, and meta+wheel
+ * report a cumulative factor; plain/shift wheel steps one snap stop per notch
+ * via `onWheelZoomStep`.
  */
 export function usePinchZoom(
   targetRef: RefObject<HTMLElement | null>,
@@ -93,6 +107,7 @@ export function usePinchZoom(
     wheelZoomPlain = false,
     wheelZoomShiftKey = false,
     wheelZoomCtrlKey = true,
+    wheelZoomMetaKey = false,
     onGestureStart,
     onZoomTo,
     onWheelZoomStep,
@@ -116,11 +131,13 @@ export function usePinchZoom(
     wheelZoomPlain,
     wheelZoomShiftKey,
     wheelZoomCtrlKey,
+    wheelZoomMetaKey,
   })
   wheelOptsRef.current = {
     wheelZoomPlain,
     wheelZoomShiftKey,
     wheelZoomCtrlKey,
+    wheelZoomMetaKey,
   }
 
   useEffect(() => {
@@ -215,14 +232,18 @@ export function usePinchZoom(
       const delta = normalizeWheelDeltaY(e)
       if (delta === 0) return
 
-      // Trackpad pinch (ctrl+wheel): cumulative factor, snapped by caller.
-      if (e.ctrlKey) {
+      // Trackpad pinch (ctrl/meta+wheel): cumulative factor, proportional to delta.
+      if (isPinchWheel(e, wheelOptsRef.current)) {
         if (!wheelActive) {
           wheelActive = true
           wheelFactor = 1
           callbacksRef.current.onGestureStart?.(center)
         }
-        wheelFactor *= Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY)
+        const clamped = Math.min(
+          WHEEL_DELTA_CLAMP,
+          Math.max(-WHEEL_DELTA_CLAMP, delta)
+        )
+        wheelFactor *= Math.exp(-clamped * WHEEL_ZOOM_SENSITIVITY)
         callbacksRef.current.onZoomTo?.(wheelFactor, center)
         scheduleWheelEnd()
         return

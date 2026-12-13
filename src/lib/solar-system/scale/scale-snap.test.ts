@@ -7,8 +7,11 @@ import {
   CSS_PX_PER_MM,
   nearestSnapStopIndex,
   pxPerKmForMode,
+  pxPerKmToSliderValue,
   samePxPerKm,
   sliderValueAfterRangeChange,
+  sliderValueForPinchFactor,
+  sliderValueForPinchFactorMoonLadder,
   sliderValueToPxPerKm,
   sliderValueToPxPerKmMoonLadder,
   snapStopSliderValueForPinchFactor,
@@ -94,6 +97,49 @@ function sliderAwayFromStops(range: SliderRange): number {
   }
   return best
 }
+
+describe("sliderValueForPinchFactor", () => {
+  const range = computeSliderRange(CSS_PX_PER_MM)
+
+  it("scales px per km by the gesture factor", () => {
+    const startPx = sliderValueToPxPerKm(0.4, range)
+    const next = sliderValueForPinchFactor(startPx, 2, range)
+    expect(sliderValueToPxPerKm(next, range)).toBeCloseTo(startPx * 2, 6)
+    expect(sliderValueForPinchFactor(startPx, 1, range)).toBeCloseTo(
+      pxPerKmToSliderValue(startPx, range),
+      8
+    )
+  })
+
+  it("clamps to the log range", () => {
+    const hi = sliderValueForPinchFactor(range.maxPxPerKm, 50, range)
+    const lo = sliderValueForPinchFactor(range.minPxPerKm, 0.01, range)
+    expect(sliderValueToPxPerKm(hi, range)).toBeCloseTo(range.maxPxPerKm, 8)
+    expect(sliderValueToPxPerKm(lo, range)).toBeCloseTo(range.minPxPerKm, 8)
+  })
+
+  it("keeps a bad factor at the start scale", () => {
+    const startPx = sliderValueToPxPerKm(0.3, range)
+    expect(
+      sliderValueToPxPerKm(sliderValueForPinchFactor(startPx, 0, range), range)
+    ).toBeCloseTo(startPx, 6)
+  })
+})
+
+describe("sliderValueForPinchFactorMoonLadder", () => {
+  it("doubles px per km without snapping to a ladder tick", () => {
+    const startPx = sliderValueToPxPerKmMoonLadder(0.37)
+    const next = sliderValueForPinchFactorMoonLadder(startPx, 2)
+    expect(sliderValueToPxPerKmMoonLadder(next)).toBeCloseTo(startPx * 2, 6)
+  })
+
+  it("clamps to the ladder ends", () => {
+    const minPx = sliderValueToPxPerKmMoonLadder(0)
+    const maxPx = sliderValueToPxPerKmMoonLadder(1)
+    expect(sliderValueForPinchFactorMoonLadder(minPx, 0.01)).toBeCloseTo(0, 8)
+    expect(sliderValueForPinchFactorMoonLadder(maxPx, 40)).toBeCloseTo(1, 8)
+  })
+})
 
 describe("sliderValueAfterRangeChange", () => {
   const narrow = fitRange(1e-9)

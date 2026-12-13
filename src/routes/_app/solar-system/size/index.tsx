@@ -23,10 +23,8 @@ import {
 import { pxPerKmToFitBody } from "@/lib/solar-system/size/body-size-math"
 import type { SizeLayoutMode } from "@/lib/solar-system/size/size-layout"
 import {
-  nearestSnapStopIndex,
-  snapStopSliderValueForPinchFactor,
-  sliderValueToPxPerKm,
-  sliderValueToPxPerKmMoonLadder,
+  sliderValueForPinchFactor,
+  sliderValueForPinchFactorMoonLadder,
   stepSnapStopSliderValue,
 } from "@/lib/solar-system/scale/scale-presets"
 
@@ -222,35 +220,39 @@ function SolarSystemSizePage() {
   const livePxPerKm = scale.pxPerKm
   const setScaleSlider = scale.setSliderValue
 
-  const pinchStartSliderRef = useRef(scale.sliderValue)
-
-  const pxPerKmAtSliderValue = useCallback(
-    (sliderValue: number) =>
-      calibration.isCalibrated
-        ? sliderValueToPxPerKm(sliderValue, scale.range)
-        : sliderValueToPxPerKmMoonLadder(sliderValue),
-    [calibration.isCalibrated, scale.range]
-  )
+  const pinchStartPxRef = useRef(scale.pxPerKm)
+  const pinchingRef = useRef(false)
+  const [pinchLive, setPinchLive] = useState(false)
+  const canvasPxPerKm = pinchLive ? scale.pxPerKm : scale.debouncedPxPerKm
 
   const onPinchZoomStart = useCallback(() => {
-    const idx = nearestSnapStopIndex(scale.sliderValue, scale.snapStops)
-    pinchStartSliderRef.current =
-      scale.snapStops[idx]?.sliderValue ?? scale.sliderValue
-  }, [scale.sliderValue, scale.snapStops])
+    pinchingRef.current = true
+    pinchStartPxRef.current = scale.pxPerKm
+    setPinchLive(true)
+  }, [scale.pxPerKm])
 
   const onPinchZoomTo = useCallback(
     (factor: number) => {
-      scale.setSliderValue(
-        snapStopSliderValueForPinchFactor(
-          pinchStartSliderRef.current,
-          factor,
-          scale.snapStops,
-          pxPerKmAtSliderValue
-        )
-      )
+      const sliderValue = calibration.isCalibrated
+        ? sliderValueForPinchFactor(
+            pinchStartPxRef.current,
+            factor,
+            scale.range
+          )
+        : sliderValueForPinchFactorMoonLadder(pinchStartPxRef.current, factor)
+      scale.setSliderValue(sliderValue)
     },
-    [pxPerKmAtSliderValue, scale.setSliderValue, scale.snapStops]
+    [calibration.isCalibrated, scale]
   )
+
+  const onPinchZoomEnd = useCallback(() => {
+    pinchingRef.current = false
+  }, [])
+
+  useEffect(() => {
+    if (!pinchLive || pinchingRef.current) return
+    if (scale.pxPerKm === scale.debouncedPxPerKm) setPinchLive(false)
+  }, [pinchLive, scale.debouncedPxPerKm, scale.pxPerKm])
 
   const onWheelZoomStep = useCallback(
     (direction: 1 | -1) => {
@@ -258,7 +260,7 @@ function SolarSystemSizePage() {
         stepSnapStopSliderValue(scale.sliderValue, scale.snapStops, direction)
       )
     },
-    [scale.setSliderValue, scale.sliderValue, scale.snapStops]
+    [scale]
   )
 
   const searchRef = useRef(search)
@@ -777,7 +779,7 @@ function SolarSystemSizePage() {
           selectedBodyId={selectedBodyId}
           onBodySelect={setSelectedBodyId}
           bodyDisplayFilter={bodyDisplayFilter}
-          pxPerKm={scale.debouncedPxPerKm}
+          pxPerKm={canvasPxPerKm}
           listSelectionAttentionKey={listSelectionAttentionKey}
           onListSelectionAttentionTarget={onListSelectionAttentionTarget}
           measureArmed={measureArmed}
@@ -786,6 +788,7 @@ function SolarSystemSizePage() {
           onMeasurePick={onMeasurePick}
           onPinchZoomStart={onPinchZoomStart}
           onPinchZoomTo={onPinchZoomTo}
+          onPinchZoomEnd={onPinchZoomEnd}
           onWheelZoomStep={onWheelZoomStep}
           layoutMode={layoutMode}
           layoutEpoch={layoutEpoch}

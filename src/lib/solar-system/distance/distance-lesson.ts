@@ -22,6 +22,10 @@ export type DistanceLessonKeyword =
   | "perihelion"
   | "Aphelion"
   | "Perihelion"
+  | "apoapsis"
+  | "periapsis"
+  | "Apoapsis"
+  | "Periapsis"
 
 export type DistanceLessonPiece =
   | { kind: "text"; text: string }
@@ -231,6 +235,24 @@ function moonLesson(input: DistanceLessonInput): DistanceLesson {
     paragraphs.push(
       pieces`${start}'s own orbit stays around ${parentLabel}. Its average distance from ${parentLabel} is ${length(input.semiMajorAxisKm)}. That average is the ${keyword("semi-major axis")} of its path around ${parentLabel}.`
     )
+  }
+
+  const apoOk = usableKm(input.aphelionKm)
+  const periOk = usableKm(input.perihelionKm)
+  if (apoOk || periOk) {
+    paragraphs.push(
+      pieces`As ${running} travels around ${parentLabel}, its distance from ${parentLabel} changes.`
+    )
+    if (apoOk) {
+      paragraphs.push(
+        pieces`The farthest point is called ${keyword("apoapsis")}. ${start}'s apoapsis is ${length(input.aphelionKm!)} from ${parentLabel}.`
+      )
+    }
+    if (periOk) {
+      paragraphs.push(
+        pieces`The closest point is called ${keyword("periapsis")}. ${start}'s periapsis is ${length(input.perihelionKm!)} from ${parentLabel}.`
+      )
+    }
   }
 
   return { paragraphs }

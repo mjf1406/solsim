@@ -48,6 +48,7 @@ import {
 } from "@/lib/solar-system/systems/system-time"
 import {
   pxPerKmToSliderValue,
+  sliderValueForPinchFactor,
   sliderValueToPxPerKm,
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
@@ -294,17 +295,48 @@ function PlanetarySystemPage() {
     if (next != null) setDistanceSliderValue(next)
   }, [distanceScale, scaleLinked, setDistanceSliderValue])
 
-  const zoomDistanceBy = useCallback(
+  const pinchStartPxRef = useRef(distanceScale.pxPerKm)
+  const pinchingRef = useRef(false)
+  const [pinchLive, setPinchLive] = useState(false)
+
+  const onPinchZoomStart = useCallback(() => {
+    pinchingRef.current = true
+    pinchStartPxRef.current = distanceScale.pxPerKm
+    setPinchLive(true)
+  }, [distanceScale.pxPerKm])
+
+  const onPinchZoomTo = useCallback(
     (factor: number) => {
-      const next = distanceScale.pxPerKm * factor
-      const clamped = Math.min(
-        distanceScale.range.maxPxPerKm,
-        Math.max(distanceScale.range.minPxPerKm, next)
+      setDistanceSliderValue(
+        sliderValueForPinchFactor(
+          pinchStartPxRef.current,
+          factor,
+          distanceScale.range
+        )
       )
-      setDistanceSliderValue(pxPerKmToSliderValue(clamped, distanceScale.range))
     },
-    [distanceScale.pxPerKm, distanceScale.range, setDistanceSliderValue]
+    [distanceScale.range, setDistanceSliderValue]
   )
+
+  const onPinchZoomEnd = useCallback(() => {
+    pinchingRef.current = false
+  }, [])
+
+  useEffect(() => {
+    if (!pinchLive || pinchingRef.current) return
+    if (
+      sizeScale.pxPerKm === sizeScale.debouncedPxPerKm &&
+      distanceScale.pxPerKm === distanceScale.debouncedPxPerKm
+    ) {
+      setPinchLive(false)
+    }
+  }, [
+    distanceScale.debouncedPxPerKm,
+    distanceScale.pxPerKm,
+    pinchLive,
+    sizeScale.debouncedPxPerKm,
+    sizeScale.pxPerKm,
+  ])
 
   const searchRef = useRef(search)
   useEffect(() => {
@@ -547,8 +579,12 @@ function PlanetarySystemPage() {
         <PlanetarySystemCanvas
           systems={canvasSystems}
           filter={filter}
-          pxPerKmSize={sizeScale.debouncedPxPerKm}
-          pxPerKmDistance={distanceScale.debouncedPxPerKm}
+          pxPerKmSize={
+            pinchLive ? sizeScale.pxPerKm : sizeScale.debouncedPxPerKm
+          }
+          pxPerKmDistance={
+            pinchLive ? distanceScale.pxPerKm : distanceScale.debouncedPxPerKm
+          }
           orbitModel={orbitModel}
           barycenterEnabled={barycenterEnabled}
           rotationEnabled={rotationEnabled}
@@ -564,7 +600,9 @@ function PlanetarySystemPage() {
           onOriginChange={(slug, origin) =>
             setOriginOverrides((prev) => ({ ...prev, [slug]: origin }))
           }
-          onZoomDistanceBy={zoomDistanceBy}
+          onPinchZoomStart={onPinchZoomStart}
+          onPinchZoomTo={onPinchZoomTo}
+          onPinchZoomEnd={onPinchZoomEnd}
         />
 
         {showLowOrbitWarning ? (
