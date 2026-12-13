@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import solarText from "../../../../public/data/solar_system_data.json?raw"
+import catalogText from "../../../../public/data/planetary_systems_catalog.json?raw"
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
 import { majorMoonIdsForParent } from "@/routes/_app/solar-system/size/-data"
 import type {
@@ -412,5 +413,13 @@ describe("buildPlanetarySystemModel", () => {
         (satellite) => satellite.category !== "artificial"
       )
     ).toBe(false)
+  })
+
+  it("keeps catalog artificial satellites on Earth only", () => {
+    const catalog = JSON.parse(catalogText) as PlanetarySystemsCatalog
+    const hosts = Object.entries(catalog.systems)
+      .filter(([, entry]) => (entry.artificialSatellites?.length ?? 0) > 0)
+      .map(([id]) => id)
+    expect(hosts).toEqual(["399"])
   })
 })

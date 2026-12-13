@@ -5,11 +5,58 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { Button } from "@/components/ui/button"
+import { DisabledControlExplainer } from "@/components/solar-system/disabled-control-explainer"
 import { cn } from "@/lib/utils"
 import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
 import { ChevronUp } from "lucide-react"
 
 const HIDDEN_COUNT = "\u00d7"
+
+function KindVisibilityButton({
+  label,
+  visibility,
+  disabled = false,
+  explanation,
+  onSetVisibility,
+}: {
+  label: string
+  visibility: "visible" | "hidden"
+  disabled?: boolean
+  explanation?: string
+  onSetVisibility: (v: "visible" | "hidden") => void
+}) {
+  const button = (
+    <Button
+      type="button"
+      role="switch"
+      aria-checked={visibility === "visible"}
+      aria-label={`${label}: ${visibility === "visible" ? "visible on canvas when scale allows" : "hidden"}. Toggle.${disabled ? " Unavailable on this device." : ""}`}
+      disabled={disabled}
+      variant={visibility === "visible" ? "default" : "outline"}
+      size="sm"
+      className="h-7 shrink-0 px-2 text-[11px]"
+      onClick={() => {
+        if (disabled) return
+        onSetVisibility(visibility === "visible" ? "hidden" : "visible")
+      }}
+    >
+      <span className="inline-grid justify-items-center">
+        <span className="invisible col-start-1 row-start-1" aria-hidden>
+          Visible
+        </span>
+        <span className="col-start-1 row-start-1">
+          {visibility === "visible" ? "Visible" : "Hidden"}
+        </span>
+      </span>
+    </Button>
+  )
+  if (!disabled || !explanation) return button
+  return (
+    <DisabledControlExplainer explanation={explanation}>
+      {button}
+    </DisabledControlExplainer>
+  )
+}
 
 export type BodyTypeDisplayRow<TKind extends string = SizeBodyKind> = {
   kind: TKind
@@ -18,6 +65,9 @@ export type BodyTypeDisplayRow<TKind extends string = SizeBodyKind> = {
   renderable: number
   visibility: "visible" | "hidden"
   onSetVisibility: (v: "visible" | "hidden") => void
+  /** When set, the visibility switch stays off and explains why. */
+  toggleDisabled?: boolean
+  toggleDisabledExplanation?: string
   /** When set, a nested collapsible lists this content (e.g. per-body canvas status). */
   detailContent?: ReactNode
 }
@@ -32,6 +82,9 @@ type BodyTypeDisplayCollapsibleProps<TKind extends string = SizeBodyKind> = {
   rows: BodyTypeDisplayRow<TKind>[]
   defaultOpen?: boolean
   expandedHelp?: ReactNode
+  /** When set, the cycle button stays off. Hover, click, or the help icon explains why. */
+  modeControlDisabled?: boolean
+  modeDisabledExplanation?: string
 }
 
 export function BodyTypeDisplayCollapsible<
@@ -45,7 +98,33 @@ export function BodyTypeDisplayCollapsible<
   rows,
   defaultOpen = false,
   expandedHelp,
+  modeControlDisabled = false,
+  modeDisabledExplanation,
 }: BodyTypeDisplayCollapsibleProps<TKind>) {
+  const cycleButton = (
+    <Button
+      type="button"
+      variant="default"
+      size="sm"
+      className="shrink-0"
+      aria-label={cycleAriaLabel}
+      disabled={modeControlDisabled}
+      onClick={(e) => {
+        e.preventDefault()
+        if (modeControlDisabled) return
+        onCycleMode()
+      }}
+    >
+      <span className="inline-grid justify-items-center">
+        <span className="invisible col-start-1 row-start-1" aria-hidden>
+          {modeButtonWidthRef}
+        </span>
+        <span className="col-start-1 row-start-1 flex justify-center">
+          {modeButtonLabel}
+        </span>
+      </span>
+    </Button>
+  )
   return (
     <Collapsible
       defaultOpen={defaultOpen}
@@ -61,26 +140,16 @@ export function BodyTypeDisplayCollapsible<
           {title}
         </CollapsibleTrigger>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="shrink-0"
-            aria-label={cycleAriaLabel}
-            onClick={(e) => {
-              e.preventDefault()
-              onCycleMode()
-            }}
-          >
-            <span className="inline-grid justify-items-center">
-              <span className="invisible col-start-1 row-start-1" aria-hidden>
-                {modeButtonWidthRef}
-              </span>
-              <span className="col-start-1 row-start-1 flex justify-center">
-                {modeButtonLabel}
-              </span>
-            </span>
-          </Button>
+          {modeControlDisabled && modeDisabledExplanation ? (
+            <DisabledControlExplainer
+              explanation={modeDisabledExplanation}
+              showHelp
+            >
+              {cycleButton}
+            </DisabledControlExplainer>
+          ) : (
+            cycleButton
+          )}
           <CollapsibleTrigger
             className={cn(
               "flex size-8 shrink-0 items-center justify-center rounded-xl text-sidebar-foreground ring-sidebar-ring outline-none",
@@ -113,34 +182,13 @@ export function BodyTypeDisplayCollapsible<
                       ? HIDDEN_COUNT
                       : `${row.renderable}\u00a0/\u00a0${row.total}`}
                   </span>
-                  <Button
-                    type="button"
-                    role="switch"
-                    aria-checked={row.visibility === "visible"}
-                    aria-label={`${row.label}: ${row.visibility === "visible" ? "visible on canvas when scale allows" : "hidden"}. Toggle.`}
-                    variant={
-                      row.visibility === "visible" ? "default" : "outline"
-                    }
-                    size="sm"
-                    className="h-7 shrink-0 px-2 text-[11px]"
-                    onClick={() =>
-                      row.onSetVisibility(
-                        row.visibility === "visible" ? "hidden" : "visible"
-                      )
-                    }
-                  >
-                    <span className="inline-grid justify-items-center">
-                      <span
-                        className="invisible col-start-1 row-start-1"
-                        aria-hidden
-                      >
-                        Visible
-                      </span>
-                      <span className="col-start-1 row-start-1">
-                        {row.visibility === "visible" ? "Visible" : "Hidden"}
-                      </span>
-                    </span>
-                  </Button>
+                  <KindVisibilityButton
+                    label={row.label}
+                    visibility={row.visibility}
+                    disabled={row.toggleDisabled}
+                    explanation={row.toggleDisabledExplanation}
+                    onSetVisibility={row.onSetVisibility}
+                  />
                 </>
               )
 
@@ -181,38 +229,13 @@ export function BodyTypeDisplayCollapsible<
                               : `${row.renderable}\u00a0/\u00a0${row.total}`}
                           </span>
                         </CollapsibleTrigger>
-                        <Button
-                          type="button"
-                          role="switch"
-                          aria-checked={row.visibility === "visible"}
-                          aria-label={`${row.label}: ${row.visibility === "visible" ? "visible on canvas when scale allows" : "hidden"}. Toggle.`}
-                          variant={
-                            row.visibility === "visible" ? "default" : "outline"
-                          }
-                          size="sm"
-                          className="h-7 shrink-0 px-2 text-[11px]"
-                          onClick={() =>
-                            row.onSetVisibility(
-                              row.visibility === "visible"
-                                ? "hidden"
-                                : "visible"
-                            )
-                          }
-                        >
-                          <span className="inline-grid justify-items-center">
-                            <span
-                              className="invisible col-start-1 row-start-1"
-                              aria-hidden
-                            >
-                              Visible
-                            </span>
-                            <span className="col-start-1 row-start-1">
-                              {row.visibility === "visible"
-                                ? "Visible"
-                                : "Hidden"}
-                            </span>
-                          </span>
-                        </Button>
+                        <KindVisibilityButton
+                          label={row.label}
+                          visibility={row.visibility}
+                          disabled={row.toggleDisabled}
+                          explanation={row.toggleDisabledExplanation}
+                          onSetVisibility={row.onSetVisibility}
+                        />
                       </div>
                       <CollapsibleContent>
                         <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-sidebar-border/50 bg-sidebar/25 px-2 py-1.5">

@@ -29,6 +29,8 @@ export const SatelliteTypesSidebarPortal = memo(
     pxPerKmDistance,
     selectedBodyId,
     onSelectBody,
+    otherMoonsBlocked = false,
+    otherMoonsExplanation = null,
   }: {
     model: PlanetarySystemModel
     filter: SatelliteDisplayFilter
@@ -37,6 +39,9 @@ export const SatelliteTypesSidebarPortal = memo(
     pxPerKmDistance: number
     selectedBodyId: string | null
     onSelectBody: (bodyId: string) => void
+    /** Full moon set stays off because this device cannot draw it smoothly. */
+    otherMoonsBlocked?: boolean
+    otherMoonsExplanation?: string | null
   }) {
     const { rightSidebarContentMount } = useAppHeaderSlots()
     const stats = statsBySatelliteKind(
@@ -73,6 +78,11 @@ export const SatelliteTypesSidebarPortal = memo(
         visibility: filter.kindVisibility[kind],
         onSetVisibility: (visibility: "visible" | "hidden") =>
           setKindVisibility(kind, visibility),
+        toggleDisabled: kind === "otherMoon" && otherMoonsBlocked,
+        toggleDisabledExplanation:
+          kind === "otherMoon" && otherMoonsBlocked
+            ? (otherMoonsExplanation ?? undefined)
+            : undefined,
         detailContent:
           kindItems.length === 0 ? (
             <p className="text-[11px] text-sidebar-foreground/60">
@@ -124,6 +134,8 @@ export const SatelliteTypesSidebarPortal = memo(
           modeButtonLabel={satellitePresetButtonLabel(filter)}
           onCycleMode={() => setFilter((prev) => cycleSatellitePreset(prev))}
           cycleAriaLabel="Cycle satellite preset: Major, Natural, or All. Custom resets to Major."
+          modeControlDisabled={otherMoonsBlocked}
+          modeDisabledExplanation={otherMoonsExplanation ?? undefined}
           rows={rows}
           expandedHelp={
             <div className="space-y-2 text-xs leading-snug text-sidebar-foreground/80">

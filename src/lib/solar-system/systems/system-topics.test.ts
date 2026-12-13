@@ -145,13 +145,42 @@ describe("evaluateSystemLearning", () => {
       (topic) => topic.id === "natural-satellites"
     )
     expect(moons?.scope).toBe("system")
+    expect(moons?.title).toBe("Satellites")
     expect(moons?.focusLocalIds).toContain("craft:iss")
+    const text = systemLessonPlainText(moons?.paragraphs ?? [])
+    expect(text).toContain("20,000")
+    expect(text).toContain("Flight Atlas")
+    expect(text).toContain("View them")
+    const links = (moons?.paragraphs ?? [])
+      .flat()
+      .filter((piece) => piece.kind === "link")
+    expect(links).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "Flight Atlas",
+          href: "https://www.flightatlas.org/how-many-satellites-in-orbit",
+        }),
+        expect.objectContaining({
+          text: "View them",
+          href: "https://satellitetracker3d.com/",
+        }),
+      ])
+    )
     expect(
       learning.topics.some((topic) => topic.id === "orbital-periods")
     ).toBe(false)
     expect(
       learning.topics.some((topic) => topic.id === "orbital-resonance")
     ).toBe(false)
+  })
+
+  it("keeps the moon lesson titled Natural satellites when no spacecraft are shown", () => {
+    for (const slug of ["mars", "jupiter"] as const) {
+      const moons = learningFor(slug).topics.find(
+        (topic) => topic.id === "natural-satellites"
+      )
+      expect(moons?.title, slug).toBe("Natural satellites")
+    }
   })
 
   it("highlights Jupiter's resonant moons together", () => {

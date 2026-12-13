@@ -44,6 +44,19 @@ function LessonPiece({ piece }: { piece: SystemLessonPiece }) {
 
   if (piece.kind === "text") return <>{piece.text}</>
   if (piece.kind === "bold") return <strong>{piece.text}</strong>
+  if (piece.kind === "link") {
+    return (
+      <a
+        href={piece.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium text-primary underline underline-offset-2"
+      >
+        {piece.text}
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    )
+  }
   if (piece.kind === "keyword") {
     return (
       <ReadingKeyword

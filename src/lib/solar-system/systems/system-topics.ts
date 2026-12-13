@@ -60,6 +60,7 @@ export type SystemLessonPiece =
   | { kind: "text"; text: string }
   | { kind: "bold"; text: string }
   | { kind: "keyword"; word: SystemLessonKeyword; display: string }
+  | { kind: "link"; text: string; href: string }
   | { kind: "length"; km: number }
   | { kind: "speed"; kmPerSec: number }
   | { kind: "period"; seconds: number }
@@ -159,6 +160,14 @@ function period(seconds: number): SystemLessonPiece {
   return { kind: "period", seconds }
 }
 
+function link(text: string, href: string): SystemLessonPiece {
+  return { kind: "link", text, href }
+}
+
+const EARTH_SATELLITE_COUNT_URL =
+  "https://www.flightatlas.org/how-many-satellites-in-orbit"
+const EARTH_SATELLITE_TRACKER_URL = "https://satellitetracker3d.com/"
+
 function startName(name: string): string {
   return bodySentenceStartName(name)
 }
@@ -239,11 +248,23 @@ function naturalSatelliteLesson(
   if (!featured) return null
   const host = model.host.name
   const craft = preferredCraft(science.artificial)
+  const title =
+    science.artificial.length > 0 ? "Satellites" : "Natural satellites"
 
   if (craft) {
+    const paragraphs = [
+      pieces`${startName(featured.name)} is a ${keyword("natural satellite")}: a moon that orbits ${host}, not the Sun. ${craftStartName(craft.name)} is an ${keyword("artificial satellite")}: a machine people put in orbit.`,
+      pieces`Both travel around ${host}. ${startName(featured.name)} takes ${period(featured.periodSec)} to go around once. ${craftStartName(craft.name)} takes ${period(craft.periodSec)}.`,
+      pieces`Click each highlighted object and compare their sizes and their paths.`,
+    ]
+    if (model.slug === "earth") {
+      paragraphs.push(
+        pieces`Roughly 20,000 artificial satellites are in orbit around Earth, according to ${link("Flight Atlas", EARTH_SATELLITE_COUNT_URL)}. ${link("View them", EARTH_SATELLITE_TRACKER_URL)}.`
+      )
+    }
     return emptyLesson({
       id: "natural-satellites",
-      title: "Natural satellites",
+      title,
       scope: "system",
       focusLocalIds: [featured.localId, satelliteLocalId(craft)],
       primaryLocalId: featured.localId,
@@ -255,18 +276,14 @@ function naturalSatelliteLesson(
         [satelliteLocalId(craft)]:
           `${craftStartName(craft.name)} is an artificial satellite, a machine in orbit around ${host}.`,
       },
-      paragraphs: [
-        pieces`${startName(featured.name)} is a ${keyword("natural satellite")}: a moon that orbits ${host}, not the Sun. ${craftStartName(craft.name)} is an ${keyword("artificial satellite")}: a machine people put in orbit.`,
-        pieces`Both travel around ${host}. ${startName(featured.name)} takes ${period(featured.periodSec)} to go around once. ${craftStartName(craft.name)} takes ${period(craft.periodSec)}.`,
-        pieces`Click each highlighted object and compare their sizes and their paths.`,
-      ],
+      paragraphs,
     })
   }
 
   if (moons.length === 1) {
     return emptyLesson({
       id: "natural-satellites",
-      title: "Natural satellites",
+      title,
       scope: "object",
       focusLocalIds: [featured.localId],
       primaryLocalId: featured.localId,
@@ -284,7 +301,7 @@ function naturalSatelliteLesson(
   const sample = model.slug === "pluto" ? ranked : ranked.slice(0, 3)
   return emptyLesson({
     id: "natural-satellites",
-    title: "Natural satellites",
+    title,
     scope: "system",
     focusLocalIds: sample.map((moon) => moon.localId),
     primaryLocalId: featured.localId,
@@ -948,6 +965,8 @@ function piecePlainText(piece: SystemLessonPiece): string {
       return piece.text
     case "keyword":
       return piece.display
+    case "link":
+      return piece.text
     case "length":
       return formatStudentLength(piece.km)
     case "speed":

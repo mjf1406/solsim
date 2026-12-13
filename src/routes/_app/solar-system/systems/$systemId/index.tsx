@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type SetStateAction,
+} from "react"
 import {
   createFileRoute,
   deepEqual,
@@ -15,7 +22,13 @@ import {
 } from "@/hooks/use-canvas-scale"
 import { useDisplayCalibration } from "@/hooks/use-display-calibration"
 import { useAssumedDistanceFitViewportWidthPx } from "@/hooks/use-distance-scale"
+import { useOtherMoonGuard } from "@/hooks/use-other-moon-guard"
 import { anyOrbitInsideHostDisk } from "@/lib/solar-system/systems/barycenter-math"
+import {
+  countOtherMoons,
+  hideOtherMoons,
+  moonGuardExplanation,
+} from "@/lib/solar-system/systems/moon-render-budget"
 import { fetchPlanetarySystemsCatalog } from "@/lib/solar-system/systems/system-catalog"
 import { fetchPlanetaryFactsCatalog } from "@/lib/solar-system/systems/system-facts"
 import {
@@ -345,6 +358,7 @@ function PlanetarySystemPage() {
   const fitWidthPxRef = useRef(fitWidthPx)
   const scaleLinkedRef = useRef(scaleLinked)
   const fitHostKeyRef = useRef<string | null>(null)
+  const guardConfirmedRef = useRef(false)
   sizeScaleRef.current = sizeScale
   distanceScaleRef.current = distanceScale
   fitWidthPxRef.current = fitWidthPx
@@ -352,7 +366,10 @@ function PlanetarySystemPage() {
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- sync URL → UI */
-    setFilter(systemsSearchToFilter(search))
+    const nextFilter = systemsSearchToFilter(search)
+    setFilter(
+      guardConfirmedRef.current ? hideOtherMoons(nextFilter) : nextFilter
+    )
     setSelectedBodyId(search.body ?? null)
     setScaleLinked(search.linked !== false)
     setBarycenterEnabled(search.barycenter === true)
@@ -403,7 +420,10 @@ function PlanetarySystemPage() {
       setRotationEnabled(true)
     }
     if (!topic.viewHint.fitHost) fitHostKeyRef.current = null
-    setFilter((prev) => revealTopicBodies(prev, model, topic.focusLocalIds))
+    setFilter((prev) => {
+      const next = revealTopicBodies(prev, model, topic.focusLocalIds)
+      return guardConfirmedRef.current ? hideOtherMoons(next) : next
+    })
     const bodyId = systemBodyId(model.slug, topic.primaryLocalId)
     setSelectedBodyId(bodyId)
     setCenterOnBodyId(bodyId)
@@ -476,6 +496,41 @@ function PlanetarySystemPage() {
     return list
   }, [catalog, compareSlugs, json, model])
 
+  const otherMoonTotal = useMemo(() => countOtherMoons(systems), [systems])
+  const hostNaturalMoonCount = useMemo(
+    () =>
+      model.satellites.filter(
+        (satellite) => satellite.category !== "artificial"
+      ).length,
+    [model]
+  )
+  const { blockOtherMoons, guardConfirmed } = useOtherMoonGuard(
+    model.slug,
+    otherMoonTotal
+  )
+  guardConfirmedRef.current = guardConfirmed
+  const displayFilter = blockOtherMoons ? hideOtherMoons(filter) : filter
+  const otherMoonsExplanation = guardConfirmed
+    ? moonGuardExplanation(model.host.name, hostNaturalMoonCount)
+    : null
+
+  useEffect(() => {
+    if (!guardConfirmed) return
+    /* eslint-disable react-hooks/set-state-in-effect -- keep a blocked moon set out of the URL */
+    setFilter((prev) => hideOtherMoons(prev))
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [filter, guardConfirmed])
+
+  const setSatelliteFilter = useCallback(
+    (action: SetStateAction<SatelliteDisplayFilter>) => {
+      setFilter((prev) => {
+        const next = typeof action === "function" ? action(prev) : action
+        return guardConfirmedRef.current ? hideOtherMoons(next) : next
+      })
+    },
+    []
+  )
+
   const origins = useMemo(() => {
     if (compareMode === "concentric") {
       const atCenter: Record<string, { xKm: number; yKm: number }> = {}
@@ -512,7 +567,7 @@ function PlanetarySystemPage() {
       hostRadiusKm: model.host.radiusKm,
       pxPerKmSize: sizeScale.pxPerKm,
       pxPerKmDistance: distanceScale.pxPerKm,
-      orbitRadiiKm: visibleOrbitRadiiKm(model, filter),
+      orbitRadiiKm: visibleOrbitRadiiKm(model, displayFilter),
     })
 
   const onCanvasSelect = useCallback((bodyId: string) => {
@@ -557,7 +612,7 @@ function PlanetarySystemPage() {
       <div className="relative isolate min-h-[calc(100svh-var(--app-header-h))] w-full">
         <PlanetarySystemCanvas
           systems={canvasSystems}
-          filter={filter}
+          filter={displayFilter}
           pxPerKmSize={
             pinchLive ? sizeScale.pxPerKm : sizeScale.debouncedPxPerKm
           }
@@ -609,7 +664,7 @@ function PlanetarySystemPage() {
           <SystemSymbolBar
             primary={model}
             systems={systems}
-            filter={filter}
+            filter={displayFilter}
             selectedBodyId={selectedBodyId}
             onSelectBody={onJump}
           />
@@ -650,8 +705,10 @@ function PlanetarySystemPage() {
         />
         <SatelliteTypesSidebarPortal
           model={model}
-          filter={filter}
-          setFilter={setFilter}
+          filter={displayFilter}
+          setFilter={setSatelliteFilter}
+          otherMoonsBlocked={guardConfirmed}
+          otherMoonsExplanation={otherMoonsExplanation}
           pxPerKmSize={sizeScale.debouncedPxPerKm}
           pxPerKmDistance={distanceScale.debouncedPxPerKm}
           selectedBodyId={selectedBodyId}
