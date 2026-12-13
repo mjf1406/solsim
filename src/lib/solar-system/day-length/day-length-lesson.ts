@@ -1,9 +1,9 @@
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import { bodySentenceStartName } from "@/lib/solar-system/size/size-lesson"
-import { lessonPeriod } from "@/lib/solar-system/systems/system-format"
 
 import {
   CLOCK_DAY_HOURS,
+  formatRotationPeriodWords,
   formatSiderealClock,
   type DayLengthBody,
 } from "./day-length-model"
@@ -11,7 +11,7 @@ import {
 export type DayLengthLessonPiece =
   | { kind: "text"; text: string }
   | { kind: "keyword"; word: "solar day" }
-  | { kind: "period"; seconds: number }
+  | { kind: "period"; hours: number }
 
 export type DayLengthLesson = {
   paragraphs: DayLengthLessonPiece[][]
@@ -62,7 +62,7 @@ function otherBodyLesson(body: DayLengthBody): DayLengthLesson {
   const paragraphs: DayLengthLessonPiece[][] = [
     [
       text(`${start} spins once in `),
-      { kind: "period", seconds: Math.abs(body.rotationPeriodH) * 3_600 },
+      { kind: "period", hours: body.rotationPeriodH },
       text("."),
     ],
     [text(clockDayComparison(body.rotationPeriodH))],
@@ -85,7 +85,7 @@ function pieceText(piece: DayLengthLessonPiece): string {
     case "keyword":
       return piece.word
     case "period":
-      return lessonPeriod(piece.seconds).display
+      return formatRotationPeriodWords(piece.hours).display
   }
 }
 

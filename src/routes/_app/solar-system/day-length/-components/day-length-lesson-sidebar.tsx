@@ -3,9 +3,9 @@ import { createPortal } from "react-dom"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { ReadingNumberButton } from "@/components/reading/reading-number-button"
-import { lessonPeriod } from "@/lib/solar-system/systems/system-format"
 import {
   dayLengthKindLabel,
+  formatRotationPeriodWords,
   type DayLengthBody,
 } from "@/lib/solar-system/day-length/day-length-model"
 import {
@@ -38,7 +38,7 @@ function LessonPiece({ piece }: { piece: DayLengthLessonPiece }) {
       </ReadingKeyword>
     )
   }
-  const measure = lessonPeriod(piece.seconds)
+  const measure = formatRotationPeriodWords(piece.hours)
   return (
     <ReadingNumberButton spoken={measure.spoken}>
       {measure.display}

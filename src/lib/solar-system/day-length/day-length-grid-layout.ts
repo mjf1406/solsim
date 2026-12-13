@@ -5,10 +5,10 @@ export const DAY_LENGTH_MIN_DISK_PX = 72
 export const DAY_LENGTH_GRID_GAP_PX = 8
 
 /**
- * Name, hours, the parent line, and the rotation count.
- * Used only to choose a column count. The cards themselves stretch to fill.
+ * Name, period, the parent line, and the rotation count.
+ * The period can wrap to two lines. Used only to choose a column count.
  */
-export const DAY_LENGTH_CAPTION_PX = 88
+export const DAY_LENGTH_CAPTION_PX = 112
 
 export type DayLengthGridLayout = {
   columns: number

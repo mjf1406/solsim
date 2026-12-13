@@ -116,7 +116,7 @@ function DayLengthPage() {
           onLineup={() => setLineupToken((token) => token + 1)}
         />
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1">
         <DayLengthGrid
           bodies={visible}
           paused={paused}

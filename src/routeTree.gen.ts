@@ -8,236 +8,236 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from "./routes/__root"
-import { Route as AppRouteRouteImport } from "./routes/_app/route"
-import { Route as WebRouteRouteImport } from "./routes/_web/route"
-import { Route as WebIndexRouteImport } from "./routes/_web/index"
-import { Route as WebAboutIndexRouteImport } from "./routes/_web/about/index"
-import { Route as WebLoadingIndexRouteImport } from "./routes/_web/loading/index"
-import { Route as WebTeacherIndexRouteImport } from "./routes/_web/teacher/index"
-import { Route as WebTeachersIndexRouteImport } from "./routes/_web/teachers/index"
-import { Route as AppSolarSystemDataIndexRouteImport } from "./routes/_app/solar-system/data/index"
-import { Route as AppSolarSystemDayLengthIndexRouteImport } from "./routes/_app/solar-system/day-length/index"
-import { Route as AppSolarSystemDistanceIndexRouteImport } from "./routes/_app/solar-system/distance/index"
-import { Route as AppSolarSystemOrbitsIndexRouteImport } from "./routes/_app/solar-system/orbits/index"
-import { Route as AppSolarSystemSeasonsIndexRouteImport } from "./routes/_app/solar-system/seasons/index"
-import { Route as AppSolarSystemSizeIndexRouteImport } from "./routes/_app/solar-system/size/index"
-import { Route as AppSolarSystemTiltIndexRouteImport } from "./routes/_app/solar-system/tilt/index"
-import { Route as WebLessonsScaleIndexRouteImport } from "./routes/_web/lessons/scale/index"
-import { Route as WebSolarSystemScaleIndexRouteImport } from "./routes/_web/solar-system/scale/index"
-import { Route as WebTeachersScalePrintsIndexRouteImport } from "./routes/_web/teachers/scale-prints/index"
-import { Route as AppSolarSystemSystemsSystemIdIndexRouteImport } from "./routes/_app/solar-system/systems/$systemId/index"
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as WebRouteRouteImport } from './routes/_web/route'
+import { Route as WebIndexRouteImport } from './routes/_web/index'
+import { Route as WebAboutIndexRouteImport } from './routes/_web/about/index'
+import { Route as WebLoadingIndexRouteImport } from './routes/_web/loading/index'
+import { Route as WebTeacherIndexRouteImport } from './routes/_web/teacher/index'
+import { Route as WebTeachersIndexRouteImport } from './routes/_web/teachers/index'
+import { Route as AppSolarSystemDataIndexRouteImport } from './routes/_app/solar-system/data/index'
+import { Route as AppSolarSystemDayLengthIndexRouteImport } from './routes/_app/solar-system/day-length/index'
+import { Route as AppSolarSystemDistanceIndexRouteImport } from './routes/_app/solar-system/distance/index'
+import { Route as AppSolarSystemOrbitsIndexRouteImport } from './routes/_app/solar-system/orbits/index'
+import { Route as AppSolarSystemSeasonsIndexRouteImport } from './routes/_app/solar-system/seasons/index'
+import { Route as AppSolarSystemSizeIndexRouteImport } from './routes/_app/solar-system/size/index'
+import { Route as AppSolarSystemTiltIndexRouteImport } from './routes/_app/solar-system/tilt/index'
+import { Route as WebLessonsScaleIndexRouteImport } from './routes/_web/lessons/scale/index'
+import { Route as WebSolarSystemScaleIndexRouteImport } from './routes/_web/solar-system/scale/index'
+import { Route as WebTeachersScalePrintsIndexRouteImport } from './routes/_web/teachers/scale-prints/index'
+import { Route as AppSolarSystemSystemsSystemIdIndexRouteImport } from './routes/_app/solar-system/systems/$systemId/index'
 
 const AppRouteRoute = AppRouteRouteImport.update({
-  id: "/_app",
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebRouteRoute = WebRouteRouteImport.update({
-  id: "/_web",
+  id: '/_web',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebIndexRoute = WebIndexRouteImport.update({
-  id: "/",
-  path: "/",
+  id: '/',
+  path: '/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebAboutIndexRoute = WebAboutIndexRouteImport.update({
-  id: "/about/",
-  path: "/about/",
+  id: '/about/',
+  path: '/about/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebLoadingIndexRoute = WebLoadingIndexRouteImport.update({
-  id: "/loading/",
-  path: "/loading/",
+  id: '/loading/',
+  path: '/loading/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebTeacherIndexRoute = WebTeacherIndexRouteImport.update({
-  id: "/teacher/",
-  path: "/teacher/",
+  id: '/teacher/',
+  path: '/teacher/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebTeachersIndexRoute = WebTeachersIndexRouteImport.update({
-  id: "/teachers/",
-  path: "/teachers/",
+  id: '/teachers/',
+  path: '/teachers/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const AppSolarSystemDataIndexRoute = AppSolarSystemDataIndexRouteImport.update({
-  id: "/solar-system/data/",
-  path: "/solar-system/data/",
+  id: '/solar-system/data/',
+  path: '/solar-system/data/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSolarSystemDayLengthIndexRoute =
   AppSolarSystemDayLengthIndexRouteImport.update({
-    id: "/solar-system/day-length/",
-    path: "/solar-system/day-length/",
+    id: '/solar-system/day-length/',
+    path: '/solar-system/day-length/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppSolarSystemDistanceIndexRoute =
   AppSolarSystemDistanceIndexRouteImport.update({
-    id: "/solar-system/distance/",
-    path: "/solar-system/distance/",
+    id: '/solar-system/distance/',
+    path: '/solar-system/distance/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppSolarSystemOrbitsIndexRoute =
   AppSolarSystemOrbitsIndexRouteImport.update({
-    id: "/solar-system/orbits/",
-    path: "/solar-system/orbits/",
+    id: '/solar-system/orbits/',
+    path: '/solar-system/orbits/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppSolarSystemSeasonsIndexRoute =
   AppSolarSystemSeasonsIndexRouteImport.update({
-    id: "/solar-system/seasons/",
-    path: "/solar-system/seasons/",
+    id: '/solar-system/seasons/',
+    path: '/solar-system/seasons/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppSolarSystemSizeIndexRoute = AppSolarSystemSizeIndexRouteImport.update({
-  id: "/solar-system/size/",
-  path: "/solar-system/size/",
+  id: '/solar-system/size/',
+  path: '/solar-system/size/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSolarSystemTiltIndexRoute = AppSolarSystemTiltIndexRouteImport.update({
-  id: "/solar-system/tilt/",
-  path: "/solar-system/tilt/",
+  id: '/solar-system/tilt/',
+  path: '/solar-system/tilt/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const WebLessonsScaleIndexRoute = WebLessonsScaleIndexRouteImport.update({
-  id: "/lessons/scale/",
-  path: "/lessons/scale/",
+  id: '/lessons/scale/',
+  path: '/lessons/scale/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebSolarSystemScaleIndexRoute =
   WebSolarSystemScaleIndexRouteImport.update({
-    id: "/solar-system/scale/",
-    path: "/solar-system/scale/",
+    id: '/solar-system/scale/',
+    path: '/solar-system/scale/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersScalePrintsIndexRoute =
   WebTeachersScalePrintsIndexRouteImport.update({
-    id: "/teachers/scale-prints/",
-    path: "/teachers/scale-prints/",
+    id: '/teachers/scale-prints/',
+    path: '/teachers/scale-prints/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const AppSolarSystemSystemsSystemIdIndexRoute =
   AppSolarSystemSystemsSystemIdIndexRouteImport.update({
-    id: "/solar-system/systems/$systemId/",
-    path: "/solar-system/systems/$systemId/",
+    id: '/solar-system/systems/$systemId/',
+    path: '/solar-system/systems/$systemId/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  "/": typeof WebIndexRoute
-  "/about/": typeof WebAboutIndexRoute
-  "/loading/": typeof WebLoadingIndexRoute
-  "/teacher/": typeof WebTeacherIndexRoute
-  "/teachers/": typeof WebTeachersIndexRoute
-  "/solar-system/data/": typeof AppSolarSystemDataIndexRoute
-  "/solar-system/day-length/": typeof AppSolarSystemDayLengthIndexRoute
-  "/solar-system/distance/": typeof AppSolarSystemDistanceIndexRoute
-  "/solar-system/orbits/": typeof AppSolarSystemOrbitsIndexRoute
-  "/solar-system/seasons/": typeof AppSolarSystemSeasonsIndexRoute
-  "/solar-system/size/": typeof AppSolarSystemSizeIndexRoute
-  "/solar-system/tilt/": typeof AppSolarSystemTiltIndexRoute
-  "/lessons/scale/": typeof WebLessonsScaleIndexRoute
-  "/solar-system/scale/": typeof WebSolarSystemScaleIndexRoute
-  "/teachers/scale-prints/": typeof WebTeachersScalePrintsIndexRoute
-  "/solar-system/systems/$systemId/": typeof AppSolarSystemSystemsSystemIdIndexRoute
+  '/': typeof WebIndexRoute
+  '/about/': typeof WebAboutIndexRoute
+  '/loading/': typeof WebLoadingIndexRoute
+  '/teacher/': typeof WebTeacherIndexRoute
+  '/teachers/': typeof WebTeachersIndexRoute
+  '/solar-system/data/': typeof AppSolarSystemDataIndexRoute
+  '/solar-system/day-length/': typeof AppSolarSystemDayLengthIndexRoute
+  '/solar-system/distance/': typeof AppSolarSystemDistanceIndexRoute
+  '/solar-system/orbits/': typeof AppSolarSystemOrbitsIndexRoute
+  '/solar-system/seasons/': typeof AppSolarSystemSeasonsIndexRoute
+  '/solar-system/size/': typeof AppSolarSystemSizeIndexRoute
+  '/solar-system/tilt/': typeof AppSolarSystemTiltIndexRoute
+  '/lessons/scale/': typeof WebLessonsScaleIndexRoute
+  '/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
+  '/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
+  '/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRoutesByTo {
-  "/": typeof WebIndexRoute
-  "/about": typeof WebAboutIndexRoute
-  "/loading": typeof WebLoadingIndexRoute
-  "/teacher": typeof WebTeacherIndexRoute
-  "/teachers": typeof WebTeachersIndexRoute
-  "/solar-system/data": typeof AppSolarSystemDataIndexRoute
-  "/solar-system/day-length": typeof AppSolarSystemDayLengthIndexRoute
-  "/solar-system/distance": typeof AppSolarSystemDistanceIndexRoute
-  "/solar-system/orbits": typeof AppSolarSystemOrbitsIndexRoute
-  "/solar-system/seasons": typeof AppSolarSystemSeasonsIndexRoute
-  "/solar-system/size": typeof AppSolarSystemSizeIndexRoute
-  "/solar-system/tilt": typeof AppSolarSystemTiltIndexRoute
-  "/lessons/scale": typeof WebLessonsScaleIndexRoute
-  "/solar-system/scale": typeof WebSolarSystemScaleIndexRoute
-  "/teachers/scale-prints": typeof WebTeachersScalePrintsIndexRoute
-  "/solar-system/systems/$systemId": typeof AppSolarSystemSystemsSystemIdIndexRoute
+  '/': typeof WebIndexRoute
+  '/about': typeof WebAboutIndexRoute
+  '/loading': typeof WebLoadingIndexRoute
+  '/teacher': typeof WebTeacherIndexRoute
+  '/teachers': typeof WebTeachersIndexRoute
+  '/solar-system/data': typeof AppSolarSystemDataIndexRoute
+  '/solar-system/day-length': typeof AppSolarSystemDayLengthIndexRoute
+  '/solar-system/distance': typeof AppSolarSystemDistanceIndexRoute
+  '/solar-system/orbits': typeof AppSolarSystemOrbitsIndexRoute
+  '/solar-system/seasons': typeof AppSolarSystemSeasonsIndexRoute
+  '/solar-system/size': typeof AppSolarSystemSizeIndexRoute
+  '/solar-system/tilt': typeof AppSolarSystemTiltIndexRoute
+  '/lessons/scale': typeof WebLessonsScaleIndexRoute
+  '/solar-system/scale': typeof WebSolarSystemScaleIndexRoute
+  '/teachers/scale-prints': typeof WebTeachersScalePrintsIndexRoute
+  '/solar-system/systems/$systemId': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  "/_app": typeof AppRouteRouteWithChildren
-  "/_web": typeof WebRouteRouteWithChildren
-  "/_web/": typeof WebIndexRoute
-  "/_web/about/": typeof WebAboutIndexRoute
-  "/_web/loading/": typeof WebLoadingIndexRoute
-  "/_web/teacher/": typeof WebTeacherIndexRoute
-  "/_web/teachers/": typeof WebTeachersIndexRoute
-  "/_app/solar-system/data/": typeof AppSolarSystemDataIndexRoute
-  "/_app/solar-system/day-length/": typeof AppSolarSystemDayLengthIndexRoute
-  "/_app/solar-system/distance/": typeof AppSolarSystemDistanceIndexRoute
-  "/_app/solar-system/orbits/": typeof AppSolarSystemOrbitsIndexRoute
-  "/_app/solar-system/seasons/": typeof AppSolarSystemSeasonsIndexRoute
-  "/_app/solar-system/size/": typeof AppSolarSystemSizeIndexRoute
-  "/_app/solar-system/tilt/": typeof AppSolarSystemTiltIndexRoute
-  "/_web/lessons/scale/": typeof WebLessonsScaleIndexRoute
-  "/_web/solar-system/scale/": typeof WebSolarSystemScaleIndexRoute
-  "/_web/teachers/scale-prints/": typeof WebTeachersScalePrintsIndexRoute
-  "/_app/solar-system/systems/$systemId/": typeof AppSolarSystemSystemsSystemIdIndexRoute
+  '/_app': typeof AppRouteRouteWithChildren
+  '/_web': typeof WebRouteRouteWithChildren
+  '/_web/': typeof WebIndexRoute
+  '/_web/about/': typeof WebAboutIndexRoute
+  '/_web/loading/': typeof WebLoadingIndexRoute
+  '/_web/teacher/': typeof WebTeacherIndexRoute
+  '/_web/teachers/': typeof WebTeachersIndexRoute
+  '/_app/solar-system/data/': typeof AppSolarSystemDataIndexRoute
+  '/_app/solar-system/day-length/': typeof AppSolarSystemDayLengthIndexRoute
+  '/_app/solar-system/distance/': typeof AppSolarSystemDistanceIndexRoute
+  '/_app/solar-system/orbits/': typeof AppSolarSystemOrbitsIndexRoute
+  '/_app/solar-system/seasons/': typeof AppSolarSystemSeasonsIndexRoute
+  '/_app/solar-system/size/': typeof AppSolarSystemSizeIndexRoute
+  '/_app/solar-system/tilt/': typeof AppSolarSystemTiltIndexRoute
+  '/_web/lessons/scale/': typeof WebLessonsScaleIndexRoute
+  '/_web/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
+  '/_web/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
+  '/_app/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | "/"
-    | "/about/"
-    | "/loading/"
-    | "/teacher/"
-    | "/teachers/"
-    | "/solar-system/data/"
-    | "/solar-system/day-length/"
-    | "/solar-system/distance/"
-    | "/solar-system/orbits/"
-    | "/solar-system/seasons/"
-    | "/solar-system/size/"
-    | "/solar-system/tilt/"
-    | "/lessons/scale/"
-    | "/solar-system/scale/"
-    | "/teachers/scale-prints/"
-    | "/solar-system/systems/$systemId/"
+    | '/'
+    | '/about/'
+    | '/loading/'
+    | '/teacher/'
+    | '/teachers/'
+    | '/solar-system/data/'
+    | '/solar-system/day-length/'
+    | '/solar-system/distance/'
+    | '/solar-system/orbits/'
+    | '/solar-system/seasons/'
+    | '/solar-system/size/'
+    | '/solar-system/tilt/'
+    | '/lessons/scale/'
+    | '/solar-system/scale/'
+    | '/teachers/scale-prints/'
+    | '/solar-system/systems/$systemId/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | "/"
-    | "/about"
-    | "/loading"
-    | "/teacher"
-    | "/teachers"
-    | "/solar-system/data"
-    | "/solar-system/day-length"
-    | "/solar-system/distance"
-    | "/solar-system/orbits"
-    | "/solar-system/seasons"
-    | "/solar-system/size"
-    | "/solar-system/tilt"
-    | "/lessons/scale"
-    | "/solar-system/scale"
-    | "/teachers/scale-prints"
-    | "/solar-system/systems/$systemId"
+    | '/'
+    | '/about'
+    | '/loading'
+    | '/teacher'
+    | '/teachers'
+    | '/solar-system/data'
+    | '/solar-system/day-length'
+    | '/solar-system/distance'
+    | '/solar-system/orbits'
+    | '/solar-system/seasons'
+    | '/solar-system/size'
+    | '/solar-system/tilt'
+    | '/lessons/scale'
+    | '/solar-system/scale'
+    | '/teachers/scale-prints'
+    | '/solar-system/systems/$systemId'
   id:
-    | "__root__"
-    | "/_app"
-    | "/_web"
-    | "/_web/"
-    | "/_web/about/"
-    | "/_web/loading/"
-    | "/_web/teacher/"
-    | "/_web/teachers/"
-    | "/_app/solar-system/data/"
-    | "/_app/solar-system/day-length/"
-    | "/_app/solar-system/distance/"
-    | "/_app/solar-system/orbits/"
-    | "/_app/solar-system/seasons/"
-    | "/_app/solar-system/size/"
-    | "/_app/solar-system/tilt/"
-    | "/_web/lessons/scale/"
-    | "/_web/solar-system/scale/"
-    | "/_web/teachers/scale-prints/"
-    | "/_app/solar-system/systems/$systemId/"
+    | '__root__'
+    | '/_app'
+    | '/_web'
+    | '/_web/'
+    | '/_web/about/'
+    | '/_web/loading/'
+    | '/_web/teacher/'
+    | '/_web/teachers/'
+    | '/_app/solar-system/data/'
+    | '/_app/solar-system/day-length/'
+    | '/_app/solar-system/distance/'
+    | '/_app/solar-system/orbits/'
+    | '/_app/solar-system/seasons/'
+    | '/_app/solar-system/size/'
+    | '/_app/solar-system/tilt/'
+    | '/_web/lessons/scale/'
+    | '/_web/solar-system/scale/'
+    | '/_web/teachers/scale-prints/'
+    | '/_app/solar-system/systems/$systemId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -245,131 +245,131 @@ export interface RootRouteChildren {
   WebRouteRoute: typeof WebRouteRouteWithChildren
 }
 
-declare module "@tanstack/react-router" {
+declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    "/_app": {
-      id: "/_app"
-      path: ""
-      fullPath: "/"
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/_web": {
-      id: "/_web"
-      path: ""
-      fullPath: "/"
+    '/_web': {
+      id: '/_web'
+      path: ''
+      fullPath: '/'
       preLoaderRoute: typeof WebRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/_web/": {
-      id: "/_web/"
-      path: "/"
-      fullPath: "/"
+    '/_web/': {
+      id: '/_web/'
+      path: '/'
+      fullPath: '/'
       preLoaderRoute: typeof WebIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/about/": {
-      id: "/_web/about/"
-      path: "/about"
-      fullPath: "/about/"
+    '/_web/about/': {
+      id: '/_web/about/'
+      path: '/about'
+      fullPath: '/about/'
       preLoaderRoute: typeof WebAboutIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/loading/": {
-      id: "/_web/loading/"
-      path: "/loading"
-      fullPath: "/loading/"
+    '/_web/loading/': {
+      id: '/_web/loading/'
+      path: '/loading'
+      fullPath: '/loading/'
       preLoaderRoute: typeof WebLoadingIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teacher/": {
-      id: "/_web/teacher/"
-      path: "/teacher"
-      fullPath: "/teacher/"
+    '/_web/teacher/': {
+      id: '/_web/teacher/'
+      path: '/teacher'
+      fullPath: '/teacher/'
       preLoaderRoute: typeof WebTeacherIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/": {
-      id: "/_web/teachers/"
-      path: "/teachers"
-      fullPath: "/teachers/"
+    '/_web/teachers/': {
+      id: '/_web/teachers/'
+      path: '/teachers'
+      fullPath: '/teachers/'
       preLoaderRoute: typeof WebTeachersIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_app/solar-system/data/": {
-      id: "/_app/solar-system/data/"
-      path: "/solar-system/data"
-      fullPath: "/solar-system/data/"
+    '/_app/solar-system/data/': {
+      id: '/_app/solar-system/data/'
+      path: '/solar-system/data'
+      fullPath: '/solar-system/data/'
       preLoaderRoute: typeof AppSolarSystemDataIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/day-length/": {
-      id: "/_app/solar-system/day-length/"
-      path: "/solar-system/day-length"
-      fullPath: "/solar-system/day-length/"
+    '/_app/solar-system/day-length/': {
+      id: '/_app/solar-system/day-length/'
+      path: '/solar-system/day-length'
+      fullPath: '/solar-system/day-length/'
       preLoaderRoute: typeof AppSolarSystemDayLengthIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/distance/": {
-      id: "/_app/solar-system/distance/"
-      path: "/solar-system/distance"
-      fullPath: "/solar-system/distance/"
+    '/_app/solar-system/distance/': {
+      id: '/_app/solar-system/distance/'
+      path: '/solar-system/distance'
+      fullPath: '/solar-system/distance/'
       preLoaderRoute: typeof AppSolarSystemDistanceIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/orbits/": {
-      id: "/_app/solar-system/orbits/"
-      path: "/solar-system/orbits"
-      fullPath: "/solar-system/orbits/"
+    '/_app/solar-system/orbits/': {
+      id: '/_app/solar-system/orbits/'
+      path: '/solar-system/orbits'
+      fullPath: '/solar-system/orbits/'
       preLoaderRoute: typeof AppSolarSystemOrbitsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/seasons/": {
-      id: "/_app/solar-system/seasons/"
-      path: "/solar-system/seasons"
-      fullPath: "/solar-system/seasons/"
+    '/_app/solar-system/seasons/': {
+      id: '/_app/solar-system/seasons/'
+      path: '/solar-system/seasons'
+      fullPath: '/solar-system/seasons/'
       preLoaderRoute: typeof AppSolarSystemSeasonsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/size/": {
-      id: "/_app/solar-system/size/"
-      path: "/solar-system/size"
-      fullPath: "/solar-system/size/"
+    '/_app/solar-system/size/': {
+      id: '/_app/solar-system/size/'
+      path: '/solar-system/size'
+      fullPath: '/solar-system/size/'
       preLoaderRoute: typeof AppSolarSystemSizeIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/tilt/": {
-      id: "/_app/solar-system/tilt/"
-      path: "/solar-system/tilt"
-      fullPath: "/solar-system/tilt/"
+    '/_app/solar-system/tilt/': {
+      id: '/_app/solar-system/tilt/'
+      path: '/solar-system/tilt'
+      fullPath: '/solar-system/tilt/'
       preLoaderRoute: typeof AppSolarSystemTiltIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_web/lessons/scale/": {
-      id: "/_web/lessons/scale/"
-      path: "/lessons/scale"
-      fullPath: "/lessons/scale/"
+    '/_web/lessons/scale/': {
+      id: '/_web/lessons/scale/'
+      path: '/lessons/scale'
+      fullPath: '/lessons/scale/'
       preLoaderRoute: typeof WebLessonsScaleIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/solar-system/scale/": {
-      id: "/_web/solar-system/scale/"
-      path: "/solar-system/scale"
-      fullPath: "/solar-system/scale/"
+    '/_web/solar-system/scale/': {
+      id: '/_web/solar-system/scale/'
+      path: '/solar-system/scale'
+      fullPath: '/solar-system/scale/'
       preLoaderRoute: typeof WebSolarSystemScaleIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/scale-prints/": {
-      id: "/_web/teachers/scale-prints/"
-      path: "/teachers/scale-prints"
-      fullPath: "/teachers/scale-prints/"
+    '/_web/teachers/scale-prints/': {
+      id: '/_web/teachers/scale-prints/'
+      path: '/teachers/scale-prints'
+      fullPath: '/teachers/scale-prints/'
       preLoaderRoute: typeof WebTeachersScalePrintsIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_app/solar-system/systems/$systemId/": {
-      id: "/_app/solar-system/systems/$systemId/"
-      path: "/solar-system/systems/$systemId"
-      fullPath: "/solar-system/systems/$systemId/"
+    '/_app/solar-system/systems/$systemId/': {
+      id: '/_app/solar-system/systems/$systemId/'
+      path: '/solar-system/systems/$systemId'
+      fullPath: '/solar-system/systems/$systemId/'
       preLoaderRoute: typeof AppSolarSystemSystemsSystemIdIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
@@ -400,7 +400,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
-  AppRouteRouteChildren
+  AppRouteRouteChildren,
 )
 
 interface WebRouteRouteChildren {
@@ -426,7 +426,7 @@ const WebRouteRouteChildren: WebRouteRouteChildren = {
 }
 
 const WebRouteRouteWithChildren = WebRouteRoute._addFileChildren(
-  WebRouteRouteChildren
+  WebRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {

@@ -8,7 +8,8 @@ import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
 import {
   buildDayLengthModel,
   completedSpins,
-  formatRotationHours,
+  formatRotationPeriod,
+  formatRotationPeriodWords,
   formatSiderealClock,
   sortDayLengthBodies,
   spinTurns,
@@ -116,17 +117,38 @@ describe("buildDayLengthModel", () => {
     const jupiter = model.bodies.find((item) => item.name === "Jupiter")
     expect(moon?.sunDistanceAu).toBe(earth?.sunDistanceAu)
     expect(earth?.diskSrc).toBe("/assets/planets/Earth.svg")
-    expect(formatRotationHours(jupiter!.rotationPeriodH)).toBe("9.9 hrs")
-    expect(formatRotationHours(earth!.rotationPeriodH)).toBe("24 hrs")
+    expect(formatRotationPeriod(jupiter!.rotationPeriodH)).toBe(
+      "9 hr 55 min 30 sec"
+    )
+    expect(formatRotationPeriod(earth!.rotationPeriodH)).toBe(
+      "23 hr 56 min 4 sec"
+    )
+    const venus = model.bodies.find((item) => item.name === "Venus")
+    const mercury = model.bodies.find((item) => item.name === "Mercury")
+    expect(formatRotationPeriod(venus!.rotationPeriodH)).toBe("243 days 36 min")
+    expect(formatRotationPeriod(mercury!.rotationPeriodH)).toBe(
+      "58 days 15 hr 30 min"
+    )
   })
 })
 
-describe("formatRotationHours", () => {
-  it("uses a short hours label and drops the sign", () => {
-    expect(formatRotationHours(9)).toBe("9 hrs")
-    expect(formatRotationHours(1)).toBe("1 hr")
-    expect(formatRotationHours(9.925)).toBe("9.9 hrs")
-    expect(formatRotationHours(-5832.5)).toBe("5,833 hrs")
+describe("formatRotationPeriod", () => {
+  it("shows minutes and seconds, and days once a spin is two clock days", () => {
+    expect(formatRotationPeriod(9)).toBe("9 hr")
+    expect(formatRotationPeriod(1)).toBe("1 hr")
+    expect(formatRotationPeriod(9.925)).toBe("9 hr 55 min 30 sec")
+    expect(formatRotationPeriod(-5832.5)).toBe("243 days 30 min")
+    expect(formatRotationPeriod(5832.6)).toBe("243 days 36 min")
+    expect(formatRotationPeriod(1407.508)).toBe("58 days 15 hr 30 min")
+    expect(formatRotationPeriodWords(9.925).display).toBe(
+      "9 hours, 55 minutes, and 30 seconds"
+    )
+    expect(formatRotationPeriodWords(5832.6).display).toBe(
+      "243 days and 36 minutes"
+    )
+    expect(formatRotationPeriodWords(1407.508).display).toBe(
+      "58 days, 15 hours, and 30 minutes"
+    )
   })
 })
 

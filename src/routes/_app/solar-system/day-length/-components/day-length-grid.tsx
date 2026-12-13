@@ -9,7 +9,7 @@ import {
 import { dayLengthGridLayout } from "@/lib/solar-system/day-length/day-length-grid-layout"
 import {
   completedSpins,
-  formatRotationHours,
+  formatRotationPeriod,
   spinTurns,
   type DayLengthBody,
 } from "@/lib/solar-system/day-length/day-length-model"
@@ -134,7 +134,7 @@ function SpinDisk({
           {body.name}
         </span>
         <span className="shrink-0 text-xs leading-tight text-muted-foreground tabular-nums">
-          {formatRotationHours(body.rotationPeriodH)}
+          {formatRotationPeriod(body.rotationPeriodH)}
         </span>
         <span className="min-h-[1lh] shrink-0 text-[11px] leading-tight text-muted-foreground">
           {meta || "\u00a0"}
@@ -241,31 +241,33 @@ export function DayLengthGrid({
   const rows = Math.ceil(bodies.length / layout.columns)
 
   return (
-    <div
-      ref={frameRef}
-      className={cn("h-full min-h-0", layout.scroll && "overflow-y-auto")}
-    >
-      <ul
-        className={cn("grid gap-2", layout.scroll ? "h-auto" : "h-full")}
-        style={{
-          gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
-          gridTemplateRows: layout.scroll
-            ? undefined
-            : `repeat(${rows}, minmax(0, 1fr))`,
-        }}
-        aria-label="Worlds by rotation"
+    <div className="absolute inset-0 flex min-h-0 flex-col">
+      <div
+        ref={frameRef}
+        className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto"
       >
-        {bodies.map((body) => (
-          <SpinDisk
-            key={body.id}
-            body={body}
-            selected={body.id === selectedId}
-            scroll={layout.scroll}
-            onSelect={onSelect}
-            register={register}
-          />
-        ))}
-      </ul>
+        <ul
+          className={cn("grid gap-2", layout.scroll ? "h-auto" : "h-full")}
+          style={{
+            gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
+            gridTemplateRows: layout.scroll
+              ? undefined
+              : `repeat(${rows}, minmax(0, 1fr))`,
+          }}
+          aria-label="Worlds by rotation"
+        >
+          {bodies.map((body) => (
+            <SpinDisk
+              key={body.id}
+              body={body}
+              selected={body.id === selectedId}
+              scroll={layout.scroll}
+              onSelect={onSelect}
+              register={register}
+            />
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }

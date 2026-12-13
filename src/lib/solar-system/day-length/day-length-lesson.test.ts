@@ -2,11 +2,14 @@ import { describe, expect, it } from "vite-plus/test"
 
 import solarText from "../../../../public/data/solar_system_data.json?raw"
 
-import { lessonPeriod } from "@/lib/solar-system/systems/system-format"
 import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
 
 import { dayLengthLesson, dayLengthLessonText } from "./day-length-lesson"
-import { buildDayLengthModel, type DayLengthBody } from "./day-length-model"
+import {
+  buildDayLengthModel,
+  formatRotationPeriodWords,
+  type DayLengthBody,
+} from "./day-length-model"
 
 const model = buildDayLengthModel(JSON.parse(solarText) as SolarSystemJson)
 
@@ -32,7 +35,7 @@ describe("dayLengthLesson", () => {
     const venus = bodyNamed("Venus")
     expect(venus.rotationPeriodH).toBeLessThan(0)
     const text = dayLengthLessonText(dayLengthLesson(venus))
-    const period = lessonPeriod(Math.abs(venus.rotationPeriodH) * 3_600)
+    const period = formatRotationPeriodWords(venus.rotationPeriodH)
     expect(text).toContain(`Venus spins once in ${period.display}.`)
     expect(text).toContain("Venus spins the other way.")
     expect(text).toContain("longer than a 24-hour clock day on Earth.")
@@ -42,7 +45,9 @@ describe("dayLengthLesson", () => {
   it("compares a fast spinner with a 24-hour clock day", () => {
     const jupiter = bodyNamed("Jupiter")
     const text = dayLengthLessonText(dayLengthLesson(jupiter))
-    expect(text).toContain("Jupiter spins once in 9.9 hours.")
+    expect(text).toContain(
+      "Jupiter spins once in 9 hours, 55 minutes, and 30 seconds."
+    )
     expect(text).toContain("shorter than a 24-hour clock day on Earth.")
     expect(text).not.toContain("spins the other way")
   })

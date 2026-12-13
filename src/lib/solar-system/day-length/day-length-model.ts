@@ -1,5 +1,7 @@
+import { spokenNumberEnUsFromEnUsDisplay } from "@/lib/reading/spoken-number-en-us"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
+import type { SpokenMeasure } from "@/lib/solar-system/systems/system-format"
 import { rotationOmegaRadPerSimSec } from "@/lib/solar-system/systems/system-time"
 import type {
   CatalogBody,
@@ -9,6 +11,12 @@ import type {
 
 /** Civil clock day. Noon to the next noon is split into this many hours. */
 export const CLOCK_DAY_HOURS = 24
+
+/**
+ * Spins shorter than this stay in hours, minutes, and seconds.
+ * Longer spins use Earth days of 24 hours, then hours and minutes.
+ */
+const ROTATION_DAY_SWITCH_H = 48
 
 export type DayLengthKind = "planet" | "dwarf" | "moon"
 
@@ -180,43 +188,93 @@ export function dayLengthKindLabel(body: DayLengthBody): string {
   return "Moon"
 }
 
-export type SiderealClockParts = {
-  hours: number
-  minutes: number
-  seconds: number
+type RotationPart = {
+  value: number
+  short: string
+  singular: string
+  plural: string
 }
 
-/** Hours, minutes, and seconds for one star-relative spin. Uses the absolute period. */
-export function siderealClockParts(periodH: number): SiderealClockParts | null {
+/** Days, hours, minutes, and seconds for one spin. Drops a zero unit. Uses the absolute period. */
+function rotationParts(periodH: number): RotationPart[] | null {
   if (!Number.isFinite(periodH) || periodH === 0) return null
-  const totalSeconds = Math.round(Math.abs(periodH) * 3_600)
-  const hours = Math.floor(totalSeconds / 3_600)
-  const minutes = Math.floor((totalSeconds % 3_600) / 60)
-  const seconds = totalSeconds % 60
-  return { hours, minutes, seconds }
+  const absH = Math.abs(periodH)
+  let days = 0
+  let hours = 0
+  let minutes = 0
+  let seconds = 0
+  if (absH < ROTATION_DAY_SWITCH_H) {
+    const totalSeconds = Math.round(absH * 3_600)
+    hours = Math.floor(totalSeconds / 3_600)
+    minutes = Math.floor((totalSeconds % 3_600) / 60)
+    seconds = totalSeconds % 60
+  } else {
+    const totalMinutes = Math.round(absH * 60)
+    const minutesPerDay = CLOCK_DAY_HOURS * 60
+    days = Math.floor(totalMinutes / minutesPerDay)
+    const minuteOfDay = totalMinutes % minutesPerDay
+    hours = Math.floor(minuteOfDay / 60)
+    minutes = minuteOfDay % 60
+  }
+  const parts: RotationPart[] = [
+    {
+      value: days,
+      short: days === 1 ? "day" : "days",
+      singular: "day",
+      plural: "days",
+    },
+    { value: hours, short: "hr", singular: "hour", plural: "hours" },
+    { value: minutes, short: "min", singular: "minute", plural: "minutes" },
+    { value: seconds, short: "sec", singular: "second", plural: "seconds" },
+  ]
+  return parts.filter((part) => part.value > 0)
 }
 
-function clockUnit(value: number, singular: string, plural: string): string {
-  return `${value.toLocaleString("en-US")} ${value === 1 ? singular : plural}`
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? ""
+  if (items.length === 2) return `${items[0]} and ${items[1]}`
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`
 }
 
-/** Short label under the name, such as "9.9 hrs" or "24 hrs". Uses the absolute period. */
-export function formatRotationHours(periodH: number): string {
-  const hours = Math.abs(periodH)
-  if (!Number.isFinite(hours) || hours === 0) return "unknown"
-  const rounded = hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours)
-  const text = rounded.toLocaleString("en-US", {
-    maximumFractionDigits: Number.isInteger(rounded) ? 0 : 1,
-    minimumFractionDigits: 0,
-  })
-  return `${text} ${rounded === 1 ? "hr" : "hrs"}`
+function capitalizeSentence(value: string): string {
+  if (!value) return value
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+/** Short label under the name, such as "9 hr 55 min 30 sec" or "243 days 36 min". */
+export function formatRotationPeriod(periodH: number): string {
+  const parts = rotationParts(periodH)
+  if (!parts || parts.length === 0) return "unknown"
+  return parts
+    .map((part) => `${part.value.toLocaleString("en-US")} ${part.short}`)
+    .join(" ")
+}
+
+/** Lesson sentence, such as "9 hours, 55 minutes, and 30 seconds". */
+export function formatRotationPeriodWords(periodH: number): SpokenMeasure {
+  const parts = rotationParts(periodH)
+  if (!parts || parts.length === 0) {
+    return { display: "an unknown time", spoken: "an unknown time" }
+  }
+  const display = joinList(
+    parts.map(
+      (part) =>
+        `${part.value.toLocaleString("en-US")} ${part.value === 1 ? part.singular : part.plural}`
+    )
+  )
+  const spoken = joinList(
+    parts.map((part) => {
+      const words = spokenNumberEnUsFromEnUsDisplay(String(part.value))
+      const unit = part.value === 1 ? part.singular : part.plural
+      return `${words} ${unit}`
+    })
+  )
+  return { display, spoken: capitalizeSentence(spoken) }
 }
 
 /** "23 hours, 56 minutes, and 4 seconds" from a sidereal period in hours. */
 export function formatSiderealClock(periodH: number): string {
-  const parts = siderealClockParts(periodH)
-  if (!parts) return "an unknown time"
-  return `${clockUnit(parts.hours, "hour", "hours")}, ${clockUnit(parts.minutes, "minute", "minutes")}, and ${clockUnit(parts.seconds, "second", "seconds")}`
+  return formatRotationPeriodWords(periodH).display
 }
 
 /**
