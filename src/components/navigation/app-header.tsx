@@ -6,6 +6,7 @@ import { MenuIcon } from "lucide-react"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { ThemeToggle } from "@/components/theme/theme-toggle"
+import { Badge } from "@/components/ui/badge"
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +30,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { mainNav, type MainNavLink } from "@/lib/navigation/main-nav"
+import {
+  mainNav,
+  type MainNavChildLink,
+  type MainNavLink,
+} from "@/lib/navigation/main-nav"
 import { cn } from "@/lib/utils"
 
 /** Full desktop nav needs more room than the 768px sidebar breakpoint. */
@@ -90,6 +95,24 @@ export function NavItem({
         {children}
       </Link>
     </Button>
+  )
+}
+
+function DisabledNavRow({
+  item,
+  className,
+}: {
+  item: MainNavChildLink
+  className: string
+}) {
+  return (
+    <span
+      aria-disabled="true"
+      className={cn(className, "flex w-full items-center justify-between")}
+    >
+      <span>{item.label}</span>
+      {item.badge ? <Badge variant="secondary">{item.badge}</Badge> : null}
+    </span>
   )
 }
 
@@ -169,31 +192,43 @@ function MobileMainNavSheet() {
                             item.params?.systemId ?? "",
                           ].join("|")}
                         >
-                          <Link
-                            to={item.to}
-                            {...(item.search != null
-                              ? { search: item.search }
-                              : {})}
-                            {...(item.hash != null ? { hash: item.hash } : {})}
-                            {...(item.params != null
-                              ? { params: item.params }
-                              : {})}
-                            onClick={close}
-                            className={cn(
-                              navLinkClass,
-                              "py-2 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                            )}
-                            activeProps={{
-                              className: cn(
+                          {item.disabled ? (
+                            <DisabledNavRow
+                              item={item}
+                              className={cn(
                                 navLinkClass,
-                                navLinkActive,
-                                "py-2"
-                              ),
-                              "aria-current": "page",
-                            }}
-                          >
-                            {item.label}
-                          </Link>
+                                "py-2 text-muted-foreground"
+                              )}
+                            />
+                          ) : (
+                            <Link
+                              to={item.to}
+                              {...(item.search != null
+                                ? { search: item.search }
+                                : {})}
+                              {...(item.hash != null
+                                ? { hash: item.hash }
+                                : {})}
+                              {...(item.params != null
+                                ? { params: item.params }
+                                : {})}
+                              onClick={close}
+                              className={cn(
+                                navLinkClass,
+                                "py-2 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                              )}
+                              activeProps={{
+                                className: cn(
+                                  navLinkClass,
+                                  navLinkActive,
+                                  "py-2"
+                                ),
+                                "aria-current": "page",
+                              }}
+                            >
+                              {item.label}
+                            </Link>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -305,30 +340,43 @@ export function AppHeader() {
                                 String(item.params?.systemId ?? "")
                               }
                             >
-                              <NavigationMenuLink asChild>
-                                <Link
-                                  to={item.to}
-                                  {...(item.search != null
-                                    ? { search: item.search }
-                                    : {})}
-                                  {...(item.hash != null
-                                    ? { hash: item.hash }
-                                    : {})}
-                                  {...(item.params != null
-                                    ? { params: item.params }
-                                    : {})}
+                              {item.disabled ? (
+                                <DisabledNavRow
+                                  item={item}
                                   className={cn(
                                     navLinkClass,
-                                    "text-muted-foreground hover:text-foreground"
+                                    "text-muted-foreground"
                                   )}
-                                  activeProps={{
-                                    className: cn(navLinkClass, navLinkActive),
-                                    "aria-current": "page",
-                                  }}
-                                >
-                                  {item.label}
-                                </Link>
-                              </NavigationMenuLink>
+                                />
+                              ) : (
+                                <NavigationMenuLink asChild>
+                                  <Link
+                                    to={item.to}
+                                    {...(item.search != null
+                                      ? { search: item.search }
+                                      : {})}
+                                    {...(item.hash != null
+                                      ? { hash: item.hash }
+                                      : {})}
+                                    {...(item.params != null
+                                      ? { params: item.params }
+                                      : {})}
+                                    className={cn(
+                                      navLinkClass,
+                                      "text-muted-foreground hover:text-foreground"
+                                    )}
+                                    activeProps={{
+                                      className: cn(
+                                        navLinkClass,
+                                        navLinkActive
+                                      ),
+                                      "aria-current": "page",
+                                    }}
+                                  >
+                                    {item.label}
+                                  </Link>
+                                </NavigationMenuLink>
+                              )}
                             </li>
                           ))}
                         </ul>

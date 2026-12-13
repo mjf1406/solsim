@@ -2,31 +2,37 @@ import { describe, expect, it } from "vite-plus/test"
 
 import { mainNav } from "./main-nav"
 
-function groupLabels(label: string): string[] {
+function groupByLabel(label: string) {
   const group = mainNav.find(
     (entry) => entry.kind === "group" && entry.label === label
   )
-  if (!group || group.kind !== "group") return []
-  return group.items.map((item) => item.label)
+  if (!group || group.kind !== "group") return undefined
+  return group
+}
+
+function groupLabels(label: string): string[] {
+  return groupByLabel(label)?.items.map((item) => item.label) ?? []
 }
 
 describe("mainNav", () => {
-  it("links to the tilt page", () => {
-    expect(mainNav).toContainEqual({
-      kind: "link",
-      to: "/solar-system/tilt",
-      label: "Tilt",
-      search: {},
-    })
+  it("lists concept pages", () => {
+    expect(groupLabels("Concepts")).toEqual([
+      "Size",
+      "Distance",
+      "Tilt",
+      "Day length",
+    ])
   })
 
-  it("links to the day length page", () => {
-    expect(mainNav).toContainEqual({
-      kind: "link",
-      to: "/solar-system/day-length",
-      label: "Day length",
-      search: {},
-    })
+  it("marks the scale lesson as coming soon", () => {
+    expect(groupByLabel("Lessons")?.items).toEqual([
+      {
+        to: "/lessons/scale",
+        label: "Scale",
+        disabled: true,
+        badge: "Coming soon",
+      },
+    ])
   })
 
   it("lists planets and dwarf planets outward from the Sun", () => {

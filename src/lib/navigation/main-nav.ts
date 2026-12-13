@@ -22,6 +22,10 @@ export type MainNavChildLink = {
   hash?: string
   /** Path params for dynamic routes, such as `{ systemId: "earth" }`. */
   params?: Record<string, string>
+  /** Shown in the menu, but not a link. */
+  disabled?: boolean
+  /** Short label on the right of the row, such as "Coming soon". */
+  badge?: string
 }
 
 export type MainNavLink = {
@@ -60,23 +64,26 @@ const dwarfPlanetSystems: MainNavChildLink[] = SYSTEM_REGISTRY.filter(
 export const mainNav: MainNavEntry[] = [
   { kind: "link", to: "/", label: "Home" },
   {
-    kind: "link",
-    to: "/solar-system/size",
-    label: "Size",
-    search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
-  },
-  { kind: "link", to: "/solar-system/distance", label: "Distance" },
-  {
-    kind: "link",
-    to: "/solar-system/tilt",
-    label: "Tilt",
-    search: TILT_PAGE_DEFAULT_LINK_SEARCH,
-  },
-  {
-    kind: "link",
-    to: "/solar-system/day-length",
-    label: "Day length",
-    search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
+    kind: "group",
+    label: "Concepts",
+    items: [
+      {
+        to: "/solar-system/size",
+        label: "Size",
+        search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
+      },
+      { to: "/solar-system/distance", label: "Distance" },
+      {
+        to: "/solar-system/tilt",
+        label: "Tilt",
+        search: TILT_PAGE_DEFAULT_LINK_SEARCH,
+      },
+      {
+        to: "/solar-system/day-length",
+        label: "Day length",
+        search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
+      },
+    ],
   },
   {
     kind: "group",
@@ -91,7 +98,14 @@ export const mainNav: MainNavEntry[] = [
   {
     kind: "group",
     label: "Lessons",
-    items: [{ to: "/lessons/scale", label: "Scale" }],
+    items: [
+      {
+        to: "/lessons/scale",
+        label: "Scale",
+        disabled: true,
+        badge: "Coming soon",
+      },
+    ],
   },
   { kind: "link", to: "/about", label: "About" },
   {
