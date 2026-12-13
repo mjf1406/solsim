@@ -1,0 +1,344 @@
+import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
+import type {
+  CatalogBody,
+  SizeBodyKind,
+  SolarSystemJson,
+} from "@/routes/_app/solar-system/size/-data"
+
+/** Mars's drawing already leans by its real tilt. Other drawings stand upright. */
+export const MARS_CATALOG_ID = "499"
+
+/**
+ * Teaching year. 364 days puts the equinoxes and solstices on whole days:
+ * March 79, June 170, September 261, December 352.
+ */
+export const TILT_YEAR_DAYS = 364
+export const MARCH_EQUINOX_DAY = 79
+export const JUNE_SOLSTICE_DAY = 170
+export const SEPTEMBER_EQUINOX_DAY = 261
+export const DECEMBER_SOLSTICE_DAY = 352
+/** Early January in this 364-day year. Northern winter on Earth. */
+export const PERIHELION_DAY = 4
+export const DEFAULT_TILT_DAY = JUNE_SOLSTICE_DAY
+
+export const TILT_SLIDER_MIN = 0
+export const TILT_SLIDER_MAX = 180
+
+export type TiltBodyKind = "planet" | "dwarf" | "moon"
+export type TiltSort = "tilt" | "sun"
+export type TiltClass = "upright" | "earthlike" | "sideways" | "upsideDown"
+export type SeasonName = "spring" | "summer" | "autumn" | "winter"
+export type PoleTowardSun = "north" | "south" | "neither"
+
+/** Catalog id → custom tilt in whole degrees. Missing ids use the real angle. */
+export type TiltOverrides = Record<string, number>
+
+export type TiltBody = {
+  catalogId: string
+  name: string
+  kind: TiltBodyKind
+  /** Catalog obliquity in degrees. */
+  obliquityDeg: number
+  /**
+   * Tilt already baked into the picture.
+   * Mars uses its catalog obliquity. Every other picture is 0.
+   */
+  artTiltDeg: number
+  /** AU from the Sun. A moon uses its parent's distance. */
+  sunDistanceAu: number
+  /** Planet or dwarf planet this moon orbits. Null for planets and dwarf planets. */
+  parentName: string | null
+  diskSrc: string
+}
+
+export type SeasonState = {
+  dayOfYear: number
+  /** Degrees from the March equinox, 0 to 360. */
+  lambdaDeg: number
+  /** Latitude where the Sun is overhead. Positive is north. */
+  subsolarLatitudeDeg: number
+  northSeason: SeasonName | null
+  southSeason: SeasonName | null
+  poleTowardSun: PoleTowardSun
+  /** True near early January, when Earth is closest to the Sun. */
+  nearPerihelion: boolean
+}
+
+const OPPOSITE_SEASON: Record<SeasonName, SeasonName> = {
+  spring: "autumn",
+  summer: "winter",
+  autumn: "spring",
+  winter: "summer",
+}
+
+function finiteNumber(value: number | null | undefined): number | null {
+  if (value == null || !Number.isFinite(value)) return null
+  return value
+}
+
+function diskKind(kind: TiltBodyKind): SizeBodyKind {
+  if (kind === "dwarf") return "dwarf"
+  if (kind === "moon") return "moon"
+  return "planet"
+}
+
+/** How far the axis is from straight up, in degrees. 0 and 180 are both upright. */
+export function fromUprightDeg(obliquityDeg: number): number {
+  return Math.min(obliquityDeg, 180 - obliquityDeg)
+}
+
+/** Picture rotation so the drawing's north lines up with the axis on screen. */
+export function diskRotationDeg(
+  shownTiltDeg: number,
+  artTiltDeg: number
+): number {
+  return shownTiltDeg - artTiltDeg
+}
+
+export function artTiltDegFor(catalogId: string, obliquityDeg: number): number {
+  return catalogId === MARS_CATALOG_ID ? obliquityDeg : 0
+}
+
+export function classifyTilt(obliquityDeg: number): TiltClass {
+  const fromUpright = fromUprightDeg(obliquityDeg)
+  const retrograde = obliquityDeg > 90
+  if (fromUpright < 10 && retrograde) return "upsideDown"
+  if (fromUpright < 10) return "upright"
+  if (fromUpright < 45 && !retrograde) return "earthlike"
+  return "sideways"
+}
+
+/**
+ * Pluto is far enough past upright to say it spins the other way.
+ * Uranus is only a little past 90, so the lesson calls it "on its side."
+ */
+export function mentionsRetrogradeSpin(obliquityDeg: number): boolean {
+  return obliquityDeg > 90 && fromUprightDeg(obliquityDeg) < 75
+}
+
+/** Below this, the tilt does not make seasons a student would notice. */
+export function seasonsFromTilt(obliquityDeg: number): boolean {
+  return fromUprightDeg(obliquityDeg) >= 1
+}
+
+export function orbitAngleFromMarchEquinoxDeg(dayOfYear: number): number {
+  const day = ((dayOfYear - 1) % TILT_YEAR_DAYS) + 1
+  let lambda = ((day - MARCH_EQUINOX_DAY) / TILT_YEAR_DAYS) * 360
+  lambda = ((lambda % 360) + 360) % 360
+  return lambda
+}
+
+export function subsolarLatitudeDeg(
+  obliquityDeg: number,
+  lambdaDeg: number
+): number {
+  const tilt = (obliquityDeg * Math.PI) / 180
+  const lambda = (lambdaDeg * Math.PI) / 180
+  const sine = Math.sin(tilt) * Math.sin(lambda)
+  const clamped = Math.min(1, Math.max(-1, sine))
+  return (Math.asin(clamped) * 180) / Math.PI
+}
+
+function seasonFromLambda(lambdaDeg: number): SeasonName {
+  if (lambdaDeg < 90) return "spring"
+  if (lambdaDeg < 180) return "summer"
+  if (lambdaDeg < 270) return "autumn"
+  return "winter"
+}
+
+function circularDayDistance(a: number, b: number): number {
+  const raw = Math.abs(a - b) % TILT_YEAR_DAYS
+  return Math.min(raw, TILT_YEAR_DAYS - raw)
+}
+
+export function seasonState(input: {
+  dayOfYear: number
+  obliquityDeg: number
+}): SeasonState {
+  const lambdaDeg = orbitAngleFromMarchEquinoxDeg(input.dayOfYear)
+  const subsolar = subsolarLatitudeDeg(input.obliquityDeg, lambdaDeg)
+  const hasSeasons = seasonsFromTilt(input.obliquityDeg)
+  const northSeason = hasSeasons ? seasonFromLambda(lambdaDeg) : null
+  let poleTowardSun: PoleTowardSun = "neither"
+  if (hasSeasons && subsolar >= 1) poleTowardSun = "north"
+  else if (hasSeasons && subsolar <= -1) poleTowardSun = "south"
+  return {
+    dayOfYear: input.dayOfYear,
+    lambdaDeg,
+    subsolarLatitudeDeg: subsolar,
+    northSeason,
+    southSeason: northSeason ? OPPOSITE_SEASON[northSeason] : null,
+    poleTowardSun,
+    nearPerihelion: circularDayDistance(input.dayOfYear, PERIHELION_DAY) <= 10,
+  }
+}
+
+function pushTiltBodies(
+  out: TiltBody[],
+  bodies: CatalogBody[],
+  kind: TiltBodyKind,
+  sunDistanceById: ReadonlyMap<string, number>,
+  hostNames: ReadonlyMap<string, string>
+) {
+  for (const body of bodies) {
+    const obliquityDeg = finiteNumber(body.physical?.obliquity_deg ?? null)
+    if (obliquityDeg == null) continue
+    const ownAu = finiteNumber(body.elements?.a_au ?? null)
+    const parentAu =
+      kind === "moon" ? sunDistanceById.get(body.parent_id ?? "") : undefined
+    const sunDistanceAu = parentAu ?? ownAu ?? Number.POSITIVE_INFINITY
+    out.push({
+      catalogId: body.id,
+      name: body.name,
+      kind,
+      obliquityDeg,
+      artTiltDeg: artTiltDegFor(body.id, obliquityDeg),
+      sunDistanceAu,
+      parentName:
+        kind === "moon" ? (hostNames.get(body.parent_id ?? "") ?? null) : null,
+      diskSrc: bodyDiskSrc(body.name, diskKind(kind)),
+    })
+  }
+}
+
+/** Planets, dwarf planets, and moons that have a tilt angle in the catalog. */
+export function collectTiltBodies(data: SolarSystemJson): TiltBody[] {
+  const planets = data.categories.planets ?? []
+  const dwarfs = data.categories.dwarf_planets ?? []
+  const moons = data.categories.moons ?? []
+  const sunDistanceById = new Map<string, number>()
+  const hostNames = new Map<string, string>()
+  for (const host of [...planets, ...dwarfs]) {
+    hostNames.set(host.id, host.name)
+    const au = finiteNumber(host.elements?.a_au ?? null)
+    if (au != null) sunDistanceById.set(host.id, au)
+  }
+
+  const bodies: TiltBody[] = []
+  pushTiltBodies(bodies, planets, "planet", sunDistanceById, hostNames)
+  pushTiltBodies(bodies, dwarfs, "dwarf", sunDistanceById, hostNames)
+  pushTiltBodies(bodies, moons, "moon", sunDistanceById, hostNames)
+  return bodies
+}
+
+export function resolveTiltBodyId(
+  bodies: readonly TiltBody[],
+  bodyId: string | undefined
+): string | null {
+  if (bodyId && bodies.some((body) => body.catalogId === bodyId)) return bodyId
+  if (bodies.some((body) => body.catalogId === EARTH_CATALOG_ID)) {
+    return EARTH_CATALOG_ID
+  }
+  return bodies[0]?.catalogId ?? null
+}
+
+export function shownTiltDeg(
+  obliquityDeg: number,
+  override: number | undefined
+): number {
+  return override ?? obliquityDeg
+}
+
+/** Slider position. A real angle snaps to the nearest degree until the student moves it. */
+export function sliderTiltDeg(
+  obliquityDeg: number,
+  override: number | undefined
+): number {
+  if (override != null) return override
+  return Math.round(obliquityDeg)
+}
+
+/** Drop the override when the slider sits on the rounded real angle. */
+export function overrideForSlider(
+  obliquityDeg: number,
+  sliderDeg: number
+): number | undefined {
+  const rounded = Math.round(sliderDeg)
+  if (rounded < TILT_SLIDER_MIN || rounded > TILT_SLIDER_MAX) return undefined
+  if (rounded === Math.round(obliquityDeg)) return undefined
+  return rounded
+}
+
+export function parseTiltOverrides(value: string): TiltOverrides {
+  const out: TiltOverrides = {}
+  for (const part of value.split(",")) {
+    const [idRaw, degRaw] = part.split(":")
+    const id = idRaw?.trim() ?? ""
+    if (!/^\d+$/.test(id)) continue
+    const deg = Number(degRaw)
+    if (!Number.isFinite(deg)) continue
+    const rounded = Math.round(deg)
+    if (rounded < TILT_SLIDER_MIN || rounded > TILT_SLIDER_MAX) continue
+    out[id] = rounded
+  }
+  return out
+}
+
+export function serializeTiltOverrides(overrides: TiltOverrides): string {
+  return Object.keys(overrides)
+    .sort()
+    .map((id) => `${id}:${overrides[id]}`)
+    .join(",")
+}
+
+export function sortTiltBodies(
+  bodies: readonly TiltBody[],
+  sort: TiltSort,
+  overrides: TiltOverrides
+): TiltBody[] {
+  return [...bodies].sort((a, b) => {
+    if (sort === "sun") {
+      const distance = a.sunDistanceAu - b.sunDistanceAu
+      if (distance !== 0) return distance
+      return a.name.localeCompare(b.name)
+    }
+    const tilt =
+      shownTiltDeg(a.obliquityDeg, overrides[a.catalogId]) -
+      shownTiltDeg(b.obliquityDeg, overrides[b.catalogId])
+    if (tilt !== 0) return tilt
+    return a.name.localeCompare(b.name)
+  })
+}
+
+export function tiltKindLabel(body: TiltBody): string {
+  if (body.kind === "planet") return "Planet"
+  if (body.kind === "dwarf") return "Dwarf planet"
+  if (body.parentName) return `Moon of ${body.parentName}`
+  return "Moon"
+}
+
+/** Orbit position for the seasons diagram. June (north toward the Sun) is on the left. */
+export function orbitPoint(
+  dayOfYear: number,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number
+): { x: number; y: number } {
+  const lambda = (orbitAngleFromMarchEquinoxDeg(dayOfYear) * Math.PI) / 180
+  return {
+    x: cx - Math.sin(lambda) * rx,
+    y: cy + Math.cos(lambda) * ry,
+  }
+}
+
+/** Day of year for a pointer on the foreshortened orbit. */
+export function dayFromOrbitPointer(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number
+): number {
+  if (rx === 0 || ry === 0) return DEFAULT_TILT_DAY
+  const sinLambda = (cx - px) / rx
+  const cosLambda = (py - cy) / ry
+  let lambda = (Math.atan2(sinLambda, cosLambda) * 180) / Math.PI
+  if (lambda < 0) lambda += 360
+  let day = MARCH_EQUINOX_DAY + (lambda / 360) * TILT_YEAR_DAYS
+  day = ((day - 1) % TILT_YEAR_DAYS) + 1
+  if (day < 1) day += TILT_YEAR_DAYS
+  return day
+}

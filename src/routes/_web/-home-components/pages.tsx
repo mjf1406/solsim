@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router"
 import { DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/day-length/-url-search"
 import { SIZE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/size/-url-search"
 import { DISTANCE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/distance/-url-search"
+import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/tilt/-url-search"
 
 interface LearningPageProps {
   title: string
@@ -16,10 +17,12 @@ interface LearningPageProps {
   to:
     | "/solar-system/size"
     | "/solar-system/distance"
+    | "/solar-system/tilt"
     | "/solar-system/day-length"
   search:
     | typeof SIZE_PAGE_DEFAULT_LINK_SEARCH
     | typeof DISTANCE_PAGE_DEFAULT_LINK_SEARCH
+    | typeof TILT_PAGE_DEFAULT_LINK_SEARCH
     | typeof DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH
 }
 
@@ -37,6 +40,13 @@ const pageList: LearningPageProps[] = [
       "Explore how far apart objects are and how distance scales change what you notice.",
     to: "/solar-system/distance",
     search: DISTANCE_PAGE_DEFAULT_LINK_SEARCH,
+  },
+  {
+    title: "Axial tilt",
+    description:
+      "See why Earth's tilt makes the seasons, and compare the tilt of each world.",
+    to: "/solar-system/tilt",
+    search: TILT_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Day length",

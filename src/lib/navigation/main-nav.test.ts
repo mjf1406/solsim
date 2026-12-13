@@ -11,6 +11,15 @@ function groupLabels(label: string): string[] {
 }
 
 describe("mainNav", () => {
+  it("links to the tilt page", () => {
+    expect(mainNav).toContainEqual({
+      kind: "link",
+      to: "/solar-system/tilt",
+      label: "Tilt",
+      search: {},
+    })
+  })
+
   it("links to the day length page", () => {
     expect(mainNav).toContainEqual({
       kind: "link",

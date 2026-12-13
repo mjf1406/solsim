@@ -7,8 +7,12 @@ import {
   SIZE_PAGE_DEFAULT_LINK_SEARCH,
   type SizeRouteSearch,
 } from "@/routes/_app/solar-system/size/-url-search"
+import {
+  TILT_PAGE_DEFAULT_LINK_SEARCH,
+  type TiltRouteSearch,
+} from "@/routes/_app/solar-system/tilt/-url-search"
 
-type MainNavSearch = SizeRouteSearch | DayLengthRouteSearch
+type MainNavSearch = SizeRouteSearch | DayLengthRouteSearch | TiltRouteSearch
 
 export type MainNavChildLink = {
   to: string
@@ -62,6 +66,12 @@ export const mainNav: MainNavEntry[] = [
     search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
   },
   { kind: "link", to: "/solar-system/distance", label: "Distance" },
+  {
+    kind: "link",
+    to: "/solar-system/tilt",
+    label: "Tilt",
+    search: TILT_PAGE_DEFAULT_LINK_SEARCH,
+  },
   {
     kind: "link",
     to: "/solar-system/day-length",
