@@ -21,6 +21,7 @@ import {
   seasonState,
   serializeTiltOverrides,
   sortTiltBodies,
+  tiltDegFromPointer,
 } from "./tilt-model"
 
 function body(
@@ -209,6 +210,18 @@ describe("orbit pointer", () => {
     const point = orbitPoint(DEFAULT_TILT_DAY, 400, 300, 200, 80)
     const day = dayFromOrbitPointer(point.x, point.y, 400, 300, 200, 80)
     expect(day).toBeCloseTo(DEFAULT_TILT_DAY, 4)
+  })
+})
+
+describe("tiltDegFromPointer", () => {
+  it("measures clockwise from straight up and clamps to 0-180", () => {
+    expect(tiltDegFromPointer(0, 0)).toBe(0)
+    expect(tiltDegFromPointer(0, -10)).toBe(0)
+    expect(tiltDegFromPointer(10, -10)).toBe(45)
+    expect(tiltDegFromPointer(10, 0)).toBe(90)
+    expect(tiltDegFromPointer(0, 10)).toBe(180)
+    expect(tiltDegFromPointer(-10, -10)).toBe(0)
+    expect(tiltDegFromPointer(-10, 10)).toBe(180)
   })
 })
 

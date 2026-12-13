@@ -96,6 +96,18 @@ export function diskRotationDeg(
   return shownTiltDeg - artTiltDeg
 }
 
+/**
+ * Clockwise degrees from straight up, clamped to the slider.
+ * The left half snaps to 0° above the middle and 180° below it.
+ */
+export function tiltDegFromPointer(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) return TILT_SLIDER_MIN
+  const clockwise = (Math.atan2(dx, -dy) * 180) / Math.PI
+  const normalized = ((clockwise % 360) + 360) % 360
+  if (normalized <= TILT_SLIDER_MAX) return Math.round(normalized)
+  return normalized <= 270 ? TILT_SLIDER_MAX : TILT_SLIDER_MIN
+}
+
 export function artTiltDegFor(catalogId: string, obliquityDeg: number): number {
   return catalogId === MARS_CATALOG_ID ? obliquityDeg : 0
 }

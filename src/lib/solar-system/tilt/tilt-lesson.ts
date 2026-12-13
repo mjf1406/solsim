@@ -16,6 +16,7 @@ export type TiltLessonView = "seasons" | "compare"
 export type TiltLessonPiece =
   | { kind: "text"; text: string }
   | { kind: "keyword"; word: "axial tilt" }
+  | { kind: "seasonsLink" }
 
 export type TiltLesson = {
   paragraphs: TiltLessonPiece[][]
@@ -36,7 +37,7 @@ const SEASONS_SCREEN =
   "Drag the world around the Sun, or press play. The axis keeps pointing the same way."
 
 const COMPARE_SCREEN =
-  "Each world uses its own tilt. Move the slider to try a different angle. Reset puts the real tilt back."
+  "Each world uses its own tilt. Drag a world to change its tilt. Reset puts the real tilt back."
 
 const MISSING_TILT =
   "Other dwarf planets and moons are not on this page. This dataset has no tilt angle for them."
@@ -170,9 +171,9 @@ export function tiltLesson(input: TiltLessonInput): TiltLesson {
       ])
     } else if (input.catalogId === EARTH_CATALOG_ID) {
       paragraphs.push([
-        text(
-          "That tilt is why Earth has seasons. Open Seasons to watch a year."
-        ),
+        text("That tilt is why Earth has seasons. Open "),
+        { kind: "seasonsLink" },
+        text(" to watch a year."),
       ])
     }
   }
@@ -185,7 +186,9 @@ export function tiltLesson(input: TiltLessonInput): TiltLesson {
 }
 
 function pieceText(piece: TiltLessonPiece): string {
-  return piece.kind === "text" ? piece.text : piece.word
+  if (piece.kind === "text") return piece.text
+  if (piece.kind === "seasonsLink") return "Seasons"
+  return piece.word
 }
 
 /** Joined lesson text, for tests that check the words students read. */

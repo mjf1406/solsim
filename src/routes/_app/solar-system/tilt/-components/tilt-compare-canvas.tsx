@@ -1,67 +1,178 @@
+import { useLayoutEffect, useRef, useState, type PointerEvent } from "react"
+
 import {
   shownTiltDeg,
+  tiltDegFromPointer,
   type TiltBody,
   type TiltOverrides,
 } from "@/lib/solar-system/tilt/tilt-model"
 import { cn } from "@/lib/utils"
 
-import { TiltBodyGraphic } from "./tilt-body-graphic"
+import { TILT_AXIS_SCALE, TiltBodyGraphic } from "./tilt-body-graphic"
+
+const LABEL_BLOCK_PX = 64
+const GAP_PX = 8
+const DOT_OVERHANG_PX = 12
+/** Movement below this still counts as a click. */
+const DRAG_START_PX = 6
+
+function fitPlanets(width: number, height: number, count: number) {
+  if (count <= 0 || width <= 0 || height <= 0) {
+    return { sizePx: 0, cols: 1, rows: 1 }
+  }
+  let best = { sizePx: 0, cols: count, rows: 1 }
+  for (let rows = 1; rows <= count; rows += 1) {
+    const cols = Math.ceil(count / rows)
+    const cellW = (width - GAP_PX * Math.max(0, cols - 1)) / cols
+    const cellH = (height - GAP_PX * Math.max(0, rows - 1)) / rows
+    const room = Math.min(
+      cellW - DOT_OVERHANG_PX,
+      cellH - LABEL_BLOCK_PX - DOT_OVERHANG_PX
+    )
+    const sizePx = Math.floor(Math.max(0, room) / TILT_AXIS_SCALE)
+    if (sizePx > best.sizePx) best = { sizePx, cols, rows }
+  }
+  return best
+}
 
 export function TiltCompareCanvas({
   bodies,
   overrides,
   selectedId,
   onSelect,
+  onTilt,
 }: {
   bodies: TiltBody[]
   overrides: TiltOverrides
   selectedId: string | null
   onSelect: (catalogId: string) => void
+  onTilt: (catalogId: string, degrees: number) => void
 }) {
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ width: 0, height: 0 })
+  const dragRef = useRef<{
+    pointerId: number
+    moved: boolean
+    originX: number
+    originY: number
+  } | null>(null)
+
+  useLayoutEffect(() => {
+    const el = frameRef.current
+    if (!el) return
+    const update = () => {
+      const rect = el.getBoundingClientRect()
+      setBox({ width: rect.width, height: rect.height })
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const fit = fitPlanets(box.width, box.height, bodies.length)
+  const extent = fit.sizePx * TILT_AXIS_SCALE
+
+  const readTilt = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    return tiltDegFromPointer(
+      event.clientX - (rect.left + rect.width / 2),
+      event.clientY - (rect.top + rect.height / 2)
+    )
+  }
+
   return (
-    <div>
-      <p className="mb-3 text-sm text-muted-foreground">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <p className="mb-3 shrink-0 text-sm text-muted-foreground">
         Gold is north. Blue is south. The dashed line is straight up from the
         orbit.
       </p>
-      <ul className="flex flex-wrap justify-center gap-2">
-        {bodies.map((body) => {
-          const shown = shownTiltDeg(
-            body.obliquityDeg,
-            overrides[body.catalogId]
-          )
-          const custom = overrides[body.catalogId] != null
-          const selected = body.catalogId === selectedId
-          return (
-            <li key={body.catalogId}>
-              <button
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onSelect(body.catalogId)}
-                className={cn(
-                  "flex w-28 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center ring-ring outline-none",
-                  "hover:bg-muted/70 focus-visible:ring-2",
-                  selected && "bg-primary/10 ring-2 ring-primary"
-                )}
-              >
-                <TiltBodyGraphic
-                  body={body}
-                  shownTiltDeg={shown}
-                  sizePx={96}
-                  tone="light"
-                  showUpright
-                />
-                <span className="text-sm leading-tight font-medium">
-                  {body.name}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {Math.round(shown)}°{custom ? " set" : ""}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div ref={frameRef} className="min-h-0 flex-1">
+        {fit.sizePx > 0 ? (
+          <ul
+            className="grid h-full"
+            style={{
+              gridTemplateColumns: `repeat(${fit.cols}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${fit.rows}, minmax(0, 1fr))`,
+              gap: GAP_PX,
+            }}
+          >
+            {bodies.map((body) => {
+              const shown = shownTiltDeg(
+                body.obliquityDeg,
+                overrides[body.catalogId]
+              )
+              const custom = overrides[body.catalogId] != null
+              const selected = body.catalogId === selectedId
+              return (
+                <li key={body.catalogId} className="min-h-0 min-w-0">
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onSelect(body.catalogId)}
+                    className={cn(
+                      "flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center ring-ring outline-none",
+                      "hover:bg-muted/70 focus-visible:ring-2",
+                      selected && "bg-primary/10 ring-2 ring-primary"
+                    )}
+                  >
+                    <div
+                      className="relative touch-none"
+                      style={{ width: extent, height: extent }}
+                      onPointerDown={(event) => {
+                        if (event.button !== 0) return
+                        event.currentTarget.setPointerCapture(event.pointerId)
+                        dragRef.current = {
+                          pointerId: event.pointerId,
+                          moved: false,
+                          originX: event.clientX,
+                          originY: event.clientY,
+                        }
+                        onSelect(body.catalogId)
+                      }}
+                      onPointerMove={(event) => {
+                        const drag = dragRef.current
+                        if (!drag || drag.pointerId !== event.pointerId) return
+                        const dx = event.clientX - drag.originX
+                        const dy = event.clientY - drag.originY
+                        if (
+                          !drag.moved &&
+                          dx * dx + dy * dy < DRAG_START_PX * DRAG_START_PX
+                        ) {
+                          return
+                        }
+                        drag.moved = true
+                        onTilt(body.catalogId, readTilt(event))
+                      }}
+                      onPointerUp={(event) => {
+                        const drag = dragRef.current
+                        if (!drag || drag.pointerId !== event.pointerId) return
+                        dragRef.current = null
+                      }}
+                    >
+                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                        <TiltBodyGraphic
+                          body={body}
+                          shownTiltDeg={shown}
+                          sizePx={fit.sizePx}
+                          tone="light"
+                          showUpright
+                        />
+                      </div>
+                    </div>
+                    <span className="text-sm leading-tight font-medium">
+                      {body.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {Math.round(shown)}°{custom ? " set" : ""}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -20,6 +20,7 @@ import { Route as AppSolarSystemDataIndexRouteImport } from "./routes/_app/solar
 import { Route as AppSolarSystemDayLengthIndexRouteImport } from "./routes/_app/solar-system/day-length/index"
 import { Route as AppSolarSystemDistanceIndexRouteImport } from "./routes/_app/solar-system/distance/index"
 import { Route as AppSolarSystemOrbitsIndexRouteImport } from "./routes/_app/solar-system/orbits/index"
+import { Route as AppSolarSystemSeasonsIndexRouteImport } from "./routes/_app/solar-system/seasons/index"
 import { Route as AppSolarSystemSizeIndexRouteImport } from "./routes/_app/solar-system/size/index"
 import { Route as AppSolarSystemTiltIndexRouteImport } from "./routes/_app/solar-system/tilt/index"
 import { Route as WebLessonsScaleIndexRouteImport } from "./routes/_web/lessons/scale/index"
@@ -83,6 +84,12 @@ const AppSolarSystemOrbitsIndexRoute =
     path: "/solar-system/orbits/",
     getParentRoute: () => AppRouteRoute,
   } as any)
+const AppSolarSystemSeasonsIndexRoute =
+  AppSolarSystemSeasonsIndexRouteImport.update({
+    id: "/solar-system/seasons/",
+    path: "/solar-system/seasons/",
+    getParentRoute: () => AppRouteRoute,
+  } as any)
 const AppSolarSystemSizeIndexRoute = AppSolarSystemSizeIndexRouteImport.update({
   id: "/solar-system/size/",
   path: "/solar-system/size/",
@@ -127,6 +134,7 @@ export interface FileRoutesByFullPath {
   "/solar-system/day-length/": typeof AppSolarSystemDayLengthIndexRoute
   "/solar-system/distance/": typeof AppSolarSystemDistanceIndexRoute
   "/solar-system/orbits/": typeof AppSolarSystemOrbitsIndexRoute
+  "/solar-system/seasons/": typeof AppSolarSystemSeasonsIndexRoute
   "/solar-system/size/": typeof AppSolarSystemSizeIndexRoute
   "/solar-system/tilt/": typeof AppSolarSystemTiltIndexRoute
   "/lessons/scale/": typeof WebLessonsScaleIndexRoute
@@ -144,6 +152,7 @@ export interface FileRoutesByTo {
   "/solar-system/day-length": typeof AppSolarSystemDayLengthIndexRoute
   "/solar-system/distance": typeof AppSolarSystemDistanceIndexRoute
   "/solar-system/orbits": typeof AppSolarSystemOrbitsIndexRoute
+  "/solar-system/seasons": typeof AppSolarSystemSeasonsIndexRoute
   "/solar-system/size": typeof AppSolarSystemSizeIndexRoute
   "/solar-system/tilt": typeof AppSolarSystemTiltIndexRoute
   "/lessons/scale": typeof WebLessonsScaleIndexRoute
@@ -164,6 +173,7 @@ export interface FileRoutesById {
   "/_app/solar-system/day-length/": typeof AppSolarSystemDayLengthIndexRoute
   "/_app/solar-system/distance/": typeof AppSolarSystemDistanceIndexRoute
   "/_app/solar-system/orbits/": typeof AppSolarSystemOrbitsIndexRoute
+  "/_app/solar-system/seasons/": typeof AppSolarSystemSeasonsIndexRoute
   "/_app/solar-system/size/": typeof AppSolarSystemSizeIndexRoute
   "/_app/solar-system/tilt/": typeof AppSolarSystemTiltIndexRoute
   "/_web/lessons/scale/": typeof WebLessonsScaleIndexRoute
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | "/solar-system/day-length/"
     | "/solar-system/distance/"
     | "/solar-system/orbits/"
+    | "/solar-system/seasons/"
     | "/solar-system/size/"
     | "/solar-system/tilt/"
     | "/lessons/scale/"
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | "/solar-system/day-length"
     | "/solar-system/distance"
     | "/solar-system/orbits"
+    | "/solar-system/seasons"
     | "/solar-system/size"
     | "/solar-system/tilt"
     | "/lessons/scale"
@@ -219,6 +231,7 @@ export interface FileRouteTypes {
     | "/_app/solar-system/day-length/"
     | "/_app/solar-system/distance/"
     | "/_app/solar-system/orbits/"
+    | "/_app/solar-system/seasons/"
     | "/_app/solar-system/size/"
     | "/_app/solar-system/tilt/"
     | "/_web/lessons/scale/"
@@ -311,6 +324,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppSolarSystemOrbitsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    "/_app/solar-system/seasons/": {
+      id: "/_app/solar-system/seasons/"
+      path: "/solar-system/seasons"
+      fullPath: "/solar-system/seasons/"
+      preLoaderRoute: typeof AppSolarSystemSeasonsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     "/_app/solar-system/size/": {
       id: "/_app/solar-system/size/"
       path: "/solar-system/size"
@@ -361,6 +381,7 @@ interface AppRouteRouteChildren {
   AppSolarSystemDayLengthIndexRoute: typeof AppSolarSystemDayLengthIndexRoute
   AppSolarSystemDistanceIndexRoute: typeof AppSolarSystemDistanceIndexRoute
   AppSolarSystemOrbitsIndexRoute: typeof AppSolarSystemOrbitsIndexRoute
+  AppSolarSystemSeasonsIndexRoute: typeof AppSolarSystemSeasonsIndexRoute
   AppSolarSystemSizeIndexRoute: typeof AppSolarSystemSizeIndexRoute
   AppSolarSystemTiltIndexRoute: typeof AppSolarSystemTiltIndexRoute
   AppSolarSystemSystemsSystemIdIndexRoute: typeof AppSolarSystemSystemsSystemIdIndexRoute
@@ -371,6 +392,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSolarSystemDayLengthIndexRoute: AppSolarSystemDayLengthIndexRoute,
   AppSolarSystemDistanceIndexRoute: AppSolarSystemDistanceIndexRoute,
   AppSolarSystemOrbitsIndexRoute: AppSolarSystemOrbitsIndexRoute,
+  AppSolarSystemSeasonsIndexRoute: AppSolarSystemSeasonsIndexRoute,
   AppSolarSystemSizeIndexRoute: AppSolarSystemSizeIndexRoute,
   AppSolarSystemTiltIndexRoute: AppSolarSystemTiltIndexRoute,
   AppSolarSystemSystemsSystemIdIndexRoute:

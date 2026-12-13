@@ -11,15 +11,12 @@ import {
   type TiltOverrides,
   type TiltSort,
 } from "@/lib/solar-system/tilt/tilt-model"
-import type { TiltView } from "../-url-search"
 
 export function TiltControlsSidebar({
   bodies,
   selected,
   overrides,
-  view,
   sort,
-  onView,
   onSelect,
   onSort,
   onTilt,
@@ -28,9 +25,7 @@ export function TiltControlsSidebar({
   bodies: TiltBody[]
   selected: TiltBody | null
   overrides: TiltOverrides
-  view: TiltView
   sort: TiltSort
-  onView: (view: TiltView) => void
   onSelect: (catalogId: string) => void
   onSort: (sort: TiltSort) => void
   onTilt: (degrees: number) => void
@@ -47,24 +42,6 @@ export function TiltControlsSidebar({
 
   return createPortal(
     <div className="flex flex-col gap-4 px-1">
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={view === "seasons" ? "default" : "outline"}
-          onClick={() => onView("seasons")}
-        >
-          Seasons
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={view === "compare" ? "default" : "outline"}
-          onClick={() => onView("compare")}
-        >
-          Compare
-        </Button>
-      </div>
       <label className="flex flex-col gap-1 text-sm text-sidebar-foreground">
         World
         <select
@@ -108,30 +85,24 @@ export function TiltControlsSidebar({
           Reset to real tilt
         </Button>
       </div>
-      {view === "compare" ? (
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={sort === "tilt" ? "default" : "outline"}
-            onClick={() => onSort("tilt")}
-          >
-            By angle
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={sort === "sun" ? "default" : "outline"}
-            onClick={() => onSort("sun")}
-          >
-            From the Sun
-          </Button>
-        </div>
-      ) : (
-        <p className="text-xs leading-snug text-sidebar-foreground/70">
-          Press play on the diagram, or drag the world around the Sun.
-        </p>
-      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={sort === "tilt" ? "default" : "outline"}
+          onClick={() => onSort("tilt")}
+        >
+          By angle
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={sort === "sun" ? "default" : "outline"}
+          onClick={() => onSort("sun")}
+        >
+          From the Sun
+        </Button>
+      </div>
     </div>,
     rightSidebarContentMount
   )

@@ -6,51 +6,66 @@ import { parseTiltOverrides } from "@/lib/solar-system/tilt/tilt-model"
 import {
   parseTiltRouteSearch,
   serializeTiltPageSearch,
-  tiltDayFromSearch,
+  tiltSortFromSearch,
 } from "./-url-search"
 
 describe("parseTiltRouteSearch", () => {
-  it("starts on the seasons view with Earth and real tilts", () => {
+  it("starts from the Sun with Earth and real tilts", () => {
     const search = parseTiltRouteSearch({})
     expect(search).toEqual({})
-    expect(tiltDayFromSearch(search)).toBe(170)
+    expect(tiltSortFromSearch(search)).toBe("sun")
   })
 
-  it("round-trips a compare link with custom tilts", () => {
+  it("keeps an explicit angle sort", () => {
+    const search = parseTiltRouteSearch({ sort: "tilt" })
+    expect(search).toEqual({ sort: "tilt" })
+    expect(tiltSortFromSearch(search)).toBe("tilt")
+  })
+
+  it("drops the from-the-Sun sort, Earth, and empty overrides", () => {
+    expect(
+      serializeTiltPageSearch({
+        selectedBodyId: EARTH_CATALOG_ID,
+        sort: "sun",
+        overrides: {},
+      })
+    ).toEqual({})
+  })
+
+  it("round-trips a custom tilt link", () => {
     const parsed = parseTiltRouteSearch({
-      view: "compare",
-      day: "4",
-      body: "499",
-      sort: "sun",
+      body: 499,
+      sort: "tilt",
       tilts: "499:90,399:0,199:200",
     })
     expect(parsed).toEqual({
-      view: "compare",
-      day: 4,
       body: "499",
-      sort: "sun",
+      sort: "tilt",
       tilts: "399:0,499:90",
     })
     expect(
       serializeTiltPageSearch({
-        view: "compare",
-        day: 4,
         selectedBodyId: "499",
-        sort: "sun",
+        sort: "tilt",
         overrides: parseTiltOverrides(parsed.tilts ?? ""),
       })
     ).toEqual(parsed)
   })
 
-  it("drops Earth, the June day, and empty overrides from the URL", () => {
+  it("keeps a seasons link long enough to redirect", () => {
     expect(
-      serializeTiltPageSearch({
+      parseTiltRouteSearch({
         view: "seasons",
-        day: 170,
-        selectedBodyId: EARTH_CATALOG_ID,
+        day: "4",
+        body: "499",
         sort: "tilt",
-        overrides: {},
+        tilts: "499:90",
       })
-    ).toEqual({})
+    ).toEqual({
+      view: "seasons",
+      day: 4,
+      body: "499",
+      tilts: "499:90",
+    })
   })
 })

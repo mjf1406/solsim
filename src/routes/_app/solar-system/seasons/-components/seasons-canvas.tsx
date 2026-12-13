@@ -17,7 +17,7 @@ import {
 } from "@/lib/solar-system/tilt/tilt-model"
 import { Pause, Play } from "lucide-react"
 
-import { TiltBodyGraphic } from "./tilt-body-graphic"
+import { TiltBodyGraphic } from "../../tilt/-components/tilt-body-graphic"
 
 const QUARTERS = [
   { day: MARCH_EQUINOX_DAY, label: "March" },
@@ -43,7 +43,7 @@ function nightShade(sunX: number, sunY: number, bodyX: number, bodyY: number) {
   return `linear-gradient(${cssDeg}deg, transparent 46%, rgba(2,6,23,0.72) 54%)`
 }
 
-export function TiltSeasonsCanvas({
+export function SeasonsCanvas({
   body,
   shownTiltDeg,
   day,

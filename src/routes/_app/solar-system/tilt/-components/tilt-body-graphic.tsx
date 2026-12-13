@@ -4,6 +4,9 @@ import {
 } from "@/lib/solar-system/tilt/tilt-model"
 import { cn } from "@/lib/utils"
 
+/** Axis length compared with the disk box. Gold and the dashed line share this reach. */
+export const TILT_AXIS_SCALE = 1.35
+
 /** Gold is north. Blue is south. The dashed line is straight up from the orbit. */
 export function TiltBodyGraphic({
   body,
@@ -21,8 +24,17 @@ export function TiltBodyGraphic({
   nightCss?: string
 }) {
   const rotation = diskRotationDeg(shownTiltDeg, body.artTiltDeg)
-  const axis = sizePx * 1.35
+  const axis = sizePx * TILT_AXIS_SCALE
   const disk = sizePx * 0.62
+  const radius = axis / 2
+  const theta = (shownTiltDeg * Math.PI) / 180
+  const arcEndX = radius + radius * Math.sin(theta)
+  const arcEndY = radius - radius * Math.cos(theta)
+  const showArc = Boolean(showUpright) && shownTiltDeg >= 1
+  const axisWidth = Math.max(2, sizePx * 0.016)
+  const northPole = Math.max(10, sizePx * 0.08)
+  const southPole = northPole * 0.8
+
   return (
     <div
       className="relative"
@@ -31,17 +43,43 @@ export function TiltBodyGraphic({
       data-disk-rotation={rotation}
     >
       {showUpright ? (
-        <div
-          className={cn(
-            "absolute top-0 bottom-0 left-1/2 -translate-x-1/2 border-l border-dashed",
-            tone === "dark" ? "border-white/45" : "border-foreground/35"
-          )}
-        />
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute overflow-visible"
+          style={{
+            left: sizePx / 2 - radius,
+            top: sizePx / 2 - radius,
+            width: axis,
+            height: axis,
+          }}
+          viewBox={`0 0 ${axis} ${axis}`}
+        >
+          <line
+            x1={radius}
+            y1={0}
+            x2={radius}
+            y2={axis}
+            stroke="currentColor"
+            className={tone === "dark" ? "text-white/45" : "text-foreground/35"}
+            strokeWidth={axisWidth}
+            strokeDasharray={`${axisWidth * 3} ${axisWidth * 2.5}`}
+          />
+          {showArc ? (
+            <path
+              d={`M ${radius} 0 A ${radius} ${radius} 0 ${shownTiltDeg > 180 ? 1 : 0} 1 ${arcEndX} ${arcEndY}`}
+              fill="none"
+              stroke="currentColor"
+              className="text-amber-400"
+              strokeWidth={axisWidth}
+              strokeLinecap="round"
+            />
+          ) : null}
+        </svg>
       ) : null}
       <div
         className="absolute top-1/2 left-1/2"
         style={{
-          width: 2,
+          width: axisWidth,
           height: axis,
           transform: `translate(-50%, -50%) rotate(${shownTiltDeg}deg)`,
         }}
@@ -52,8 +90,14 @@ export function TiltBodyGraphic({
             tone === "dark" ? "bg-white" : "bg-foreground"
           )}
         />
-        <div className="absolute top-0 left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400" />
-        <div className="absolute bottom-0 left-1/2 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-sky-400" />
+        <div
+          className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400"
+          style={{ width: northPole, height: northPole }}
+        />
+        <div
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full bg-sky-400"
+          style={{ width: southPole, height: southPole }}
+        />
       </div>
       <div
         className="absolute top-1/2 left-1/2 overflow-hidden rounded-full"
