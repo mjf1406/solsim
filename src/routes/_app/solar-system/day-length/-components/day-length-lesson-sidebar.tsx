@@ -1,0 +1,103 @@
+import { createPortal } from "react-dom"
+
+import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { ReadingKeyword } from "@/components/reading/reading-keyword"
+import { ReadingNumberButton } from "@/components/reading/reading-number-button"
+import { lessonPeriod } from "@/lib/solar-system/systems/system-format"
+import {
+  dayLengthKindLabel,
+  type DayLengthBody,
+} from "@/lib/solar-system/day-length/day-length-model"
+import {
+  dayLengthLesson,
+  type DayLengthLessonPiece,
+} from "@/lib/solar-system/day-length/day-length-lesson"
+
+const POPOVER_CLASS =
+  "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
+
+const SOLAR_DAY_GLOSSARY =
+  "The time from noon to the next noon. Clocks split Earth's solar day into 24 hours. One spin compared with the stars is a little shorter, because Earth also moves along its path around the Sun."
+
+function LessonPiece({ piece }: { piece: DayLengthLessonPiece }) {
+  if (piece.kind === "text") return <>{piece.text}</>
+  if (piece.kind === "keyword") {
+    return (
+      <ReadingKeyword
+        variant="inline"
+        popoverContent={
+          <p className="max-w-xs text-sm leading-snug">{SOLAR_DAY_GLOSSARY}</p>
+        }
+        popoverContentProps={{
+          side: "bottom",
+          align: "start",
+          className: POPOVER_CLASS,
+        }}
+      >
+        {piece.word}
+      </ReadingKeyword>
+    )
+  }
+  const measure = lessonPeriod(piece.seconds)
+  return (
+    <ReadingNumberButton spoken={measure.spoken}>
+      {measure.display}
+    </ReadingNumberButton>
+  )
+}
+
+export function DayLengthLessonSidebar({
+  body,
+  onGrid,
+}: {
+  body: DayLengthBody | null
+  onGrid: boolean
+}) {
+  const { leftSidebarContentMount } = useAppHeaderSlots()
+  if (!leftSidebarContentMount) return null
+
+  const lesson = body ? dayLengthLesson(body) : null
+
+  return createPortal(
+    <div className="flex flex-col gap-3 px-1">
+      {body && lesson ? (
+        <>
+          <div>
+            <h2 className="font-heading text-lg text-sidebar-foreground">
+              {body.name}
+            </h2>
+            <p className="text-xs text-sidebar-foreground/70">
+              {dayLengthKindLabel(body)}
+            </p>
+          </div>
+          <div className="space-y-2">
+            {lesson.paragraphs.map((paragraph, index) => (
+              <p
+                key={index}
+                className="text-sm leading-snug text-sidebar-foreground/85"
+              >
+                {paragraph.map((piece, pieceIndex) => (
+                  <LessonPiece key={pieceIndex} piece={piece} />
+                ))}
+              </p>
+            ))}
+          </div>
+          {!onGrid ? (
+            <p className="text-sm leading-snug text-sidebar-foreground/85">
+              This world is hidden. Turn on its type under Tools to show it with
+              the others.
+            </p>
+          ) : null}
+          <p className="text-sm leading-snug text-sidebar-foreground/70">
+            {lesson.screen}
+          </p>
+        </>
+      ) : (
+        <p className="text-sm leading-snug text-sidebar-foreground/85">
+          No worlds with a measured spin are in this data.
+        </p>
+      )}
+    </div>,
+    leftSidebarContentMount
+  )
+}

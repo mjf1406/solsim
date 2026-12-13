@@ -1,14 +1,20 @@
 import { SYSTEM_REGISTRY } from "@/lib/solar-system/systems/system-registry"
 import {
+  DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
+  type DayLengthRouteSearch,
+} from "@/routes/_app/solar-system/day-length/-url-search"
+import {
   SIZE_PAGE_DEFAULT_LINK_SEARCH,
   type SizeRouteSearch,
 } from "@/routes/_app/solar-system/size/-url-search"
+
+type MainNavSearch = SizeRouteSearch | DayLengthRouteSearch
 
 export type MainNavChildLink = {
   to: string
   label: string
   /** When set, passed to TanStack `<Link search={…}>` (required for routes with `validateSearch`). */
-  search?: SizeRouteSearch
+  search?: MainNavSearch
   hash?: string
   /** Path params for dynamic routes, such as `{ systemId: "earth" }`. */
   params?: Record<string, string>
@@ -19,7 +25,7 @@ export type MainNavLink = {
   to: string
   label: string
   hash?: string
-  search?: SizeRouteSearch
+  search?: MainNavSearch
   params?: Record<string, string>
 }
 
@@ -56,6 +62,12 @@ export const mainNav: MainNavEntry[] = [
     search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
   },
   { kind: "link", to: "/solar-system/distance", label: "Distance" },
+  {
+    kind: "link",
+    to: "/solar-system/day-length",
+    label: "Day length",
+    search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
+  },
   {
     kind: "group",
     label: "Planets",

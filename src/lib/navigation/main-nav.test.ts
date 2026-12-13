@@ -11,6 +11,15 @@ function groupLabels(label: string): string[] {
 }
 
 describe("mainNav", () => {
+  it("links to the day length page", () => {
+    expect(mainNav).toContainEqual({
+      kind: "link",
+      to: "/solar-system/day-length",
+      label: "Day length",
+      search: {},
+    })
+  })
+
   it("lists planets and dwarf planets outward from the Sun", () => {
     expect(groupLabels("Planets")).toEqual([
       "Mercury",
