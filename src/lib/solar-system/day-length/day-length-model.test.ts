@@ -8,7 +8,9 @@ import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
 import {
   buildDayLengthModel,
   completedSpins,
+  formatRotationHours,
   formatSiderealClock,
+  sortDayLengthBodies,
   spinTurns,
   visibleDayLengthBodies,
 } from "./day-length-model"
@@ -51,9 +53,18 @@ describe("buildDayLengthModel", () => {
     const model = buildDayLengthModel(fixture)
     expect(model.bodies.map((item) => item.name)).toEqual([
       "Earth",
-      "Moon",
       "Venus",
+      "Moon",
     ])
+    expect(model.bodies.find((item) => item.name === "Earth")?.diskSrc).toBe(
+      "/assets/planets/Earth.svg"
+    )
+    expect(model.bodies.find((item) => item.name === "Venus")?.diskSrc).toBe(
+      "/assets/placeholders/venus.svg"
+    )
+    expect(
+      model.bodies.find((item) => item.name === "Moon")?.sunDistanceAu
+    ).toBe(Number.POSITIVE_INFINITY)
     expect(model.bodies.find((item) => item.name === "Moon")?.parentName).toBe(
       "Earth"
     )
@@ -87,7 +98,47 @@ describe("buildDayLengthModel", () => {
       moons: false,
     })
     expect(planets).toHaveLength(8)
-    expect(planets[0]!.name).toBe("Jupiter")
+    expect(sortDayLengthBodies(planets, "rotation")[0]!.name).toBe("Jupiter")
+    expect(
+      sortDayLengthBodies(planets, "sun").map((item) => item.name)
+    ).toEqual([
+      "Mercury",
+      "Venus",
+      "Earth",
+      "Mars",
+      "Jupiter",
+      "Saturn",
+      "Uranus",
+      "Neptune",
+    ])
+    const earth = model.bodies.find((item) => item.name === "Earth")
+    const moon = model.bodies.find((item) => item.name === "Moon")
+    const jupiter = model.bodies.find((item) => item.name === "Jupiter")
+    expect(moon?.sunDistanceAu).toBe(earth?.sunDistanceAu)
+    expect(earth?.diskSrc).toBe("/assets/planets/Earth.svg")
+    expect(formatRotationHours(jupiter!.rotationPeriodH)).toBe("9.9 hrs")
+    expect(formatRotationHours(earth!.rotationPeriodH)).toBe("24 hrs")
+  })
+})
+
+describe("formatRotationHours", () => {
+  it("uses a short hours label and drops the sign", () => {
+    expect(formatRotationHours(9)).toBe("9 hrs")
+    expect(formatRotationHours(1)).toBe("1 hr")
+    expect(formatRotationHours(9.925)).toBe("9.9 hrs")
+    expect(formatRotationHours(-5832.5)).toBe("5,833 hrs")
+  })
+})
+
+describe("sortDayLengthBodies", () => {
+  it("orders by distance, then by name when the distance matches", () => {
+    const model = buildDayLengthModel(fixture)
+    expect(
+      sortDayLengthBodies(model.bodies, "sun").map((item) => item.name)
+    ).toEqual(["Earth", "Moon", "Venus"])
+    expect(
+      sortDayLengthBodies(model.bodies, "rotation").map((item) => item.name)
+    ).toEqual(["Earth", "Moon", "Venus"])
   })
 })
 

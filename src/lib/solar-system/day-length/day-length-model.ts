@@ -1,7 +1,9 @@
+import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import { rotationOmegaRadPerSimSec } from "@/lib/solar-system/systems/system-time"
 import type {
   CatalogBody,
+  SizeBodyKind,
   SolarSystemJson,
 } from "@/routes/_app/solar-system/size/-data"
 
@@ -9,6 +11,8 @@ import type {
 export const CLOCK_DAY_HOURS = 24
 
 export type DayLengthKind = "planet" | "dwarf" | "moon"
+
+export type DayLengthSort = "sun" | "rotation"
 
 export type DayLengthBody = {
   id: string
@@ -18,6 +22,9 @@ export type DayLengthBody = {
   parentName: string | null
   /** Sidereal rotation period in hours. Negative means it spins the other way. */
   rotationPeriodH: number
+  /** AU from the Sun. A moon uses its parent's distance. Missing data sorts last. */
+  sunDistanceAu: number
+  diskSrc: string
 }
 
 export type DayLengthKindCount = {
@@ -26,7 +33,7 @@ export type DayLengthKindCount = {
 }
 
 export type DayLengthModel = {
-  /** Worlds with a measured spin, fastest first. */
+  /** Worlds with a measured spin, in catalog order. */
   bodies: DayLengthBody[]
   counts: Record<DayLengthKind, DayLengthKindCount>
 }
@@ -41,6 +48,17 @@ const KIND_VISIBILITY_KEY: Record<DayLengthKind, keyof DayLengthVisibility> = {
   planet: "planets",
   dwarf: "dwarfs",
   moon: "moons",
+}
+
+function finiteNumber(value: number | null | undefined): number | null {
+  if (value == null || !Number.isFinite(value)) return null
+  return value
+}
+
+function diskKind(kind: DayLengthKind): SizeBodyKind {
+  if (kind === "dwarf") return "dwarf"
+  if (kind === "moon") return "moon"
+  return "planet"
 }
 
 function measuredSpin(body: CatalogBody): number | null {
@@ -61,11 +79,16 @@ function pushBodies(
   out: DayLengthBody[],
   bodies: CatalogBody[],
   kind: DayLengthKind,
-  hostNames: ReadonlyMap<string, string>
+  hostNames: ReadonlyMap<string, string>,
+  sunDistanceById: ReadonlyMap<string, number>
 ) {
   for (const body of bodies) {
     const rotationPeriodH = measuredSpin(body)
     if (rotationPeriodH == null) continue
+    const ownAu = finiteNumber(body.elements?.a_au ?? null)
+    const parentAu =
+      kind === "moon" ? sunDistanceById.get(body.parent_id ?? "") : undefined
+    const sunDistanceAu = parentAu ?? ownAu ?? Number.POSITIVE_INFINITY
     const parentName =
       kind === "moon" ? (hostNames.get(body.parent_id ?? "") ?? null) : null
     out.push({
@@ -74,6 +97,8 @@ function pushBodies(
       kind,
       parentName,
       rotationPeriodH,
+      sunDistanceAu,
+      diskSrc: bodyDiskSrc(body.name, diskKind(kind)),
     })
   }
 }
@@ -84,17 +109,17 @@ export function buildDayLengthModel(data: SolarSystemJson): DayLengthModel {
   const dwarfs = data.categories.dwarf_planets ?? []
   const moons = data.categories.moons ?? []
   const hostNames = new Map<string, string>()
-  for (const host of [...planets, ...dwarfs]) hostNames.set(host.id, host.name)
+  const sunDistanceById = new Map<string, number>()
+  for (const host of [...planets, ...dwarfs]) {
+    hostNames.set(host.id, host.name)
+    const au = finiteNumber(host.elements?.a_au ?? null)
+    if (au != null) sunDistanceById.set(host.id, au)
+  }
 
   const bodies: DayLengthBody[] = []
-  pushBodies(bodies, planets, "planet", hostNames)
-  pushBodies(bodies, dwarfs, "dwarf", hostNames)
-  pushBodies(bodies, moons, "moon", hostNames)
-  bodies.sort((a, b) => {
-    const period = Math.abs(a.rotationPeriodH) - Math.abs(b.rotationPeriodH)
-    if (period !== 0) return period
-    return a.name.localeCompare(b.name)
-  })
+  pushBodies(bodies, planets, "planet", hostNames, sunDistanceById)
+  pushBodies(bodies, dwarfs, "dwarf", hostNames, sunDistanceById)
+  pushBodies(bodies, moons, "moon", hostNames, sunDistanceById)
 
   return {
     bodies,
@@ -104,6 +129,27 @@ export function buildDayLengthModel(data: SolarSystemJson): DayLengthModel {
       moon: countKind(moons),
     },
   }
+}
+
+/** Closest to the Sun, or shortest rotation. Ties break by name. */
+export function sortDayLengthBodies(
+  bodies: readonly DayLengthBody[],
+  sort: DayLengthSort
+): DayLengthBody[] {
+  return [...bodies].sort((a, b) => {
+    if (sort === "sun") {
+      const aMissing = !Number.isFinite(a.sunDistanceAu)
+      const bMissing = !Number.isFinite(b.sunDistanceAu)
+      if (aMissing !== bMissing) return aMissing ? 1 : -1
+      if (!aMissing && a.sunDistanceAu !== b.sunDistanceAu) {
+        return a.sunDistanceAu - b.sunDistanceAu
+      }
+      return a.name.localeCompare(b.name)
+    }
+    const period = Math.abs(a.rotationPeriodH) - Math.abs(b.rotationPeriodH)
+    if (period !== 0) return period
+    return a.name.localeCompare(b.name)
+  })
 }
 
 export function visibleDayLengthBodies(
@@ -152,6 +198,18 @@ export function siderealClockParts(periodH: number): SiderealClockParts | null {
 
 function clockUnit(value: number, singular: string, plural: string): string {
   return `${value.toLocaleString("en-US")} ${value === 1 ? singular : plural}`
+}
+
+/** Short label under the name, such as "9.9 hrs" or "24 hrs". Uses the absolute period. */
+export function formatRotationHours(periodH: number): string {
+  const hours = Math.abs(periodH)
+  if (!Number.isFinite(hours) || hours === 0) return "unknown"
+  const rounded = hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours)
+  const text = rounded.toLocaleString("en-US", {
+    maximumFractionDigits: Number.isInteger(rounded) ? 0 : 1,
+    minimumFractionDigits: 0,
+  })
+  return `${text} ${rounded === 1 ? "hr" : "hrs"}`
 }
 
 /** "23 hours, 56 minutes, and 4 seconds" from a sidereal period in hours. */

@@ -8,7 +8,9 @@ import {
 import {
   buildDayLengthModel,
   resolveDayLengthBodyId,
+  sortDayLengthBodies,
   visibleDayLengthBodies,
+  type DayLengthSort,
   type DayLengthVisibility,
 } from "@/lib/solar-system/day-length/day-length-model"
 import {
@@ -21,6 +23,7 @@ import { DayLengthKindsSidebar } from "./-components/day-length-kinds-sidebar"
 import { DayLengthLessonSidebar } from "./-components/day-length-lesson-sidebar"
 import { DayLengthTimeBar } from "./-components/day-length-time-bar"
 import {
+  dayLengthSortFromSearch,
   parseDayLengthRouteSearch,
   serializeDayLengthPageSearch,
   visibilityFromSearch,
@@ -61,8 +64,12 @@ function DayLengthPage() {
   const [lineupToken, setLineupToken] = useState(0)
 
   const visibility = visibilityFromSearch(search)
+  const sort = dayLengthSortFromSearch(search)
   const selectedBodyId = resolveDayLengthBodyId(model, search.body)
-  const visible = visibleDayLengthBodies(model, visibility)
+  const visible = sortDayLengthBodies(
+    visibleDayLengthBodies(model, visibility),
+    sort
+  )
   const selected =
     model.bodies.find((body) => body.id === selectedBodyId) ?? null
   const preset =
@@ -71,18 +78,20 @@ function DayLengthPage() {
 
   const replaceSearch = (
     nextVisibility: DayLengthVisibility,
-    nextBodyId: string | null
+    nextBodyId: string | null,
+    nextSort: DayLengthSort = sort
   ) => {
     const next = serializeDayLengthPageSearch({
       selectedBodyId: nextBodyId,
       visibility: nextVisibility,
+      sort: nextSort,
     })
     if (deepEqual(next, search)) return
     void navigate({ replace: true, search: next })
   }
 
   return (
-    <div className="min-h-[calc(100svh-var(--app-header-h))] w-full px-4 pt-4 pb-8">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden px-4 pt-4 pb-4">
       <h1 className="sr-only">Day length</h1>
       <DayLengthLessonSidebar
         body={selected}
@@ -91,12 +100,14 @@ function DayLengthPage() {
       <DayLengthKindsSidebar
         model={model}
         visibility={visibility}
+        sort={sort}
         onVisibilityChange={(next) => replaceSearch(next, selectedBodyId)}
+        onSort={(next) => replaceSearch(visibility, selectedBodyId, next)}
       />
-      <p className="mb-3 max-w-xl text-sm text-muted-foreground">
+      <p className="mb-3 max-w-xl shrink-0 text-sm text-muted-foreground">
         Press play. When a mark returns to the top, that world has spun once.
       </p>
-      <div className="sticky top-0 z-10 -mx-4 mb-4 flex justify-center bg-background/95 px-4 py-2 backdrop-blur-sm">
+      <div className="mb-4 flex shrink-0 justify-center">
         <DayLengthTimeBar
           paused={paused}
           speedIndex={speedIndex}
@@ -105,14 +116,16 @@ function DayLengthPage() {
           onLineup={() => setLineupToken((token) => token + 1)}
         />
       </div>
-      <DayLengthGrid
-        bodies={visible}
-        paused={paused}
-        simSecondsPerWallSecond={preset.simSecondsPerWallSecond}
-        lineupToken={lineupToken}
-        selectedId={selectedBodyId}
-        onSelect={(id) => replaceSearch(visibility, id)}
-      />
+      <div className="min-h-0 flex-1">
+        <DayLengthGrid
+          bodies={visible}
+          paused={paused}
+          simSecondsPerWallSecond={preset.simSecondsPerWallSecond}
+          lineupToken={lineupToken}
+          selectedId={selectedBodyId}
+          onSelect={(id) => replaceSearch(visibility, id)}
+        />
+      </div>
     </div>
   )
 }

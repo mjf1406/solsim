@@ -1,5 +1,8 @@
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
-import type { DayLengthVisibility } from "@/lib/solar-system/day-length/day-length-model"
+import type {
+  DayLengthSort,
+  DayLengthVisibility,
+} from "@/lib/solar-system/day-length/day-length-model"
 
 /** Validated `/solar-system/day-length` search. Omitted fields use the defaults. */
 export type DayLengthRouteSearch = {
@@ -11,6 +14,8 @@ export type DayLengthRouteSearch = {
   dwarfs?: "on"
   /** Omitted means moons are hidden. */
   moons?: "on"
+  /** Omitted means distance from the Sun. */
+  sort?: "rotation"
 }
 
 /** Minimal search for links. Planets on, Earth selected. */
@@ -77,7 +82,14 @@ export function parseDayLengthRouteSearch(
   if (search.planets === "off") out.planets = "off"
   if (search.dwarfs === "on") out.dwarfs = "on"
   if (search.moons === "on") out.moons = "on"
+  if (search.sort === "rotation") out.sort = "rotation"
   return out
+}
+
+export function dayLengthSortFromSearch(
+  search: DayLengthRouteSearch
+): DayLengthSort {
+  return search.sort === "rotation" ? "rotation" : "sun"
 }
 
 export function visibilityFromSearch(
@@ -93,6 +105,7 @@ export function visibilityFromSearch(
 export function serializeDayLengthPageSearch(state: {
   selectedBodyId: string | null
   visibility: DayLengthVisibility
+  sort: DayLengthSort
 }): DayLengthRouteSearch {
   const out: DayLengthRouteSearch = {}
   if (state.selectedBodyId && state.selectedBodyId !== EARTH_CATALOG_ID) {
@@ -101,5 +114,6 @@ export function serializeDayLengthPageSearch(state: {
   if (!state.visibility.planets) out.planets = "off"
   if (state.visibility.dwarfs) out.dwarfs = "on"
   if (state.visibility.moons) out.moons = "on"
+  if (state.sort === "rotation") out.sort = "rotation"
   return out
 }

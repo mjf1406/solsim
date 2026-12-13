@@ -5,6 +5,7 @@ import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import {
   cycleDayLengthVisibility,
   dayLengthPresetLabel,
+  dayLengthSortFromSearch,
   parseDayLengthRouteSearch,
   serializeDayLengthPageSearch,
   visibilityFromSearch,
@@ -19,10 +20,12 @@ describe("parseDayLengthRouteSearch", () => {
       dwarfs: false,
       moons: false,
     })
+    expect(dayLengthSortFromSearch(parsed)).toBe("sun")
     expect(
       serializeDayLengthPageSearch({
         selectedBodyId: EARTH_CATALOG_ID,
         visibility: visibilityFromSearch(parsed),
+        sort: "sun",
       })
     ).toEqual({})
   })
@@ -31,6 +34,7 @@ describe("parseDayLengthRouteSearch", () => {
     const state = {
       selectedBodyId: "301",
       visibility: { planets: false, dwarfs: true, moons: true },
+      sort: "sun" as const,
     }
     const serialized = serializeDayLengthPageSearch(state)
     expect(serialized).toEqual({
@@ -52,9 +56,24 @@ describe("parseDayLengthRouteSearch", () => {
         planets: "yes",
         dwarfs: "off",
         moons: "on",
+        sort: "fast",
         extra: "nope",
       })
     ).toEqual({ moons: "on" })
+  })
+
+  it("keeps a rotation sort and drops the sun default", () => {
+    const state = {
+      selectedBodyId: EARTH_CATALOG_ID,
+      visibility: { planets: true, dwarfs: false, moons: false },
+      sort: "rotation" as const,
+    }
+    const serialized = serializeDayLengthPageSearch(state)
+    expect(serialized).toEqual({ sort: "rotation" })
+    expect(parseDayLengthRouteSearch(serialized)).toEqual(serialized)
+    expect(dayLengthSortFromSearch(parseDayLengthRouteSearch(serialized))).toBe(
+      "rotation"
+    )
   })
 
   it("cycles kind presets from the planets default", () => {

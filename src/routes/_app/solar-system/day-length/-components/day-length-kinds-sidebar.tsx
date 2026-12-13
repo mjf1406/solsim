@@ -5,9 +5,11 @@ import {
   BodyTypeDisplayCollapsible,
   type BodyTypeDisplayRow,
 } from "@/components/solar-system/body-type-display-collapsible"
+import { Button } from "@/components/ui/button"
 import type {
   DayLengthKindCount,
   DayLengthModel,
+  DayLengthSort,
   DayLengthVisibility,
 } from "@/lib/solar-system/day-length/day-length-model"
 import {
@@ -38,11 +40,15 @@ function omittedNote(count: DayLengthKindCount): string | undefined {
 export function DayLengthKindsSidebar({
   model,
   visibility,
+  sort,
   onVisibilityChange,
+  onSort,
 }: {
   model: DayLengthModel
   visibility: DayLengthVisibility
+  sort: DayLengthSort
   onVisibilityChange: (visibility: DayLengthVisibility) => void
+  onSort: (sort: DayLengthSort) => void
 }) {
   const { rightSidebarContentMount } = useAppHeaderSlots()
   if (!rightSidebarContentMount) return null
@@ -67,23 +73,43 @@ export function DayLengthKindsSidebar({
   )
 
   return createPortal(
-    <BodyTypeDisplayCollapsible
-      title="Worlds"
-      modeButtonWidthRef={DAY_LENGTH_PRESET_BUTTON_WIDTH_REF}
-      modeButtonLabel={label}
-      cycleAriaLabel={`Cycle which worlds are shown (currently ${label})`}
-      onCycleMode={() =>
-        onVisibilityChange(cycleDayLengthVisibility(visibility))
-      }
-      rows={rows}
-      defaultOpen
-      expandedHelp={
-        <p className="text-xs leading-snug text-sidebar-foreground/80">
-          Only worlds with a measured spin are shown. One clock spins every
-          mark.
-        </p>
-      }
-    />,
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={sort === "sun" ? "default" : "outline"}
+          onClick={() => onSort("sun")}
+        >
+          From the Sun
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={sort === "rotation" ? "default" : "outline"}
+          onClick={() => onSort("rotation")}
+        >
+          By rotation
+        </Button>
+      </div>
+      <BodyTypeDisplayCollapsible
+        title="Worlds"
+        modeButtonWidthRef={DAY_LENGTH_PRESET_BUTTON_WIDTH_REF}
+        modeButtonLabel={label}
+        cycleAriaLabel={`Cycle which worlds are shown (currently ${label})`}
+        onCycleMode={() =>
+          onVisibilityChange(cycleDayLengthVisibility(visibility))
+        }
+        rows={rows}
+        defaultOpen
+        expandedHelp={
+          <p className="text-xs leading-snug text-sidebar-foreground/80">
+            Only worlds with a measured spin are shown. One clock spins every
+            mark.
+          </p>
+        }
+      />
+    </div>,
     rightSidebarContentMount
   )
 }

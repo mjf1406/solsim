@@ -1,26 +1,41 @@
-import { useCallback, useEffect, useRef } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 
+import { dayLengthGridLayout } from "@/lib/solar-system/day-length/day-length-grid-layout"
 import {
   completedSpins,
+  formatRotationHours,
   spinTurns,
   type DayLengthBody,
 } from "@/lib/solar-system/day-length/day-length-model"
 import { cn } from "@/lib/utils"
 
 type DiskNodes = {
-  mark: SVGGElement
+  rotator: HTMLDivElement
   count: HTMLSpanElement
 }
 
-function spinCountLabel(count: number): string {
-  if (count === 1) return "1 spin"
-  return `${count.toLocaleString("en-US")} spins`
+function rotationCountLabel(count: number): string {
+  if (count === 1) return "1 rotation"
+  return `${count.toLocaleString("en-US")} rotations`
+}
+
+function metaLine(body: DayLengthBody): string {
+  const parts: string[] = []
+  if (body.kind === "moon" && body.parentName) parts.push(body.parentName)
+  if (body.rotationPeriodH < 0) parts.push("Other way")
+  return parts.join(" · ")
 }
 
 function paintDisk(body: DayLengthBody, nodes: DiskNodes, timeSec: number) {
   const turns = spinTurns(body.rotationPeriodH, timeSec)
-  nodes.mark.style.transform = `rotate(${turns * 360}deg)`
-  nodes.count.textContent = spinCountLabel(
+  nodes.rotator.style.transform = `rotate(${turns * 360}deg)`
+  nodes.count.textContent = rotationCountLabel(
     completedSpins(body.rotationPeriodH, timeSec)
   )
 }
@@ -28,89 +43,107 @@ function paintDisk(body: DayLengthBody, nodes: DiskNodes, timeSec: number) {
 function SpinDisk({
   body,
   selected,
+  scroll,
   onSelect,
   register,
 }: {
   body: DayLengthBody
   selected: boolean
+  scroll: boolean
   onSelect: (id: string) => void
   register: (id: string, nodes: DiskNodes | null) => void
 }) {
-  const markRef = useRef<SVGGElement>(null)
+  const rotatorRef = useRef<HTMLDivElement>(null)
   const countRef = useRef<HTMLSpanElement>(null)
-  const backward = body.rotationPeriodH < 0
+  const meta = metaLine(body)
 
   useEffect(() => {
-    const mark = markRef.current
+    const rotator = rotatorRef.current
     const count = countRef.current
-    if (!mark || !count) return
-    register(body.id, { mark, count })
+    if (!rotator || !count) return
+    register(body.id, { rotator, count })
     return () => register(body.id, null)
   }, [body.id, register])
 
   return (
-    <li>
+    <li className="min-h-0 min-w-0">
       <button
         type="button"
         data-body-id={body.id}
         aria-pressed={selected}
         onClick={() => onSelect(body.id)}
         className={cn(
-          "flex w-28 flex-col items-center gap-1 rounded-xl px-2 py-2 text-center ring-ring outline-none",
+          "flex w-full flex-col items-center gap-1 rounded-xl px-2 py-2 text-center ring-ring outline-none",
           "hover:bg-muted/70 focus-visible:ring-2",
-          selected && "bg-primary/10 ring-2 ring-primary"
+          selected && "bg-primary/10 ring-2 ring-primary",
+          scroll ? "h-auto" : "h-full min-h-0"
         )}
       >
-        <svg viewBox="0 0 100 100" className="size-24" aria-hidden>
-          <circle
-            cx="50"
-            cy="50"
-            r="46"
-            className="fill-muted stroke-border"
-            strokeWidth="2"
-          />
-          <line
-            x1="50"
-            y1="6"
-            x2="50"
-            y2="16"
-            className="stroke-foreground"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <g
-            ref={markRef}
-            className="origin-[50px_50px] [transform-box:view-box]"
+        <div
+          className={cn(
+            "flex w-full items-center justify-center",
+            scroll ? "shrink-0" : "min-h-0 flex-1"
+          )}
+          style={scroll ? undefined : { containerType: "size" }}
+        >
+          <div
+            className={cn(
+              "relative aspect-square max-w-full overflow-hidden rounded-full bg-muted ring-1 ring-border",
+              scroll
+                ? "w-full"
+                : "h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)]"
+            )}
           >
-            <line
-              x1="50"
-              y1="50"
-              x2="50"
-              y2="14"
-              className="stroke-primary"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <circle cx="50" cy="16" r="4" className="fill-primary" />
-          </g>
-          <circle cx="50" cy="50" r="3" className="fill-foreground" />
-        </svg>
-        <span className="text-sm leading-tight font-medium">{body.name}</span>
-        {body.kind === "moon" && body.parentName ? (
-          <span className="text-[11px] leading-tight text-muted-foreground">
-            {body.parentName}
-          </span>
-        ) : null}
-        {backward ? (
-          <span className="text-[11px] leading-none text-muted-foreground">
-            Other way
-          </span>
-        ) : null}
+            <div ref={rotatorRef} className="size-full origin-center">
+              <img
+                src={body.diskSrc}
+                alt=""
+                draggable={false}
+                className="size-full object-cover"
+              />
+              <svg
+                viewBox="0 0 100 100"
+                className="pointer-events-none absolute inset-0 size-full"
+                aria-hidden
+              >
+                <line
+                  x1="50"
+                  y1="50"
+                  x2="50"
+                  y2="14"
+                  className="stroke-background"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="50"
+                  y1="50"
+                  x2="50"
+                  y2="14"
+                  className="stroke-primary"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                <circle cx="50" cy="16" r="5.5" className="fill-background" />
+                <circle cx="50" cy="16" r="4" className="fill-primary" />
+              </svg>
+            </div>
+          </div>
+        </div>
+        <span className="shrink-0 text-sm leading-tight font-medium">
+          {body.name}
+        </span>
+        <span className="shrink-0 text-xs leading-tight text-muted-foreground tabular-nums">
+          {formatRotationHours(body.rotationPeriodH)}
+        </span>
+        <span className="min-h-[1lh] shrink-0 text-[11px] leading-tight text-muted-foreground">
+          {meta || "\u00a0"}
+        </span>
         <span
           ref={countRef}
-          className="text-xs text-muted-foreground tabular-nums"
+          className="shrink-0 text-xs leading-tight text-muted-foreground tabular-nums"
         >
-          0 spins
+          0 rotations
         </span>
       </button>
     </li>
@@ -132,16 +165,39 @@ export function DayLengthGrid({
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
+  const frameRef = useRef<HTMLDivElement>(null)
   const nodesRef = useRef(new Map<string, DiskNodes>())
   const timeRef = useRef(0)
   const bodiesRef = useRef(bodies)
   bodiesRef.current = bodies
   const appliedLineup = useRef(lineupToken)
+  const [layout, setLayout] = useState({ columns: 1, scroll: false })
 
   const register = useCallback((id: string, nodes: DiskNodes | null) => {
     if (nodes) nodesRef.current.set(id, nodes)
     else nodesRef.current.delete(id)
   }, [])
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const measure = () => {
+      const next = dayLengthGridLayout(
+        bodies.length,
+        frame.clientWidth,
+        frame.clientHeight
+      )
+      setLayout((prev) =>
+        prev.columns === next.columns && prev.scroll === next.scroll
+          ? prev
+          : next
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [bodies.length])
 
   useEffect(() => {
     if (appliedLineup.current !== lineupToken) {
@@ -182,17 +238,34 @@ export function DayLengthGrid({
     )
   }
 
+  const rows = Math.ceil(bodies.length / layout.columns)
+
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Worlds by spin">
-      {bodies.map((body) => (
-        <SpinDisk
-          key={body.id}
-          body={body}
-          selected={body.id === selectedId}
-          onSelect={onSelect}
-          register={register}
-        />
-      ))}
-    </ul>
+    <div
+      ref={frameRef}
+      className={cn("h-full min-h-0", layout.scroll && "overflow-y-auto")}
+    >
+      <ul
+        className={cn("grid gap-2", layout.scroll ? "h-auto" : "h-full")}
+        style={{
+          gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
+          gridTemplateRows: layout.scroll
+            ? undefined
+            : `repeat(${rows}, minmax(0, 1fr))`,
+        }}
+        aria-label="Worlds by rotation"
+      >
+        {bodies.map((body) => (
+          <SpinDisk
+            key={body.id}
+            body={body}
+            selected={body.id === selectedId}
+            scroll={layout.scroll}
+            onSelect={onSelect}
+            register={register}
+          />
+        ))}
+      </ul>
+    </div>
   )
 }
