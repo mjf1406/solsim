@@ -20,7 +20,7 @@ const POPOVER_CLASS =
   "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
 
 const AXIAL_TILT_GLOSSARY =
-  "The angle between a world's spin axis and straight up from its orbit. Zero means the axis stands straight up. Earth is tilted about 23 degrees, and that tilt is why the seasons swap."
+  "The angle between a world's spin axis and straight up from its orbit. Zero means the axis stands straight up. Earth is tilted about 23.4 degrees, and that tilt is why the seasons swap."
 
 function LessonPiece({ piece }: { piece: TiltLessonPiece }) {
   if (piece.kind === "text") return <>{piece.text}</>

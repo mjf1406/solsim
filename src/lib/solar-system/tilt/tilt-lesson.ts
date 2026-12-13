@@ -48,24 +48,33 @@ function text(value: string): TiltLessonPiece {
 
 const tiltKeyword: TiltLessonPiece = { kind: "keyword", word: "axial tilt" }
 
+export function formatTiltNumber(deg: number): string {
+  const n = Math.round(deg * 10) / 10
+  return n.toFixed(1)
+}
+
 export function formatTiltDegrees(deg: number): string {
-  const n = Math.round(deg)
-  return `${n} ${n === 1 ? "degree" : "degrees"}`
+  const label = formatTiltNumber(deg)
+  const n = Number(label)
+  return `${label} ${n === 1 ? "degree" : "degrees"}`
 }
 
 function aboutTilt(deg: number): string {
   return `about ${formatTiltDegrees(deg)}`
 }
 
-function customEffect(shownTiltDeg: number): string {
-  const n = Math.round(shownTiltDeg)
+function customEffect(shownTiltDeg: number, catalogId: string): string {
+  const at = `At ${formatTiltDegrees(shownTiltDeg)}`
+  const earth = catalogId === EARTH_CATALOG_ID
   if (fromUprightDeg(shownTiltDeg) < 1) {
-    return `At ${formatTiltDegrees(n)}, both hemispheres get the same sunlight all year. Seasons from tilt go away.`
+    const sunlight = `${at}, both hemispheres get the same sunlight all year.`
+    return earth ? `${sunlight} Seasons from tilt go away.` : sunlight
   }
   if (classifyTilt(shownTiltDeg) === "sideways") {
-    return `At ${formatTiltDegrees(n)}, one pole points at the Sun for about half the year.`
+    return `${at}, one pole points at the Sun for about half the year.`
   }
-  return `At ${formatTiltDegrees(n)}, one hemisphere leans toward the Sun for part of the year. That half has summer.`
+  const lean = `${at}, one hemisphere leans toward the Sun for part of the year.`
+  return earth ? `${lean} That half has summer.` : lean
 }
 
 function classifierSentence(
@@ -75,17 +84,17 @@ function classifierSentence(
 ): string {
   const tiltClass = classifyTilt(obliquityDeg)
   if (tiltClass === "upright") {
-    return `${nameStart} is almost straight up. Its tilt does not make strong seasons.`
+    return `${nameStart} is almost straight up.`
   }
   if (tiltClass === "upsideDown") {
-    const few = Math.round(Math.min(obliquityDeg, 180 - obliquityDeg))
-    return `${nameStart} is almost upside down, and it spins the other way. The axis is only about ${formatTiltDegrees(few)} from straight up, so the tilt does not make strong seasons.`
+    const few = Math.min(obliquityDeg, 180 - obliquityDeg)
+    return `${nameStart} is almost upside down, so it spins the other way. The axis is only about ${formatTiltDegrees(few)} from straight up.`
   }
   if (tiltClass === "earthlike") {
     if (catalogId === EARTH_CATALOG_ID) {
       return "One hemisphere leans toward the Sun for part of the year. That half has summer."
     }
-    return `${nameStart} is tilted, like Earth. One hemisphere leans toward the Sun for part of the year.`
+    return `${nameStart} is tilted, like Earth.`
   }
   const spin = mentionsRetrogradeSpin(obliquityDeg)
     ? " It also spins the other way."
@@ -155,7 +164,7 @@ export function tiltLesson(input: TiltLessonInput): TiltLesson {
     } else {
       paragraphs.push([text(setTo)])
     }
-    paragraphs.push([text(customEffect(input.shownTiltDeg))])
+    paragraphs.push([text(customEffect(input.shownTiltDeg, input.catalogId))])
     paragraphs.push([
       text(
         `The real tilt is ${aboutTilt(input.realTiltDeg)}. Reset the slider to use it.`

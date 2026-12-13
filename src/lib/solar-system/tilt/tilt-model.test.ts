@@ -9,7 +9,6 @@ import {
   DECEMBER_SOLSTICE_DAY,
   DEFAULT_TILT_DAY,
   JUNE_SOLSTICE_DAY,
-  MARS_CATALOG_ID,
   MARCH_EQUINOX_DAY,
   SEPTEMBER_EQUINOX_DAY,
   classifyTilt,
@@ -69,9 +68,9 @@ describe("collectTiltBodies", () => {
       "Pluto",
       "Moon",
     ])
-    const mars = bodies.find((item) => item.catalogId === MARS_CATALOG_ID)
+    const mars = bodies.find((item) => item.name === "Mars")
     const earth = bodies.find((item) => item.catalogId === EARTH_CATALOG_ID)
-    expect(mars?.artTiltDeg).toBe(25.19)
+    expect(mars?.artTiltDeg).toBe(0)
     expect(earth?.artTiltDeg).toBe(0)
     expect(bodies.find((item) => item.name === "Moon")?.sunDistanceAu).toBe(1)
     expect(bodies.find((item) => item.name === "Moon")?.parentName).toBe(
@@ -95,7 +94,7 @@ describe("collectTiltBodies", () => {
       "Pluto",
     ])
     const mars = bodies.find((item) => item.name === "Mars")
-    expect(mars?.artTiltDeg).toBe(mars?.obliquityDeg)
+    expect(mars?.artTiltDeg).toBe(0)
     expect(bodies.find((item) => item.name === "Earth")?.artTiltDeg).toBe(0)
     expect(bodies.some((item) => item.name === "Ceres")).toBe(false)
     expect(bodies.some((item) => item.name === "Io")).toBe(false)
@@ -103,9 +102,9 @@ describe("collectTiltBodies", () => {
 })
 
 describe("diskRotationDeg", () => {
-  it("leaves Mars unrotated at its real tilt and stands it up at 0", () => {
-    expect(diskRotationDeg(25.19, 25.19)).toBe(0)
-    expect(diskRotationDeg(0, 25.19)).toBe(-25.19)
+  it("rotates Mars with the axis because the drawing stands upright", () => {
+    expect(diskRotationDeg(25.19, 0)).toBe(25.19)
+    expect(diskRotationDeg(0, 0)).toBe(0)
   })
 
   it("rotates an upright picture by the full angle", () => {

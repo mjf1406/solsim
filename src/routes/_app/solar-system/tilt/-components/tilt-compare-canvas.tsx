@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react"
 
+import { formatTiltNumber } from "@/lib/solar-system/tilt/tilt-lesson"
 import {
   shownTiltDeg,
   tiltDegFromPointer,
@@ -164,7 +165,7 @@ export function TiltCompareCanvas({
                       {body.name}
                     </span>
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      {Math.round(shown)}°{custom ? " set" : ""}
+                      {formatTiltNumber(shown)}°{custom ? " set" : ""}
                     </span>
                   </button>
                 </li>

@@ -3,9 +3,11 @@ import { createPortal } from "react-dom"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
+import { formatTiltNumber } from "@/lib/solar-system/tilt/tilt-lesson"
 import {
   TILT_SLIDER_MAX,
   TILT_SLIDER_MIN,
+  shownTiltDeg,
   sliderTiltDeg,
   type TiltBody,
   type TiltOverrides,
@@ -35,10 +37,9 @@ export function TiltControlsSidebar({
   if (!rightSidebarContentMount || !selected) return null
 
   const custom = overrides[selected.catalogId] != null
-  const slider = sliderTiltDeg(
-    selected.obliquityDeg,
-    overrides[selected.catalogId]
-  )
+  const override = overrides[selected.catalogId]
+  const slider = sliderTiltDeg(selected.obliquityDeg, override)
+  const shown = shownTiltDeg(selected.obliquityDeg, override)
 
   return createPortal(
     <div className="flex flex-col gap-4 px-1">
@@ -60,7 +61,7 @@ export function TiltControlsSidebar({
         <div className="flex items-center justify-between gap-2 text-sm text-sidebar-foreground">
           <span>Tilt</span>
           <span className="tabular-nums">
-            {slider}°{custom ? " set" : ""}
+            {formatTiltNumber(shown)}°{custom ? " set" : ""}
           </span>
         </div>
         <Slider

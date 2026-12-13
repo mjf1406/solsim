@@ -6,9 +6,6 @@ import type {
   SolarSystemJson,
 } from "@/routes/_app/solar-system/size/-data"
 
-/** Mars's drawing already leans by its real tilt. Other drawings stand upright. */
-export const MARS_CATALOG_ID = "499"
-
 /**
  * Teaching year. 364 days puts the equinoxes and solstices on whole days:
  * March 79, June 170, September 261, December 352.
@@ -42,7 +39,7 @@ export type TiltBody = {
   obliquityDeg: number
   /**
    * Tilt already baked into the picture.
-   * Mars uses its catalog obliquity. Every other picture is 0.
+   * Every drawing stands upright, so this is 0.
    */
   artTiltDeg: number
   /** AU from the Sun. A moon uses its parent's distance. */
@@ -106,10 +103,6 @@ export function tiltDegFromPointer(dx: number, dy: number): number {
   const normalized = ((clockwise % 360) + 360) % 360
   if (normalized <= TILT_SLIDER_MAX) return Math.round(normalized)
   return normalized <= 270 ? TILT_SLIDER_MAX : TILT_SLIDER_MIN
-}
-
-export function artTiltDegFor(catalogId: string, obliquityDeg: number): number {
-  return catalogId === MARS_CATALOG_ID ? obliquityDeg : 0
 }
 
 export function classifyTilt(obliquityDeg: number): TiltClass {
@@ -205,7 +198,7 @@ function pushTiltBodies(
       name: body.name,
       kind,
       obliquityDeg,
-      artTiltDeg: artTiltDegFor(body.id, obliquityDeg),
+      artTiltDeg: 0,
       sunDistanceAu,
       parentName:
         kind === "moon" ? (hostNames.get(body.parent_id ?? "") ?? null) : null,

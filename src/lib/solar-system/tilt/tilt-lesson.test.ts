@@ -23,7 +23,7 @@ describe("tiltLesson", () => {
   it("explains Earth's seasons from the real tilt", () => {
     const text = lesson({ view: "seasons" })
     expect(text).toContain("axial tilt")
-    expect(text).toContain("about 23 degrees")
+    expect(text).toContain("about 23.4 degrees")
     expect(text).toContain("The tilt points the same way all year.")
     expect(text).toContain("That is summer there.")
     expect(text).toContain("Summer and winter swap.")
@@ -37,9 +37,9 @@ describe("tiltLesson", () => {
       shownTiltDeg: 0,
       custom: true,
     })
-    expect(text).toContain("You set Earth to 0 degrees.")
+    expect(text).toContain("You set Earth to 0.0 degrees.")
     expect(text).toContain("Seasons from tilt go away.")
-    expect(text).toContain("The real tilt is about 23 degrees.")
+    expect(text).toContain("The real tilt is about 23.4 degrees.")
   })
 
   it("marks a compare-view override as a made-up tilt", () => {
@@ -61,9 +61,11 @@ describe("tiltLesson", () => {
       shownTiltDeg: 177.36,
       realTiltDeg: 177.36,
     })
-    expect(text).toContain("Venus is almost upside down")
-    expect(text).toContain("spins the other way")
-    expect(text).toContain("does not make strong seasons")
+    expect(text).toContain(
+      "Venus is almost upside down, so it spins the other way."
+    )
+    expect(text).toContain("about 2.6 degrees from straight up")
+    expect(text.toLowerCase()).not.toMatch(/season|summer|winter/)
   })
 
   it("calls Uranus on its side without a backwards-spin sentence", () => {
@@ -101,6 +103,37 @@ describe("tiltLesson", () => {
       realTiltDeg: 6.68,
     })
     expect(text).toContain("The Moon is almost straight up.")
-    expect(text).toContain("does not make strong seasons")
+    expect(text.toLowerCase()).not.toMatch(/season|summer|winter/)
+  })
+
+  it("does not talk about seasons for Mars", () => {
+    const text = lesson({
+      view: "compare",
+      name: "Mars",
+      catalogId: "499",
+      shownTiltDeg: 25.19,
+      realTiltDeg: 25.19,
+    })
+    expect(text).toContain("about 25.2 degrees")
+    expect(text).toContain("Mars is tilted, like Earth.")
+    expect(text.toLowerCase()).not.toMatch(/season|summer|winter/)
+
+    const madeUp = lesson({
+      view: "compare",
+      name: "Mars",
+      catalogId: "499",
+      shownTiltDeg: 0,
+      realTiltDeg: 25.19,
+      custom: true,
+    })
+    expect(madeUp).toContain("both hemispheres get the same sunlight all year")
+    expect(madeUp.toLowerCase()).not.toMatch(/season|summer|winter/)
+  })
+
+  it("still explains seasons for Earth on the compare page", () => {
+    const text = lesson({ view: "compare" })
+    expect(text).toContain("about 23.4 degrees")
+    expect(text).toContain("That half has summer.")
+    expect(text).toContain("That tilt is why Earth has seasons.")
   })
 })
