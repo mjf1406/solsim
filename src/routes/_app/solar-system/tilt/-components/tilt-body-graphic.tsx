@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils"
 /** Axis length compared with the disk box. Gold and the dashed line share this reach. */
 export const TILT_AXIS_SCALE = 1.35
 
+/** Disk width compared with the box. The picture sits in the middle of the axis. */
+export const TILT_DISK_SCALE = 0.62
+
 /** Gold is north. Blue is south. The dashed line is straight up from the orbit. */
 export function TiltBodyGraphic({
   body,
@@ -14,6 +17,7 @@ export function TiltBodyGraphic({
   sizePx,
   tone,
   showUpright,
+  showEquator,
   nightCss,
 }: {
   body: TiltBody
@@ -21,11 +25,13 @@ export function TiltBodyGraphic({
   sizePx: number
   tone: "dark" | "light"
   showUpright?: boolean
+  /** White line through the middle, turned with the axis. */
+  showEquator?: boolean
   nightCss?: string
 }) {
   const rotation = diskRotationDeg(shownTiltDeg, body.artTiltDeg)
   const axis = sizePx * TILT_AXIS_SCALE
-  const disk = sizePx * 0.62
+  const disk = sizePx * TILT_DISK_SCALE
   const radius = axis / 2
   const theta = (shownTiltDeg * Math.PI) / 180
   const arcEndX = radius + radius * Math.sin(theta)
@@ -116,6 +122,15 @@ export function TiltBodyGraphic({
         />
         {nightCss ? (
           <div className="absolute inset-0" style={{ background: nightCss }} />
+        ) : null}
+        {showEquator ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ transform: `rotate(${shownTiltDeg}deg)` }}
+          >
+            <div className="absolute top-1/2 left-0 h-0.5 w-full -translate-y-1/2 bg-white/90" />
+          </div>
         ) : null}
       </div>
     </div>

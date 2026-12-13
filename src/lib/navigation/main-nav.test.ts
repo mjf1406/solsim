@@ -25,6 +25,10 @@ describe("mainNav", () => {
     ])
   })
 
+  it("lists teacher pages", () => {
+    expect(groupLabels("Teachers")).toEqual(["Scale prints", "Classroom demos"])
+  })
+
   it("marks the scale lesson as coming soon", () => {
     expect(groupByLabel("Lessons")?.items).toEqual([
       {

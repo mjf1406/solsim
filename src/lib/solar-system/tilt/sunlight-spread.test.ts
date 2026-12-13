@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vite-plus/test"
+
+import {
+  DIRECT_SUN_DEG,
+  INDIRECT_SUN_DEG,
+  STRAIGHT_DOWN_LIT_GROUND,
+  litGroundSize,
+} from "./sunlight-spread"
+
+describe("litGroundSize", () => {
+  it("starts at 100 when the light is straight down", () => {
+    expect(litGroundSize(DIRECT_SUN_DEG)).toBe(STRAIGHT_DOWN_LIT_GROUND)
+    expect(litGroundSize(0)).toBe(100)
+  })
+
+  it("grows as the light tilts, and indirect is bigger than direct", () => {
+    const direct = litGroundSize(DIRECT_SUN_DEG)
+    const indirect = litGroundSize(INDIRECT_SUN_DEG)
+    expect(indirect).toBeGreaterThan(direct)
+    expect(litGroundSize(30)).toBeGreaterThan(direct)
+    expect(litGroundSize(60)).toBeGreaterThan(indirect)
+  })
+})

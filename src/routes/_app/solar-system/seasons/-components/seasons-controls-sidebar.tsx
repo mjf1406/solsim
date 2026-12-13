@@ -15,19 +15,45 @@ export function SeasonsControlsSidebar({
   bodies,
   selected,
   overrides,
+  mode,
   onSelect,
   onTilt,
   onReset,
+  onOpenSandbox,
+  onBackToLesson,
 }: {
   bodies: TiltBody[]
   selected: TiltBody | null
   overrides: TiltOverrides
+  mode: "wizard" | "sandbox"
   onSelect: (catalogId: string) => void
   onTilt: (degrees: number) => void
   onReset: () => void
+  onOpenSandbox: () => void
+  onBackToLesson: () => void
 }) {
   const { rightSidebarContentMount } = useAppHeaderSlots()
-  if (!rightSidebarContentMount || !selected) return null
+  if (!rightSidebarContentMount) return null
+
+  if (mode === "wizard") {
+    return createPortal(
+      <div className="flex flex-col gap-3 px-1">
+        <h2 className="font-heading text-lg text-sidebar-foreground">
+          Sandbox
+        </h2>
+        <p className="text-sm leading-snug text-sidebar-foreground/85">
+          World and tilt controls stay locked during the lesson. Open the
+          sandbox to pick a world and change its tilt.
+        </p>
+        <Button type="button" size="sm" onClick={onOpenSandbox}>
+          Open sandbox
+        </Button>
+      </div>,
+      rightSidebarContentMount
+    )
+  }
+
+  if (!selected) return null
 
   const custom = overrides[selected.catalogId] != null
   const slider = sliderTiltDeg(
@@ -37,6 +63,15 @@ export function SeasonsControlsSidebar({
 
   return createPortal(
     <div className="flex flex-col gap-4 px-1">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-start"
+        onClick={onBackToLesson}
+      >
+        Back to guided lesson
+      </Button>
       <label className="flex flex-col gap-1 text-sm text-sidebar-foreground">
         World
         <select

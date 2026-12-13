@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router"
 interface TeacherResourceProps {
   title: string
   description: string
-  to: "/teachers/scale-prints"
+  to: "/teachers/scale-prints" | "/teachers/classroom-demos"
 }
 
 const resourceList: TeacherResourceProps[] = [
@@ -18,6 +18,12 @@ const resourceList: TeacherResourceProps[] = [
     description:
       "Print planets, moons, and the Sun to scale on standard paper—ready for classroom walls and hands-on comparison.",
     to: "/teachers/scale-prints",
+  },
+  {
+    title: "Classroom demos",
+    description:
+      "Flashlight and heater setups that show direct and indirect sunlight, with the distance kept the same.",
+    to: "/teachers/classroom-demos",
   },
 ]
 
@@ -29,10 +35,10 @@ export const TeachersSection = () => {
       </h2>
 
       <h2 className="mb-4 text-center text-3xl font-bold md:text-4xl">
-        Printable classroom materials
+        Classroom materials
       </h2>
       <h3 className="mx-auto mb-8 text-center text-xl text-muted-foreground md:w-1/2">
-        Worksheets and cutouts that pair with the interactive models—same
+        Printouts and short demos that pair with the interactive models—same
         concepts, ready for off-screen learning.
       </h3>
 

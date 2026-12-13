@@ -197,6 +197,29 @@
   }
 }
 
+@keyframes seasons-page-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+.seasons-page-shake {
+  animation: seasons-page-shake 500ms ease-in-out;
+}
+
 .selection-attention-beam-line {
   animation: selection-attention-beam-draw 520ms ease-out forwards;
 }
@@ -206,6 +229,10 @@
     animation: none !important;
     stroke-dashoffset: 0 !important;
     opacity: 0.45;
+  }
+
+  .seasons-page-shake {
+    animation: none !important;
   }
 }
 

@@ -1,0 +1,161 @@
+import { createFileRoute, Link } from "@tanstack/react-router"
+
+import { Button } from "@/components/ui/button"
+import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
+
+import { FooterSection } from "../../-home-components/footer"
+
+export const Route = createFileRoute("/_web/teachers/classroom-demos/")({
+  component: ClassroomDemosPage,
+})
+
+function ClassroomDemosPage() {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col items-stretch gap-8">
+      <article className="w-full space-y-10 px-0 pt-2 pb-14">
+        <header className="space-y-3">
+          <p className="font-heading text-sm font-medium tracking-wide text-muted-foreground">
+            Teachers
+          </p>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+            Classroom demos
+          </h1>
+          <p className="max-w-2xl leading-relaxed text-muted-foreground">
+            Short setups you can run in class before or after the seasons
+            lesson. Both demos keep the distance the same and change only the
+            angle.
+          </p>
+          <Button asChild>
+            <Link
+              to="/solar-system/seasons"
+              search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
+            >
+              Open the seasons lesson
+            </Link>
+          </Button>
+        </header>
+
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">
+              Seasons: direct and indirect sunlight
+            </h2>
+            <p className="max-w-2xl leading-relaxed text-muted-foreground">
+              Direct sunlight hits a surface straight on. Indirect sunlight hits
+              at a slant and spreads out, so each spot gets less light. Earth's
+              tilt changes that angle through the year. Distance from the Sun
+              does not.
+            </p>
+          </div>
+
+          <DemoCard
+            title="Flashlight and graph paper"
+            materials={[
+              "One flashlight",
+              "Graph paper taped flat on a table",
+              "A pencil",
+              "A ruler, or a stack of books about 20 cm high, so the height stays the same",
+            ]}
+            steps={[
+              "Darken the room enough that the flashlight spot is easy to see.",
+              "Hold the flashlight straight down, about 20 cm above the paper. Trace the bright spot. Count the squares inside the line.",
+              "Tilt the flashlight to about 45 degrees. Keep it the same height above the table. Do not move it closer. Trace the new spot and count the squares.",
+            ]}
+            prompts={[
+              "Which spot is smaller and brighter?",
+              "Which spot covers more paper?",
+              "Did the flashlight move farther from the paper, or did only the angle change?",
+            ]}
+            takeaway="Straight down makes a small, bright circle. A tilt makes a larger, dimmer oval. The light spread over more paper. That is indirect sunlight."
+          />
+
+          <DemoCard
+            title="Electric heater at a fixed distance"
+            materials={[
+              "One electric heater with a steady heat setting",
+              "A clear spot where students can stand and not touch the heater",
+            ]}
+            safety="Keep the heater on a stable table. Students stay at least an arm's length away and do not touch it. An adult turns it on and off."
+            steps={[
+              "Turn the heater on and leave it in one place. Students stand at the same distance and do not move their feet.",
+              "Each student holds a palm flat, facing the heater. Give them a few seconds to notice the warmth.",
+              "They tilt the hand so the palm is at an angle to the heater, still in the same spot. They notice the warmth again.",
+            ]}
+            prompts={[
+              "Which hand position felt warmer?",
+              "Did you move closer or farther, or did you only change the angle of your hand?",
+              "How is a tilted hand like sunlight hitting the ground at a slant?",
+            ]}
+            takeaway="A flat palm faces the heat straight on, like direct sunlight. A tilted palm gets the same heat spread over a slanted surface, so it feels cooler. The distance never changed."
+            warning="Do not have students walk closer and farther. That teaches distance, and distance is the wrong cause. Earth is closest to the Sun in early January, which is winter in the north."
+          />
+        </section>
+      </article>
+      <FooterSection />
+    </div>
+  )
+}
+
+function DemoCard({
+  title,
+  materials,
+  safety,
+  steps,
+  prompts,
+  takeaway,
+  warning,
+}: {
+  title: string
+  materials: string[]
+  safety?: string
+  steps: string[]
+  prompts: string[]
+  takeaway: string
+  warning?: string
+}) {
+  return (
+    <section className="space-y-4 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
+      <h3 className="font-heading text-xl font-semibold">{title}</h3>
+      {safety ? (
+        <p className="rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-2 text-sm leading-snug">
+          {safety}
+        </p>
+      ) : null}
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium">Materials</h4>
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-snug text-muted-foreground">
+            {materials.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium">Ask students</h4>
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-snug text-muted-foreground">
+            {prompts.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <h4 className="text-sm font-medium">Steps</h4>
+        <ol className="list-decimal space-y-2 pl-5 text-sm leading-snug">
+          {steps.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ol>
+      </div>
+      <p className="text-sm leading-snug">
+        <span className="font-medium">Takeaway. </span>
+        {takeaway}
+      </p>
+      {warning ? (
+        <p className="rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-2 text-sm leading-snug">
+          {warning}
+        </p>
+      ) : null}
+    </section>
+  )
+}

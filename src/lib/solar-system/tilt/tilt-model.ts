@@ -313,6 +313,29 @@ export function tiltKindLabel(body: TiltBody): string {
   return "Moon"
 }
 
+/**
+ * Night on the face turned toward the viewer.
+ * March sits at the near side of the orbit (bottom), so that face is night.
+ * September sits at the far side (top), so that face is all day.
+ * June and December stay half lit, bright toward the Sun.
+ */
+export function earthFacingNightShade(lambdaDeg: number): string {
+  const wrapped = ((lambdaDeg % 360) + 360) % 360
+  const lambda = (wrapped * Math.PI) / 180
+  const lit = Math.min(1, Math.max(0, (1 - Math.cos(lambda)) / 2))
+  const sunOnRight = Math.sin(lambda) >= 0
+  const night = "rgba(2,6,23,0.72)"
+  const band = 8
+  const span = 100 + band
+  const mid = (sunOnRight ? 1 - lit : lit) * span - band / 2
+  const from = Math.round(mid - band / 2)
+  const to = Math.round(mid + band / 2)
+  if (sunOnRight) {
+    return `linear-gradient(90deg, ${night} ${from}%, transparent ${to}%)`
+  }
+  return `linear-gradient(90deg, transparent ${from}%, ${night} ${to}%)`
+}
+
 /** Orbit position for the seasons diagram. June (north toward the Sun) is on the left. */
 export function orbitPoint(
   dayOfYear: number,

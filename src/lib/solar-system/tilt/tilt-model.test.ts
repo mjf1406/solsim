@@ -15,6 +15,7 @@ import {
   collectTiltBodies,
   dayFromOrbitPointer,
   diskRotationDeg,
+  earthFacingNightShade,
   orbitPoint,
   parseTiltOverrides,
   seasonState,
@@ -201,6 +202,42 @@ describe("seasonState", () => {
     expect(solstice.subsolarLatitudeDeg).toBeCloseTo(90, 5)
     expect(solstice.poleTowardSun).toBe("north")
     expect(solstice.northSeason).toBe("summer")
+  })
+})
+
+describe("earthFacingNightShade", () => {
+  it("makes September fully day and March fully night on the near face", () => {
+    const march = seasonState({
+      dayOfYear: MARCH_EQUINOX_DAY,
+      obliquityDeg: 23.4,
+    })
+    const september = seasonState({
+      dayOfYear: SEPTEMBER_EQUINOX_DAY,
+      obliquityDeg: 23.4,
+    })
+    expect(earthFacingNightShade(march.lambdaDeg)).toBe(
+      "linear-gradient(90deg, rgba(2,6,23,0.72) 100%, transparent 108%)"
+    )
+    expect(earthFacingNightShade(september.lambdaDeg)).toBe(
+      "linear-gradient(90deg, rgba(2,6,23,0.72) -8%, transparent 0%)"
+    )
+  })
+
+  it("keeps June bright on the right and December bright on the left", () => {
+    const june = seasonState({
+      dayOfYear: JUNE_SOLSTICE_DAY,
+      obliquityDeg: 23.4,
+    })
+    const december = seasonState({
+      dayOfYear: DECEMBER_SOLSTICE_DAY,
+      obliquityDeg: 23.4,
+    })
+    expect(earthFacingNightShade(june.lambdaDeg)).toBe(
+      "linear-gradient(90deg, rgba(2,6,23,0.72) 46%, transparent 54%)"
+    )
+    expect(earthFacingNightShade(december.lambdaDeg)).toBe(
+      "linear-gradient(90deg, transparent 46%, rgba(2,6,23,0.72) 54%)"
+    )
   })
 })
 

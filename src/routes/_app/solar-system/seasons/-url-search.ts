@@ -1,4 +1,5 @@
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
+import { SEASON_WIZARD_STEP_COUNT } from "@/lib/solar-system/tilt/seasons-wizard"
 import {
   DEFAULT_TILT_DAY,
   TILT_YEAR_DAYS,
@@ -6,6 +7,8 @@ import {
   serializeTiltOverrides,
   type TiltOverrides,
 } from "@/lib/solar-system/tilt/tilt-model"
+
+export type SeasonsPageMode = "wizard" | "sandbox"
 
 /** Validated `/solar-system/seasons` search. Omitted fields use the defaults. */
 export type SeasonsRouteSearch = {
@@ -15,9 +18,13 @@ export type SeasonsRouteSearch = {
   body?: string
   /** Overrides only, such as `399:0,499:90`. */
   tilts?: string
+  /** Omitted means the guided lesson. */
+  mode?: "sandbox"
+  /** Guided step 2–8. Omitted means step 1. Dropped in the sandbox. */
+  step?: number
 }
 
-/** Minimal search for links. June solstice, Earth, real tilts. */
+/** Minimal search for links. Guided lesson, step 1, June solstice, Earth. */
 export const SEASONS_PAGE_DEFAULT_LINK_SEARCH: SeasonsRouteSearch = {}
 
 function catalogBodyId(value: unknown): string | undefined {
@@ -31,19 +38,33 @@ function catalogBodyId(value: unknown): string | undefined {
   return id
 }
 
-function parseDay(value: unknown): number | undefined {
+function wholeNumber(value: unknown): number | undefined {
   const n =
     typeof value === "number"
       ? value
       : typeof value === "string"
         ? Number(value)
         : Number.NaN
-  if (!Number.isFinite(n)) return undefined
-  const day = Math.round(n)
-  if (day < 1 || day > TILT_YEAR_DAYS || day === DEFAULT_TILT_DAY) {
-    return undefined
-  }
-  return day
+  if (!Number.isInteger(n)) return undefined
+  return n
+}
+
+function parseDay(value: unknown): number | undefined {
+  const n = wholeNumber(value)
+  if (n == null) return undefined
+  if (n < 1 || n > TILT_YEAR_DAYS || n === DEFAULT_TILT_DAY) return undefined
+  return n
+}
+
+function explicitLessonStep(value: unknown): boolean {
+  const n = wholeNumber(value)
+  return n != null && n >= 1 && n <= SEASON_WIZARD_STEP_COUNT
+}
+
+function storedLessonStep(value: unknown): number | undefined {
+  const n = wholeNumber(value)
+  if (n == null || n < 2 || n > SEASON_WIZARD_STEP_COUNT) return undefined
+  return n
 }
 
 export function parseSeasonsRouteSearch(
@@ -58,6 +79,20 @@ export function parseSeasonsRouteSearch(
     const tilts = serializeTiltOverrides(parseTiltOverrides(search.tilts))
     if (tilts) out.tilts = tilts
   }
+
+  const namedMode = search.mode === "sandbox" || search.mode === "wizard"
+  const customWorld = out.body != null || out.tilts != null
+  const sandbox =
+    search.mode === "sandbox" ||
+    (!namedMode && !explicitLessonStep(search.step) && customWorld)
+
+  if (sandbox) {
+    out.mode = "sandbox"
+    return out
+  }
+
+  const step = storedLessonStep(search.step)
+  if (step != null) out.step = step
   return out
 }
 
@@ -65,10 +100,22 @@ export function seasonsDayFromSearch(search: SeasonsRouteSearch): number {
   return search.day ?? DEFAULT_TILT_DAY
 }
 
+export function seasonsModeFromSearch(
+  search: SeasonsRouteSearch
+): SeasonsPageMode {
+  return search.mode === "sandbox" ? "sandbox" : "wizard"
+}
+
+export function seasonsStepFromSearch(search: SeasonsRouteSearch): number {
+  return search.step ?? 1
+}
+
 export function serializeSeasonsPageSearch(state: {
   day: number
   selectedBodyId: string | null
   overrides: TiltOverrides
+  mode?: SeasonsPageMode
+  step?: number
 }): SeasonsRouteSearch {
   const out: SeasonsRouteSearch = {}
   const day = Math.round(state.day)
@@ -80,5 +127,13 @@ export function serializeSeasonsPageSearch(state: {
   }
   const tilts = serializeTiltOverrides(state.overrides)
   if (tilts) out.tilts = tilts
+
+  if ((state.mode ?? "wizard") === "sandbox") {
+    out.mode = "sandbox"
+    return out
+  }
+
+  const step = Math.round(state.step ?? 1)
+  if (step >= 2 && step <= SEASON_WIZARD_STEP_COUNT) out.step = step
   return out
 }
