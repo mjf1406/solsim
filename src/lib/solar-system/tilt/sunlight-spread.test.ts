@@ -3,7 +3,9 @@ import { describe, expect, it } from "vite-plus/test"
 import {
   DIRECT_SUN_DEG,
   INDIRECT_SUN_DEG,
+  INDIRECT_SUNLIGHT_FROM_DEG,
   STRAIGHT_DOWN_LIT_GROUND,
+  SUNLIGHT_ANGLE_MAX_DEG,
   litGroundSize,
 } from "./sunlight-spread"
 
@@ -19,5 +21,14 @@ describe("litGroundSize", () => {
     expect(indirect).toBeGreaterThan(direct)
     expect(litGroundSize(30)).toBeGreaterThan(direct)
     expect(litGroundSize(60)).toBeGreaterThan(indirect)
+    expect(litGroundSize(SUNLIGHT_ANGLE_MAX_DEG)).toBeGreaterThan(
+      litGroundSize(60)
+    )
+  })
+
+  it("treats angles from 20° up as indirect on the slider", () => {
+    expect(INDIRECT_SUNLIGHT_FROM_DEG).toBe(20)
+    expect(SUNLIGHT_ANGLE_MAX_DEG).toBe(75)
+    expect(INDIRECT_SUN_DEG).toBeGreaterThanOrEqual(INDIRECT_SUNLIGHT_FROM_DEG)
   })
 })

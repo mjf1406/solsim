@@ -5,6 +5,8 @@ import { Slider } from "@/components/ui/slider"
 import {
   DIRECT_SUN_DEG,
   INDIRECT_SUN_DEG,
+  INDIRECT_SUNLIGHT_FROM_DEG,
+  SUNLIGHT_ANGLE_MAX_DEG,
   litGroundSize,
 } from "@/lib/solar-system/tilt/sunlight-spread"
 
@@ -51,6 +53,21 @@ function SunlightBeamFigure({
   const first = rays[0]!
   const last = rays[1]!
   const mid = (left + right) / 2
+  const theta = (angleDeg * Math.PI) / 180
+  const normalLen = floating ? 110 : 96
+  const arcR = floating ? 58 : compact ? 42 : 52
+  const half = theta / 2
+  const angleFont = floating ? 36 : compact ? 16 : 48
+  const angleGap = floating ? 28 : compact ? 14 : 42
+  /** Beam leans left of straight-up, so the arc and label sit on that side. */
+  const arcLabelX = HIT_X - Math.sin(half) * (arcR + angleGap)
+  const arcLabelY = GROUND_Y - Math.cos(half) * (arcR + angleGap)
+  const beamTipX = HIT_X - Math.sin(theta) * normalLen
+  const beamTipY = GROUND_Y - Math.cos(theta) * normalLen
+  const arcEndX = HIT_X - Math.sin(theta) * arcR
+  const arcEndY = GROUND_Y - Math.cos(theta) * arcR
+  const showArc = angleDeg >= 1
+  const angleLabel = `${Math.round(angleDeg)}°`
 
   const stroke = floating ? 8 : 3
   return (
@@ -91,6 +108,50 @@ function SunlightBeamFigure({
           className="text-amber-500"
         />
       ))}
+      <line
+        x1={HIT_X}
+        y1={GROUND_Y}
+        x2={HIT_X}
+        y2={GROUND_Y - normalLen}
+        stroke="currentColor"
+        strokeWidth={floating ? 3 : 1.5}
+        strokeDasharray={floating ? "10 8" : "6 5"}
+        className="text-foreground/55"
+      />
+      {showArc ? (
+        <path
+          d={`M ${HIT_X} ${GROUND_Y - arcR} A ${arcR} ${arcR} 0 0 0 ${arcEndX} ${arcEndY}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={floating ? 4 : 2}
+          className="text-sky-500"
+        />
+      ) : null}
+      <line
+        x1={HIT_X}
+        y1={GROUND_Y}
+        x2={beamTipX}
+        y2={beamTipY}
+        stroke="currentColor"
+        strokeWidth={floating ? 3 : 1.5}
+        className="text-foreground/40"
+      />
+      <text
+        x={
+          showArc
+            ? arcLabelX
+            : HIT_X - (floating ? 36 : HALF_BUNDLE + angleFont * 0.7)
+        }
+        y={showArc ? arcLabelY : GROUND_Y - normalLen * 0.55}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fontSize={angleFont}
+        fontWeight="700"
+        fill="currentColor"
+        className="text-sky-600 in-data-[layout=bottom]:hidden dark:text-sky-400"
+      >
+        {angleLabel}
+      </text>
       <rect
         x={left}
         y={GROUND_Y}
@@ -137,13 +198,11 @@ function SunlightBeamFigure({
   )
 }
 
-function SizeCallout({
-  size,
+function CardDetail({
   detail,
   compact = false,
   floating = false,
 }: {
-  size: number
   detail: string
   compact?: boolean
   floating?: boolean
@@ -152,40 +211,26 @@ function SizeCallout({
     <p
       className={
         floating
-          ? "text-sm leading-snug text-white/75 in-data-[layout=bottom]:text-[10px] in-data-[layout=bottom]:leading-tight"
+          ? "text-sm leading-snug text-white/75 in-data-[layout=bottom]:hidden"
           : compact
             ? "text-sm leading-snug text-muted-foreground"
             : "text-base leading-snug text-muted-foreground"
       }
     >
-      Lit ground{" "}
-      <span
-        className={
-          floating
-            ? "font-heading text-2xl font-semibold text-amber-400 tabular-nums in-data-[layout=bottom]:text-[13px] in-data-[layout=bottom]:leading-none"
-            : compact
-              ? "font-heading text-2xl font-semibold text-amber-500 tabular-nums"
-              : "font-heading text-4xl font-semibold text-amber-500 tabular-nums"
-        }
-      >
-        {size}
-      </span>
-      . {detail}
+      {detail}
     </p>
   )
 }
 
-/** Step 2. Direct and indirect, side by side, with the lit-ground size called out. */
+/** Step 4. Direct and indirect, side by side, with the lit-ground size called out. */
 export function SunlightCompare({
   compact = false,
   floating = false,
 }: {
   compact?: boolean
-  /** Step 4. Small cards over the seasons canvas. */
+  /** Step 6–7. Small cards over the seasons canvas. */
   floating?: boolean
 }) {
-  const direct = litGroundSize(DIRECT_SUN_DEG)
-  const indirect = litGroundSize(INDIRECT_SUN_DEG)
   const heading = floating
     ? "font-heading text-lg font-semibold tracking-tight in-data-[layout=bottom]:text-[11px] in-data-[layout=bottom]:leading-tight"
     : compact
@@ -204,17 +249,16 @@ export function SunlightCompare({
           ? "grid h-full min-h-0 grid-rows-2 gap-2 in-data-[layout=bottom]:h-auto in-data-[layout=bottom]:grid-cols-2 in-data-[layout=bottom]:grid-rows-1 in-data-[layout=bottom]:gap-1.5"
           : compact
             ? "grid grid-cols-2 gap-2"
-            : "grid gap-4 lg:grid-cols-2"
+            : "grid gap-4 md:grid-cols-2"
       }
     >
       <section className={section}>
         <div className={floating ? "min-w-0" : "min-w-0 flex-1"}>
-          <h2 className={heading}>Direct</h2>
-          <SizeCallout
+          <h2 className={heading}>Direct sunlight</h2>
+          <CardDetail
             compact={compact}
             floating={floating}
-            size={direct}
-            detail="The patch is small, so this light stays bright."
+            detail="Direct sunlight hits a smaller area."
           />
         </div>
         <div
@@ -233,12 +277,11 @@ export function SunlightCompare({
       </section>
       <section className={section}>
         <div className={floating ? "min-w-0" : "min-w-0 flex-1"}>
-          <h2 className={heading}>Indirect</h2>
-          <SizeCallout
+          <h2 className={heading}>Indirect sunlight</h2>
+          <CardDetail
             compact={compact}
             floating={floating}
-            size={indirect}
-            detail="Same light, bigger patch, so each spot gets less."
+            detail="Indirect sunlight hits a larger area. The larger the angle, the larger the area."
           />
         </div>
         <div
@@ -259,11 +302,12 @@ export function SunlightCompare({
   )
 }
 
-/** Step 3. Drag the angle and watch the lit-ground number grow. */
+/** Step 5. Drag the angle and watch the lit-ground number grow. */
 export function SunlightAngleVisual() {
   const [angleDeg, setAngleDeg] = useState(DIRECT_SUN_DEG)
   const size = litGroundSize(angleDeg)
   const direct = litGroundSize(DIRECT_SUN_DEG)
+  const indirectActive = angleDeg >= INDIRECT_SUNLIGHT_FROM_DEG
 
   return (
     <div className="flex flex-col gap-4">
@@ -283,8 +327,8 @@ export function SunlightAngleVisual() {
         <Button
           type="button"
           size="sm"
-          variant={angleDeg === DIRECT_SUN_DEG ? "default" : "outline"}
-          aria-pressed={angleDeg === DIRECT_SUN_DEG}
+          variant={indirectActive ? "outline" : "default"}
+          aria-pressed={!indirectActive}
           onClick={() => setAngleDeg(DIRECT_SUN_DEG)}
         >
           Direct
@@ -292,8 +336,8 @@ export function SunlightAngleVisual() {
         <Button
           type="button"
           size="sm"
-          variant={angleDeg === INDIRECT_SUN_DEG ? "default" : "outline"}
-          aria-pressed={angleDeg === INDIRECT_SUN_DEG}
+          variant={indirectActive ? "default" : "outline"}
+          aria-pressed={indirectActive}
           onClick={() => setAngleDeg(INDIRECT_SUN_DEG)}
         >
           Indirect
@@ -302,7 +346,7 @@ export function SunlightAngleVisual() {
           <Slider
             aria-label="Angle of the sunlight from straight down"
             min={0}
-            max={60}
+            max={SUNLIGHT_ANGLE_MAX_DEG}
             step={1}
             value={[angleDeg]}
             onValueChange={(value) => {

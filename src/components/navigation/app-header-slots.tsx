@@ -26,6 +26,13 @@ type HeaderSlotsContextValue = {
   /** Mount node in the app left sidebar footer (pinned, not scrolled). */
   leftSidebarFooterMount: HTMLElement | null
   setLeftSidebarFooterMount: (el: HTMLElement | null) => void
+  /**
+   * When true, the app shell hides both sidebars and their triggers.
+   * Used by the seasons guided lesson so the diagram can use the full width.
+   * Does not write to the sidebar localStorage keys.
+   */
+  hideAppSidebars: boolean
+  setHideAppSidebars: (hide: boolean) => void
   leftSlotOccupied: boolean
   rightSlotOccupied: boolean
   claimSlot: (side: AppHeaderSlotSide) => void
@@ -45,6 +52,7 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
     useState<HTMLElement | null>(null)
   const [leftClaims, setLeftClaims] = useState(0)
   const [rightClaims, setRightClaims] = useState(0)
+  const [hideAppSidebars, setHideAppSidebarsState] = useState(false)
 
   const setLeftMount = useCallback((el: HTMLElement | null) => {
     setLeftMountState((prev) => (prev === el ? prev : el))
@@ -64,6 +72,10 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
 
   const setLeftSidebarFooterMount = useCallback((el: HTMLElement | null) => {
     setLeftSidebarFooterMountState((prev) => (prev === el ? prev : el))
+  }, [])
+
+  const setHideAppSidebars = useCallback((hide: boolean) => {
+    setHideAppSidebarsState((prev) => (prev === hide ? prev : hide))
   }, [])
 
   const claimSlot = useCallback((side: AppHeaderSlotSide) => {
@@ -91,6 +103,8 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
       setLeftSidebarContentMount,
       leftSidebarFooterMount,
       setLeftSidebarFooterMount,
+      hideAppSidebars,
+      setHideAppSidebars,
       leftSlotOccupied,
       rightSlotOccupied,
       claimSlot,
@@ -107,6 +121,8 @@ export function AppHeaderSlotsProvider({ children }: { children: ReactNode }) {
       setLeftSidebarContentMount,
       leftSidebarFooterMount,
       setLeftSidebarFooterMount,
+      hideAppSidebars,
+      setHideAppSidebars,
       leftSlotOccupied,
       rightSlotOccupied,
       claimSlot,

@@ -19,7 +19,6 @@ export function SeasonsControlsSidebar({
   onSelect,
   onTilt,
   onReset,
-  onOpenSandbox,
   onBackToLesson,
 }: {
   bodies: TiltBody[]
@@ -29,31 +28,12 @@ export function SeasonsControlsSidebar({
   onSelect: (catalogId: string) => void
   onTilt: (degrees: number) => void
   onReset: () => void
-  onOpenSandbox: () => void
   onBackToLesson: () => void
 }) {
   const { rightSidebarContentMount } = useAppHeaderSlots()
   if (!rightSidebarContentMount) return null
 
-  if (mode === "wizard") {
-    return createPortal(
-      <div className="flex flex-col gap-3 px-1">
-        <h2 className="font-heading text-lg text-sidebar-foreground">
-          Sandbox
-        </h2>
-        <p className="text-sm leading-snug text-sidebar-foreground/85">
-          World and tilt controls stay locked during the lesson. Open the
-          sandbox to pick a world and change its tilt.
-        </p>
-        <Button type="button" size="sm" onClick={onOpenSandbox}>
-          Open sandbox
-        </Button>
-      </div>,
-      rightSidebarContentMount
-    )
-  }
-
-  if (!selected) return null
+  if (mode === "wizard" || !selected) return null
 
   const custom = overrides[selected.catalogId] != null
   const slider = sliderTiltDeg(
@@ -88,13 +68,13 @@ export function SeasonsControlsSidebar({
       </label>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 text-sm text-sidebar-foreground">
-          <span>Tilt</span>
+          <span>Axial tilt</span>
           <span className="tabular-nums">
             {slider}°{custom ? " set" : ""}
           </span>
         </div>
         <Slider
-          aria-label={`Tilt of ${selected.name} in degrees`}
+          aria-label={`Axial tilt of ${selected.name} in degrees`}
           min={TILT_SLIDER_MIN}
           max={TILT_SLIDER_MAX}
           step={1}

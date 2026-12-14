@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test"
 import {
   focusBeamPatchLength,
   focusSunLayout,
+  focusWideRay,
   type FocusBeam,
 } from "./focus-sun-beams"
 
@@ -81,6 +82,20 @@ describe("focusSunLayout", () => {
     )
   })
 
+  it("shifts June Earth right of a left inset so side cards stay clear", () => {
+    const full = layout(true)
+    const shifted = focusSunLayout({
+      frameWidth: 960,
+      frameHeight: 620,
+      tiltDeg: EARTH_TILT,
+      graphicHalfPerRadius: AXIS_OVER_DISK,
+      sunOnRight: true,
+      leftInset: 280,
+    })
+    expect(shifted.earthX).toBeGreaterThan(full.earthX)
+    expect(shifted.earthX - shifted.earthRadius).toBeGreaterThan(280)
+  })
+
   it("puts each June beam on the sun and under the Earth", () => {
     const june = layout(true)
     for (const beam of june.beams) {
@@ -100,5 +115,39 @@ describe("focusSunLayout", () => {
     expect(beams.equator.patchLength).toBeLessThan(beams.north.patchLength)
     expect(december.sunX).toBeLessThan(0)
     expect(december.sunClipX).toBeCloseTo(0, 0)
+  })
+})
+
+describe("focusWideRay", () => {
+  it("spans Earth's diameter and runs from the globe into the Sun", () => {
+    const june = layout(true)
+    const ray = focusWideRay({
+      earthX: june.earthX,
+      earthY: june.earthY,
+      earthRadius: june.earthRadius,
+      sunX: june.sunX,
+    })
+    expect(ray.height).toBeCloseTo(june.earthRadius * 2)
+    expect(ray.y).toBeCloseTo(june.earthY - june.earthRadius)
+    expect(ray.x).toBeCloseTo(june.earthX)
+    expect(ray.x + ray.width).toBeCloseTo(june.sunX)
+    expect(ray.stops[0]?.offset).toBe(0)
+    expect(ray.stops.at(-1)?.offset).toBe(1)
+  })
+
+  it("stays straight-on in the middle and glancing at both edges", () => {
+    const ray = focusWideRay({
+      earthX: 200,
+      earthY: 200,
+      earthRadius: 80,
+      sunX: 900,
+    })
+    const mid = ray.stops[Math.floor(ray.stops.length / 2)]!
+    const top = ray.stops[0]!
+    const bottom = ray.stops.at(-1)!
+    expect(mid.incidenceDeg).toBeCloseTo(0)
+    expect(top.incidenceDeg).toBeCloseTo(90)
+    expect(bottom.incidenceDeg).toBeCloseTo(90)
+    expect(top.incidenceDeg).toBeCloseTo(bottom.incidenceDeg)
   })
 })

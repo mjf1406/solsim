@@ -37,6 +37,8 @@ export type FocusBeam = {
   width: number
   /** Amber arc on the surface. Longer means the same light covers more ground. */
   patchLength: number
+  /** Degrees from straight-on at this spot. Used to colorize beams in the tilt sandbox step. */
+  incidenceDeg: number
   /** Centerline. Starts on the Sun and ends at the Earth center, under the globe. */
   x1: number
   y1: number
@@ -47,6 +49,54 @@ export type FocusBeam = {
   arcStartY: number
   arcEndX: number
   arcEndY: number
+}
+
+export type FocusWideRayStop = {
+  /** 0 at the top of the ray, 1 at the bottom. */
+  offset: number
+  /** Degrees from straight-on at this height on the sun-facing side. */
+  incidenceDeg: number
+}
+
+/** One sunlight band as tall as Earth, running from the globe into the Sun. */
+export type FocusWideRay = {
+  x: number
+  y: number
+  width: number
+  height: number
+  stops: FocusWideRayStop[]
+}
+
+const WIDE_RAY_STEPS = 24
+
+/**
+ * One ray as tall as Earth. The light never changes with tilt:
+ * straight-on through the middle, glancing at the top and bottom.
+ * Tilting Earth moves the globe through this fixed ray.
+ */
+export function focusWideRay(input: {
+  earthX: number
+  earthY: number
+  earthRadius: number
+  sunX: number
+}): FocusWideRay {
+  const height = input.earthRadius * 2
+  const stops: FocusWideRayStop[] = []
+  for (let i = 0; i <= WIDE_RAY_STEPS; i++) {
+    const t = -1 + (2 * i) / WIDE_RAY_STEPS
+    stops.push({
+      offset: i / WIDE_RAY_STEPS,
+      incidenceDeg: (Math.abs(Math.asin(t)) * 180) / Math.PI,
+    })
+  }
+  const left = Math.min(input.earthX, input.sunX)
+  return {
+    x: left,
+    y: input.earthY - input.earthRadius,
+    width: Math.abs(input.sunX - input.earthX),
+    height,
+    stops,
+  }
 }
 
 export type FocusSunLayout = {
@@ -120,6 +170,12 @@ export function focusSunLayout(input: {
   sunOnRight: boolean
   /** Keeps the axis above cards floating on the bottom of the frame. */
   bottomInset?: number
+  /** Keeps Earth clear of side cards (June: left panel). */
+  leftInset?: number
+  /** Keeps Earth clear of side cards (December: right panel). */
+  rightInset?: number
+  /** Center Earth with no Sun or beams (axial-tilt intro). */
+  omitSun?: boolean
 }): FocusSunLayout {
   const margin = 16
   const sunSign: 1 | -1 = input.sunOnRight ? 1 : -1
@@ -128,18 +184,44 @@ export function focusSunLayout(input: {
   const minGap = 110
   const half = Math.max(input.graphicHalfPerRadius, 0.01)
   const bottomInset = Math.max(0, input.bottomInset ?? 0)
+  const leftInset = Math.max(0, input.leftInset ?? 0)
+  const rightInset = Math.max(0, input.rightInset ?? 0)
   const maxRHeight = ((input.frameHeight - bottomInset) / 2 - margin) / half
-  const maxRWidth = (input.frameWidth - margin * 2 - minGap - sliver) / 2
+
+  if (input.omitSun) {
+    const maxRWidth = (input.frameWidth / 2 - margin) / half
+    const earthRadius = Math.max(1, Math.min(maxRHeight, maxRWidth))
+    const earthX = input.frameWidth / 2
+    const earthY = (input.frameHeight - bottomInset) / 2
+    return {
+      earthX,
+      earthY,
+      earthRadius,
+      sunX: earthX,
+      sunY: earthY,
+      sunRadius: 0,
+      sunClipX: 0,
+      sunClipWidth: 0,
+      beams: [],
+    }
+  }
+
+  const leftPad = margin + leftInset
+  const rightPad = margin + rightInset
+  const maxRWidth =
+    (input.frameWidth - leftPad - rightPad - minGap - sliver) / 2
   const earthRadius = Math.max(1, Math.min(maxRHeight, maxRWidth))
   const earthY = (input.frameHeight - bottomInset) / 2
   // The frame cuts the Sun, so only a sliver stays on the screen edge.
-  const sunFaceX = input.sunOnRight ? input.frameWidth - sliver : sliver
+  const sunFaceX = input.sunOnRight
+    ? input.frameWidth - sliver - rightInset
+    : sliver + leftInset
   const earthX = input.sunOnRight
-    ? (margin + earthRadius + (sunFaceX - minGap - earthRadius)) / 2
+    ? (leftPad + earthRadius + (sunFaceX - minGap - earthRadius)) / 2
     : (sunFaceX +
         minGap +
         earthRadius +
-        (input.frameWidth - margin - earthRadius)) /
+        (input.frameWidth - rightPad - earthRadius)) /
       2
 
   const width = earthRadius * BEAM_WIDTH_PER_RADIUS
@@ -182,6 +264,7 @@ export function focusSunLayout(input: {
       id,
       width,
       patchLength: 2 * halfAngle * arcRadius,
+      incidenceDeg,
       x1: limbX + sunSign * overlap,
       y1: hitY,
       x2: earthX,
