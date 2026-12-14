@@ -22,8 +22,8 @@ function lesson(
 describe("tiltLesson", () => {
   it("explains Earth's seasons from the real tilt", () => {
     const text = lesson({ view: "seasons" })
-    expect(text).toContain("axial tilt")
-    expect(text).toContain("about 23.4 degrees")
+    expect(text).toContain("Earth's axial tilt is about 23.4 degrees")
+    expect(text).not.toContain("is tilted axial tilt")
     expect(text).toContain("The tilt points the same way all year.")
     expect(text).toContain("That is summer there.")
     expect(text).toContain("Summer and winter swap.")
@@ -114,7 +114,8 @@ describe("tiltLesson", () => {
       shownTiltDeg: 25.19,
       realTiltDeg: 25.19,
     })
-    expect(text).toContain("about 25.2 degrees")
+    expect(text).toContain("Mars's axial tilt is about 25.2 degrees")
+    expect(text).not.toContain("is tilted axial tilt")
     expect(text).toContain("Mars is tilted, like Earth.")
     expect(text.toLowerCase()).not.toMatch(/season|summer|winter/)
 
@@ -132,7 +133,8 @@ describe("tiltLesson", () => {
 
   it("still explains seasons for Earth on the compare page", () => {
     const text = lesson({ view: "compare" })
-    expect(text).toContain("about 23.4 degrees")
+    expect(text).toContain("Earth's axial tilt is about 23.4 degrees")
+    expect(text).not.toContain("is tilted axial tilt")
     expect(text).toContain("That half has summer.")
     expect(text).toContain("That tilt is why Earth has seasons.")
   })

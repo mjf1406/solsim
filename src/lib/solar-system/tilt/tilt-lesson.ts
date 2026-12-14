@@ -106,10 +106,10 @@ function earthSeasonsLesson(realTiltDeg: number): TiltLesson {
   return {
     paragraphs: [
       [
-        text("Earth is tilted "),
+        text("Earth's "),
         tiltKeyword,
         text(
-          ` ${aboutTilt(realTiltDeg)}. The tilt points the same way all year.`
+          ` is ${aboutTilt(realTiltDeg)}. The tilt points the same way all year.`
         ),
       ],
       [
@@ -136,9 +136,9 @@ function realTiltParagraphs(input: TiltLessonInput): TiltLessonPiece[][] {
   const start = bodySentenceStartName(input.name)
   return [
     [
-      text(`${start} is tilted `),
+      text(`${start}'s `),
       tiltKeyword,
-      text(` ${aboutTilt(input.shownTiltDeg)}.`),
+      text(` is ${aboutTilt(input.shownTiltDeg)}.`),
     ],
     [text(classifierSentence(input.catalogId, start, input.shownTiltDeg))],
   ]
