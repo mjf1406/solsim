@@ -2,9 +2,6 @@ import { seasonState } from "./tilt-model"
 
 export const SEASON_WIZARD_STEP_COUNT = 8
 
-/** Step 1 keeps the answer hidden until this many orbits have finished. */
-export const SEASON_AXIS_ORBITS_BEFORE_ANSWER = 3
-
 export const SEASON_PART_TRY_AGAIN = "Try again. There are only two choices."
 
 export type SeasonSunlightPart = "upper" | "lower"
@@ -18,56 +15,40 @@ export type SeasonWizardPiece =
 
 export type SeasonWizardParagraph = {
   pieces: SeasonWizardPiece[]
-  /** Step 1 pairs this paragraph with a play button as tall as the text. */
-  play?: boolean
   /**
-   * orbit: hidden until enough orbits finish, or the student asks to see it.
-   * june-part / december-part / parts-done: step 5, one line at a time.
+   * on-answer: step 1, after Reveal the answer.
+   * june-part / december-part / parts-done: step 7, one line at a time.
    */
-  reveal?: "orbit" | "june-part" | "december-part" | "parts-done"
+  reveal?: "on-answer" | "june-part" | "december-part" | "parts-done"
 }
 
 export type SeasonWizardStep = {
   id: number
   title: string
   paragraphs: SeasonWizardParagraph[]
-  /** Shown one at a time when the student asks. Step 4 only. */
+  /** Shown one at a time when the student asks. Step 6 only. */
   hints?: string[]
 }
 
 const STEPS: SeasonWizardStep[] = [
   {
     id: 1,
-    title: "The axis stays put",
+    title: "Something is wrong",
     paragraphs: [
       {
         pieces: [
           {
             kind: "text",
-            text: "Earth is tilted by about 23 degrees. This is called the ",
-          },
-          { kind: "keyword", word: "axial tilt" },
-          {
-            kind: "text",
-            text: ". The white line you see is called the axis.",
+            text: "This is Earth, but something is wrong. What do you think is wrong?",
           },
         ],
       },
       {
-        play: true,
+        reveal: "on-answer",
         pieces: [
           {
             kind: "text",
-            text: "Click the play button to watch Earth orbit the sun one time. As Earth travels around the sun, does the axis (white line) change at all?",
-          },
-        ],
-      },
-      {
-        reveal: "orbit",
-        pieces: [
-          {
-            kind: "text",
-            text: "No, it doesn't! It points in the same direction for the entire year. Keep this in mind because it's really important.",
+            text: "In this diagram, Earth has no tilt, but Earth actually does have some tilt! Click next to see what that means.",
           },
         ],
       },
@@ -75,6 +56,66 @@ const STEPS: SeasonWizardStep[] = [
   },
   {
     id: 2,
+    title: "Axial tilt",
+    paragraphs: [
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "There is only one cause of Earth's seasons and it is its ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: ". Earth is tilted about 23.4 degrees. The thin white line that goes from left to right across Earth is the equator and the other white line that goes through Earth is the axis.",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "While the ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: " is the only reason we have seasons, there is another thing that causes the seasons. It's important to know that the next thing is a fact of physics and would still be true even if Earth had no ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: ". Click next to see what it is!",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 3,
+    title: "Different colors",
+    paragraphs: [
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "Why do you think there are different colors in the ray of light that hits Earth?",
+          },
+        ],
+      },
+      {
+        reveal: "on-answer",
+        pieces: [
+          {
+            kind: "text",
+            text: "It's because there are two different types of sunlight that Earth gets! Click next to learn about that!",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 4,
     title: "Direct and indirect sunlight",
     paragraphs: [
       {
@@ -89,14 +130,14 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "A flashlight at the same height does this. Straight down is a small bright spot. Tilt it and the spot gets bigger and dimmer. An electric heater at the same distance does it too. A flat palm feels hotter than a tilted hand. Do not step closer or farther.",
+            text: "Do you think you can make direct sunlight with a flashlight? What about indirect sunlight? Grab a flashlight and give it a try!",
           },
         ],
       },
     ],
   },
   {
-    id: 3,
+    id: 5,
     title: "Change the angle",
     paragraphs: [
       {
@@ -110,7 +151,7 @@ const STEPS: SeasonWizardStep[] = [
     ],
   },
   {
-    id: 4,
+    id: 6,
     title: "Sunlight and the tilt",
     paragraphs: [
       {
@@ -137,15 +178,15 @@ const STEPS: SeasonWizardStep[] = [
     ],
   },
   {
-    id: 5,
-    title: "Which part",
+    id: 7,
+    title: "Which hemisphere",
     paragraphs: [
       {
         reveal: "june-part",
         pieces: [
           {
             kind: "text",
-            text: "Click the upper part or the lower part that gets direct sunlight.",
+            text: "Which hemisphere gets direct sunlight in this diagram? Click it!",
           },
         ],
       },
@@ -154,7 +195,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Now click the other part that gets direct sunlight.",
+            text: "Which hemisphere gets direct sunlight in this diagram? Click it!",
           },
         ],
       },
@@ -163,69 +204,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "The part that leans toward the Sun gets the direct sunlight.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 6,
-    title: "Longer days, more heat",
-    paragraphs: [
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Earth's ",
-          },
-          { kind: "keyword", word: "axial tilt" },
-          {
-            kind: "text",
-            text: " does two things at once. The half leaning toward the Sun gets more direct sunlight, and it also stays in the sunlight for more hours each day.",
-          },
-        ],
-      },
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Longer days give the ground more time to absorb heat from the Sun. Direct sunlight and longer days together make summer. The other half gets indirect sunlight and shorter days, so it absorbs less heat and has winter.",
-          },
-        ],
-      },
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Switch between June, December, and no tilt to watch how daylight hours and heat absorbed change.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 7,
-    title: "Distance is not the cause",
-    paragraphs: [
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "The pink dot is early January. That is when Earth is closest to the Sun.",
-          },
-        ],
-      },
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Early January is winter in the north. If closer meant hotter, the north would be in summer. It is not. The tilt causes the angle of the sunlight to be direct or indirect, which causes the seasons. If Earth had no ",
-          },
-          { kind: "keyword", word: "axial tilt" },
-          {
-            kind: "text",
-            text: ", then Earth would have no seasons.",
+            text: "The hemisphere that leans toward the Sun gets the direct sunlight.",
           },
         ],
       },
@@ -233,22 +212,18 @@ const STEPS: SeasonWizardStep[] = [
   },
   {
     id: 8,
-    title: "Try the sandbox",
+    title: "Change the tilt",
     paragraphs: [
       {
         pieces: [
           {
             kind: "text",
-            text: "The axis keeps pointing the same way. ",
-          },
-          {
-            kind: "text",
-            text: "Earth's ",
+            text: "Move the slider to change Earth's ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: " causes direct sunlight and longer days in summer, and indirect sunlight and shorter days in winter. Distance from the Sun does not make Earth's seasons.",
+            text: ". Watch how the sunlight on Earth changes. When the tilt is zero, every part gets the same kind of light.",
           },
         ],
       },
@@ -256,7 +231,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Open the sandbox to try different axial tilts and see how sunlight would affect Earth. Try Earth with no tilt and watch the seasons go away.",
+            text: "Open the sandbox to try different worlds and tilts on your own.",
           },
         ],
       },
@@ -274,7 +249,7 @@ export function seasonWizardStep(step: number): SeasonWizardStep {
 
 /**
  * North of the equator faces the Sun in June. South of it faces the Sun in December.
- * The lesson calls these the upper part and the lower part, and does not name the line.
+ * Upper is the Northern Hemisphere. Lower is the Southern Hemisphere.
  */
 export function directSunlightPart(
   dayOfYear: number,
@@ -287,7 +262,7 @@ export function directSunlightPart(
 /**
  * Which side of the equator a point on the disk is on.
  * dx and dy are from the center. y grows downward.
- * Upper is the side toward the north pole. The lesson does not name this line.
+ * Upper is the Northern Hemisphere (toward the north pole).
  */
 export function sunlightPartFromDiskOffset(
   dx: number,

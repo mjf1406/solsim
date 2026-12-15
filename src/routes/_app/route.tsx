@@ -86,6 +86,7 @@ function AppShellLayout() {
   const {
     leftMount,
     rightMount,
+    hideAppSidebars,
     setLeftSidebarContentMount,
     setLeftSidebarFooterMount,
     setRightSidebarContentMount,
@@ -101,6 +102,9 @@ function AppShellLayout() {
     setRightDockMount((prev) => (prev === el ? prev : el))
   }, [])
 
+  const showSidebars = !hideAppSidebars
+  const showMobileDock = isMobile && showSidebars
+
   return (
     <SidebarProvider
       storageKey={SIDEBAR_STORAGE_KEY_LEFT}
@@ -113,27 +117,32 @@ function AppShellLayout() {
         } as CSSProperties
       }
     >
-      <SidebarDockLeftTriggerPortal mount={leftDockMount} show={isMobile} />
+      <SidebarDockLeftTriggerPortal
+        mount={leftDockMount}
+        show={showMobileDock}
+      />
 
-      <Sidebar side="left" collapsible="offcanvas" variant="sidebar">
-        <SidebarHeader className="h-0 min-h-0 overflow-hidden border-0 p-0">
-          {!isMobile && (
-            <HeaderSlotPortal side="left" mount={leftMount}>
-              <SidebarTrigger />
-            </HeaderSlotPortal>
-          )}
-        </SidebarHeader>
-        <SidebarContent className="min-h-0">
-          {/* No overflow on this div. overflow-x hidden would make it the scroller and the text would shift when a section opens. */}
-          <div
-            ref={setLeftSidebarContentMount}
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2"
-          />
-        </SidebarContent>
-        <SidebarFooter className="gap-0 p-0">
-          <div ref={setLeftSidebarFooterMount} />
-        </SidebarFooter>
-      </Sidebar>
+      {showSidebars ? (
+        <Sidebar side="left" collapsible="offcanvas" variant="sidebar">
+          <SidebarHeader className="h-0 min-h-0 overflow-hidden border-0 p-0">
+            {!isMobile && (
+              <HeaderSlotPortal side="left" mount={leftMount}>
+                <SidebarTrigger />
+              </HeaderSlotPortal>
+            )}
+          </SidebarHeader>
+          <SidebarContent className="min-h-0">
+            {/* No overflow on this div. overflow-x hidden would make it the scroller and the text would shift when a section opens. */}
+            <div
+              ref={setLeftSidebarContentMount}
+              className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2"
+            />
+          </SidebarContent>
+          <SidebarFooter className="gap-0 p-0">
+            <div ref={setLeftSidebarFooterMount} />
+          </SidebarFooter>
+        </Sidebar>
+      ) : null}
 
       <SidebarInset className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0!">
         <SidebarProvider
@@ -142,30 +151,32 @@ function AppShellLayout() {
         >
           <SidebarDockRightTriggerPortal
             mount={rightDockMount}
-            show={isMobile}
+            show={showMobileDock}
           />
 
-          <Sidebar side="right" collapsible="offcanvas" variant="sidebar">
-            <SidebarHeader className="h-0 min-h-0 overflow-hidden border-0 p-0">
-              {!isMobile && (
-                <HeaderSlotPortal side="right" mount={rightMount}>
-                  <SidebarTrigger />
-                </HeaderSlotPortal>
-              )}
-            </SidebarHeader>
-            <SidebarContent className="min-h-0">
-              {/* No overflow on this div. overflow-x hidden would make it the scroller and the text would shift when a section opens. */}
-              <div
-                ref={setRightSidebarContentMount}
-                className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2"
-              />
-            </SidebarContent>
-          </Sidebar>
+          {showSidebars ? (
+            <Sidebar side="right" collapsible="offcanvas" variant="sidebar">
+              <SidebarHeader className="h-0 min-h-0 overflow-hidden border-0 p-0">
+                {!isMobile && (
+                  <HeaderSlotPortal side="right" mount={rightMount}>
+                    <SidebarTrigger />
+                  </HeaderSlotPortal>
+                )}
+              </SidebarHeader>
+              <SidebarContent className="min-h-0">
+                {/* No overflow on this div. overflow-x hidden would make it the scroller and the text would shift when a section opens. */}
+                <div
+                  ref={setRightSidebarContentMount}
+                  className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2"
+                />
+              </SidebarContent>
+            </Sidebar>
+          ) : null}
 
           <SidebarInset
             className={cn(
               "min-h-0 min-w-0 flex-1 overflow-auto",
-              isMobile && "pb-[calc(3.75rem+env(safe-area-inset-bottom))]"
+              showMobileDock && "pb-[calc(3.75rem+env(safe-area-inset-bottom))]"
             )}
           >
             <Outlet />
@@ -173,7 +184,7 @@ function AppShellLayout() {
         </SidebarProvider>
       </SidebarInset>
 
-      {isMobile ? (
+      {showMobileDock ? (
         <div
           className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border/80 bg-background/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_24px_-8px_rgba(0,0,0,0.12)] backdrop-blur-md"
           role="toolbar"

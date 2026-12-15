@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   createFileRoute,
   deepEqual,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
+import { EARTH_REFERENCE_TILT_DEG } from "@/lib/solar-system/tilt/focus-sun-beams"
 import {
-  SEASON_AXIS_ORBITS_BEFORE_ANSWER,
   directSunlightPart,
   type SeasonPartPhase,
   type SeasonSunlightPart,
@@ -15,7 +19,6 @@ import {
 import {
   DECEMBER_SOLSTICE_DAY,
   JUNE_SOLSTICE_DAY,
-  PERIHELION_DAY,
   TILT_YEAR_DAYS,
   collectTiltBodies,
   overrideForSlider,
@@ -27,10 +30,9 @@ import {
 } from "@/lib/solar-system/tilt/tilt-model"
 import { fetchSolarSystemJson } from "../size/-data"
 import { TiltLessonSidebar } from "../tilt/-components/tilt-lesson-sidebar"
-import { DayLengthVisual } from "./-components/day-length-visual"
 import { SeasonsCanvas } from "./-components/seasons-canvas"
 import { SeasonsControlsSidebar } from "./-components/seasons-controls-sidebar"
-import { SeasonsWizardSidebar } from "./-components/seasons-wizard-sidebar"
+import { SeasonsWizardCard } from "./-components/seasons-wizard-sidebar"
 import {
   SunlightAngleVisual,
   SunlightCompare,
@@ -46,8 +48,14 @@ import {
 } from "./-url-search"
 
 const EMPTY_OVERRIDES: TiltOverrides = {}
+const WIZARD_CARD_INSET_FALLBACK = 220
+const LESSON_TILT_MAX = 90
 
-type PlayMode = "off" | "loop" | "once"
+function tiltTenth(degrees: number): number {
+  return Math.round(Math.min(LESSON_TILT_MAX, Math.max(0, degrees)) * 10) / 10
+}
+
+type PlayMode = "off" | "loop"
 
 export const Route = createFileRoute("/_app/solar-system/seasons/")({
   validateSearch: (search: Record<string, unknown>): SeasonsRouteSearch =>
@@ -77,6 +85,8 @@ function SeasonsPage() {
   const { bodies } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const { setHideAppSidebars } = useAppHeaderSlots()
+  const isMobile = useIsMobile()
 
   const mode = seasonsModeFromSearch(search)
   const step = seasonsStepFromSearch(search)
@@ -94,18 +104,53 @@ function SeasonsPage() {
 
   const [day, setDay] = useState(() => seasonsDayFromSearch(search))
   const [playMode, setPlayMode] = useState<PlayMode>("off")
-  const [orbitsFinished, setOrbitsFinished] = useState(0)
   const [partPhase, setPartPhase] = useState<SeasonPartPhase>("june")
   const [partWrong, setPartWrong] = useState(false)
   const [shaking, setShaking] = useState(false)
+  const [lessonTiltDeg, setLessonTiltDeg] = useState(EARTH_REFERENCE_TILT_DEG)
+  /** Steps 1–2: Earth diagram tilt. Starts at 0, then animates to 23.4°. */
+  const [introTiltDeg, setIntroTiltDeg] = useState(0)
   const dayRef = useRef(day)
   const remindTimer = useRef(0)
   const shakeGen = useRef(0)
+  const introAnimFrame = useRef(0)
+  /** Set true only when Next moves from step 1 to step 2. */
+  const animateIntroTilt = useRef(false)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const [overlayInset, setOverlayInset] = useState(WIZARD_CARD_INSET_FALLBACK)
   dayRef.current = day
-  const orbitProgressRef = useRef(0)
-  const orbitStartRef = useRef(day)
   const searchDay = seasonsDayFromSearch(search)
-  const lessonOrbit = mode === "wizard" && step === 1
+  /** Step 6: left side. Step 7: right side (opposite). Mobile: bottom strip. */
+  const showSunlightCompareBeside =
+    mode === "wizard" && (step === 6 || step === 7) && !isMobile
+  const showSunlightCompareInOverlay =
+    mode === "wizard" && (step === 6 || step === 7) && isMobile
+  const sunlightCompareSide = step === 7 ? "right" : "left"
+
+  useLayoutEffect(() => {
+    setHideAppSidebars(mode === "wizard")
+    return () => setHideAppSidebars(false)
+  }, [mode, setHideAppSidebars])
+
+  useLayoutEffect(() => {
+    if (mode !== "wizard") return
+    const el = overlayRef.current
+    if (!el) return
+    const update = () => {
+      const frame = el.parentElement
+      const frameH = frame?.getBoundingClientRect().height ?? window.innerHeight
+      /** Leave at least half the diagram for Earth on short phones. */
+      const cap = Math.floor(frameH * 0.48)
+      const measured = Math.ceil(el.getBoundingClientRect().height + 16)
+      const next = Math.min(cap, Math.max(WIZARD_CARD_INSET_FALLBACK, measured))
+      setOverlayInset((prev) => (prev === next ? prev : next))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    if (el.parentElement) observer.observe(el.parentElement)
+    return () => observer.disconnect()
+  }, [mode, step, partPhase, partWrong, showSunlightCompareInOverlay])
 
   useEffect(() => {
     setDay((current) =>
@@ -117,22 +162,58 @@ function SeasonsPage() {
     if (mode !== "wizard") return
     window.clearTimeout(remindTimer.current)
     shakeGen.current += 1
-    if (step === 4 || step === 5) {
+    if (step === 3 || step === 6 || step === 7 || step === 8) {
       setPlayMode("off")
       setDay(JUNE_SOLSTICE_DAY)
       setPartPhase("june")
       setPartWrong(false)
       setShaking(false)
-      return
     }
-    if (step === 7) {
-      setPlayMode("off")
-      setDay(PERIHELION_DAY)
+    if (step === 8) {
+      setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)
     }
   }, [mode, step])
 
   useEffect(() => {
-    return () => window.clearTimeout(remindTimer.current)
+    if (mode !== "wizard") return
+    window.cancelAnimationFrame(introAnimFrame.current)
+    if (step === 1) {
+      setIntroTiltDeg(0)
+      return
+    }
+    if (step !== 2) {
+      setIntroTiltDeg(EARTH_REFERENCE_TILT_DEG)
+      return
+    }
+    if (!animateIntroTilt.current) {
+      setIntroTiltDeg(EARTH_REFERENCE_TILT_DEG)
+      return
+    }
+    animateIntroTilt.current = false
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIntroTiltDeg(EARTH_REFERENCE_TILT_DEG)
+      return
+    }
+    setIntroTiltDeg(0)
+    const start = performance.now()
+    const durationMs = 2500
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs)
+      setIntroTiltDeg(t * EARTH_REFERENCE_TILT_DEG)
+      if (t < 1) {
+        introAnimFrame.current = window.requestAnimationFrame(tick)
+        return
+      }
+      setIntroTiltDeg(EARTH_REFERENCE_TILT_DEG)
+    }
+    introAnimFrame.current = window.requestAnimationFrame(tick)
+  }, [mode, step])
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(remindTimer.current)
+      window.cancelAnimationFrame(introAnimFrame.current)
+    }
   }, [])
 
   const publish = (next: {
@@ -160,7 +241,6 @@ function SeasonsPage() {
   }
 
   useEffect(() => {
-    if (playMode === "once") return
     const rounded = Math.round(day)
     if (rounded === searchDay) return
     const timer = window.setTimeout(() => {
@@ -176,38 +256,16 @@ function SeasonsPage() {
       }
     }, 200)
     return () => window.clearTimeout(timer)
-  }, [
-    day,
-    searchDay,
-    selectedId,
-    overrides,
-    search,
-    navigate,
-    mode,
-    step,
-    playMode,
-  ])
+  }, [day, searchDay, selectedId, overrides, search, navigate, mode, step])
 
   useEffect(() => {
     if (playMode === "off") return
     let frame = 0
     let last = performance.now()
-    const once = playMode === "once"
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const delta = dt * 40
-      if (once) {
-        const progress = orbitProgressRef.current + delta
-        if (progress >= TILT_YEAR_DAYS) {
-          orbitProgressRef.current = TILT_YEAR_DAYS
-          setDay(orbitStartRef.current)
-          setOrbitsFinished((count) => count + 1)
-          setPlayMode("off")
-          return
-        }
-        orbitProgressRef.current = progress
-      }
       setDay((current) => {
         let next = current + delta
         if (next > TILT_YEAR_DAYS) next -= TILT_YEAR_DAYS
@@ -278,6 +336,10 @@ function SeasonsPage() {
       return
     }
     setPartPhase("done")
+    setPlayMode("off")
+    setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)
+    setDay(JUNE_SOLSTICE_DAY)
+    publish({ mode: "wizard", step: 8, day: JUNE_SOLSTICE_DAY })
   }
 
   const openSandbox = () => {
@@ -289,122 +351,177 @@ function SeasonsPage() {
     })
   }
 
-  const tryFlatTilt = () => {
-    setPlayMode("off")
-    const earth = bodies.find((body) => body.catalogId === EARTH_CATALOG_ID)
-    const flat = earth ? overrideForSlider(earth.obliquityDeg, 0) : 0
-    publish({
-      mode: "sandbox",
-      selectedBodyId: EARTH_CATALOG_ID,
-      overrides: flat == null ? {} : { [EARTH_CATALOG_ID]: flat },
-    })
-  }
+  const canvasTiltDeg =
+    mode === "wizard" && (step === 1 || step === 2)
+      ? introTiltDeg
+      : mode === "wizard" && step === 8
+        ? lessonTiltDeg
+        : selected
+          ? shownTiltDeg(selected.obliquityDeg, overrides[selected.catalogId])
+          : EARTH_REFERENCE_TILT_DEG
+
+  const wizardCard = (
+    <SeasonsWizardCard
+      step={step}
+      partPhase={partPhase}
+      partWrong={partWrong}
+      shaking={shaking}
+      onStep={(next) => {
+        setPlayMode("off")
+        setPartPhase("june")
+        setPartWrong(false)
+        setShaking(false)
+        if (step === 1 && next === 2) animateIntroTilt.current = true
+        const snapped =
+          next === 3 || next === 6 || next === 7 || next === 8
+            ? JUNE_SOLSTICE_DAY
+            : undefined
+        if (snapped != null) setDay(snapped)
+        if (next === 8) setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)
+        publish({ mode: "wizard", step: next, day: snapped })
+      }}
+      onOpenSandbox={openSandbox}
+      extra={
+        step === 8 ? (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2 text-sm text-white/85">
+              <span>Axial tilt</span>
+              <span className="tabular-nums">{lessonTiltDeg.toFixed(1)}°</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Slider
+                aria-label="Earth axial tilt in degrees"
+                className="min-w-0 flex-1"
+                min={0}
+                max={LESSON_TILT_MAX}
+                step={0.1}
+                value={[lessonTiltDeg]}
+                onValueChange={(value) => {
+                  const next = value[0]
+                  if (next == null) return
+                  setLessonTiltDeg(tiltTenth(next))
+                }}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="shrink-0 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                disabled={
+                  Math.abs(lessonTiltDeg - EARTH_REFERENCE_TILT_DEG) < 0.05
+                }
+                onClick={() => setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)}
+              >
+                Reset to reality
+              </Button>
+            </div>
+          </div>
+        ) : undefined
+      }
+    />
+  )
 
   return (
     <div
       className={`min-h-[calc(100svh-var(--app-header-h))] w-full px-4 pt-4 pb-8${shaking ? " seasons-page-shake" : ""}`}
     >
       <h1 className="sr-only">Seasons</h1>
-      {mode === "wizard" ? (
-        <SeasonsWizardSidebar
-          step={step}
-          orbitPlaying={playMode === "once"}
-          orbitAnswerVisible={
-            orbitsFinished >= SEASON_AXIS_ORBITS_BEFORE_ANSWER
-          }
-          orbitsFinished={orbitsFinished}
-          partPhase={partPhase}
-          partWrong={partWrong}
-          shaking={shaking}
-          onStep={(next) => {
-            setPlayMode("off")
-            setPartPhase("june")
-            setPartWrong(false)
-            setShaking(false)
-            const snapped =
-              next === 4 || next === 5
-                ? JUNE_SOLSTICE_DAY
-                : next === 7
-                  ? PERIHELION_DAY
-                  : undefined
-            if (snapped != null) setDay(snapped)
-            publish({ mode: "wizard", step: next, day: snapped })
-          }}
-          onToggleOrbit={() => {
-            if (!lessonOrbit) return
-            if (playMode === "once") {
+      {mode === "sandbox" ? (
+        <>
+          <TiltLessonSidebar
+            body={selected}
+            overrides={overrides}
+            view="seasons"
+          />
+          <SeasonsControlsSidebar
+            bodies={sunOrder}
+            selected={selected}
+            overrides={overrides}
+            mode={mode}
+            onSelect={(catalogId) => publish({ selectedBodyId: catalogId })}
+            onTilt={setTilt}
+            onReset={() => {
+              if (!selected) return
+              const nextOverrides = { ...overrides }
+              delete nextOverrides[selected.catalogId]
+              publish({ overrides: nextOverrides })
+            }}
+            onBackToLesson={() => {
               setPlayMode("off")
-              return
-            }
-            if (orbitProgressRef.current >= TILT_YEAR_DAYS - 0.5) {
-              orbitProgressRef.current = 0
-            }
-            if (orbitProgressRef.current === 0) {
-              orbitStartRef.current = dayRef.current
-            }
-            setPlayMode("once")
-          }}
-          onOpenSandbox={openSandbox}
-          onTryFlatTilt={tryFlatTilt}
-        />
-      ) : (
-        <TiltLessonSidebar
-          body={selected}
-          overrides={overrides}
-          view="seasons"
-        />
-      )}
-      <SeasonsControlsSidebar
-        bodies={sunOrder}
-        selected={selected}
-        overrides={overrides}
-        mode={mode}
-        onSelect={(catalogId) => publish({ selectedBodyId: catalogId })}
-        onTilt={setTilt}
-        onReset={() => {
-          if (!selected || mode === "wizard") return
-          const nextOverrides = { ...overrides }
-          delete nextOverrides[selected.catalogId]
-          publish({ overrides: nextOverrides })
-        }}
-        onOpenSandbox={openSandbox}
-        onBackToLesson={() => {
-          setPlayMode("off")
-          setDay(JUNE_SOLSTICE_DAY)
-          publish({
-            mode: "wizard",
-            step: 1,
-            day: JUNE_SOLSTICE_DAY,
-            selectedBodyId: EARTH_CATALOG_ID,
-            overrides: {},
-          })
-        }}
-      />
-      {mode === "wizard" && step === 2 ? (
-        <SunlightCompare />
-      ) : mode === "wizard" && step === 3 ? (
-        <SunlightAngleVisual />
-      ) : mode === "wizard" && (step === 4 || step === 5) && selected ? (
-        <SeasonsCanvas
-          body={selected}
-          shownTiltDeg={shownTiltDeg(
-            selected.obliquityDeg,
-            overrides[selected.catalogId]
-          )}
-          day={day}
-          playing={false}
-          showToolbar={false}
-          allowSeek={false}
-          spreadRays
-          floating={step === 4 ? <SunlightCompare floating /> : undefined}
-          onPickPart={
-            step === 5 && partPhase !== "done" ? handlePickPart : undefined
-          }
-          onDayChange={setDay}
-          onPlayingChange={() => setPlayMode("off")}
-        />
-      ) : mode === "wizard" && step === 6 ? (
-        <DayLengthVisual />
+              setDay(JUNE_SOLSTICE_DAY)
+              publish({
+                mode: "wizard",
+                step: 1,
+                day: JUNE_SOLSTICE_DAY,
+                selectedBodyId: EARTH_CATALOG_ID,
+                overrides: {},
+              })
+            }}
+          />
+        </>
+      ) : null}
+      {mode === "wizard" ? (
+        <div className="relative">
+          {step === 4 ? (
+            <div className="pb-[min(42vh,22rem)]">
+              <SunlightCompare />
+            </div>
+          ) : step === 5 ? (
+            <div className="pb-[min(42vh,22rem)]">
+              <SunlightAngleVisual />
+            </div>
+          ) : selected ? (
+            <SeasonsCanvas
+              body={selected}
+              shownTiltDeg={canvasTiltDeg}
+              day={day}
+              playing={false}
+              showToolbar={false}
+              allowSeek={false}
+              spreadRays
+              omitSun={step === 1 || step === 2}
+              showTiltLabels={
+                step === 1 || step === 2 || step === 3 || step === 8
+              }
+              hideNight={step === 1 || step === 2}
+              colorizeFocusBeams={step === 3 || step === 8}
+              omitBeamLegend={step === 3}
+              bottomInset={overlayInset}
+              fillFrame
+              floating={
+                showSunlightCompareBeside ? (
+                  <SunlightCompare floating />
+                ) : undefined
+              }
+              floatingSide={sunlightCompareSide}
+              onAxisTilt={
+                step === 8
+                  ? (degrees) => setLessonTiltDeg(tiltTenth(degrees))
+                  : undefined
+              }
+              axisTiltMax={step === 8 ? LESSON_TILT_MAX : undefined}
+              onPickPart={
+                step === 7 && partPhase !== "done" ? handlePickPart : undefined
+              }
+              onDayChange={setDay}
+              onPlayingChange={() => setPlayMode("off")}
+            />
+          ) : null}
+          <div
+            ref={overlayRef}
+            className="pointer-events-none absolute inset-x-2 bottom-2 z-40 flex max-h-[min(48svh,22rem)] flex-col gap-1.5 overflow-y-auto md:inset-x-6 md:bottom-3 md:max-h-[min(42vh,24rem)] md:gap-2"
+          >
+            {showSunlightCompareInOverlay ? (
+              <div
+                data-layout="bottom"
+                className="pointer-events-auto shrink-0"
+              >
+                <SunlightCompare floating />
+              </div>
+            ) : null}
+            {wizardCard}
+          </div>
+        </div>
       ) : selected ? (
         <SeasonsCanvas
           body={selected}
@@ -414,9 +531,7 @@ function SeasonsPage() {
           )}
           day={day}
           playing={playMode !== "off"}
-          showToolbar={!lessonOrbit}
-          allowSeek={!lessonOrbit}
-          colorizeRays={mode === "sandbox"}
+          colorizeRays
           onDayChange={setDay}
           onPlayingChange={(next) => {
             if (next) {

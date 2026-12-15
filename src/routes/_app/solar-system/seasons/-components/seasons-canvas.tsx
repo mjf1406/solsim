@@ -9,8 +9,14 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
-import { focusSunLayout } from "@/lib/solar-system/tilt/focus-sun-beams"
-import { orbitSunBeams } from "@/lib/solar-system/tilt/orbit-sun-beams"
+import {
+  focusSunLayout,
+  focusWideRay,
+} from "@/lib/solar-system/tilt/focus-sun-beams"
+import {
+  orbitSunBeams,
+  sandboxRayColor,
+} from "@/lib/solar-system/tilt/orbit-sun-beams"
 import {
   sunlightPartFromDiskOffset,
   type SeasonSunlightPart,
@@ -27,6 +33,7 @@ import {
   orbitAngleFromMarchEquinoxDeg,
   orbitPoint,
   seasonState,
+  TILT_SLIDER_MAX,
   type SeasonState,
   type TiltBody,
 } from "@/lib/solar-system/tilt/tilt-model"
@@ -36,6 +43,7 @@ import {
   TILT_AXIS_SCALE,
   TILT_DISK_SCALE,
   TiltBodyGraphic,
+  tiltDiagramLabelPx,
 } from "../../tilt/-components/tilt-body-graphic"
 
 const QUARTERS = [
@@ -58,7 +66,7 @@ function poleCaption(state: SeasonState): string {
 
 /**
  * Two clickable halves split by the globe's equator.
- * The equator line is drawn on the globe. It has no name on screen.
+ * Labels name the Northern and Southern Hemispheres.
  */
 function EquatorPartSplit({
   tiltDeg,
@@ -70,6 +78,7 @@ function EquatorPartSplit({
   onPickPart: (part: SeasonSunlightPart) => void
 }) {
   const disk = diskPx
+  const labelSize = tiltDiagramLabelPx(disk)
 
   const pickFromPointer = (event: MouseEvent<HTMLButtonElement>) => {
     const bounds = event.currentTarget
@@ -102,8 +111,8 @@ function EquatorPartSplit({
         >
           <button
             type="button"
-            aria-label="Upper part"
-            className="pointer-events-auto absolute inset-x-0 top-0 h-1/2 cursor-pointer hover:bg-white/15 focus-visible:bg-white/20 focus-visible:outline-none"
+            aria-label="Northern Hemisphere"
+            className="pointer-events-auto absolute inset-x-0 top-0 flex h-1/2 cursor-pointer items-center justify-center hover:bg-white/15 focus-visible:bg-white/20 focus-visible:outline-none"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               if (event.detail === 0) {
@@ -112,11 +121,18 @@ function EquatorPartSplit({
               }
               pickFromPointer(event)
             }}
-          />
+          >
+            <span
+              className="pointer-events-none max-w-[78%] px-2 text-center leading-tight font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+              style={{ fontSize: labelSize }}
+            >
+              Northern Hemisphere
+            </span>
+          </button>
           <button
             type="button"
-            aria-label="Lower part"
-            className="pointer-events-auto absolute inset-x-0 bottom-0 h-1/2 cursor-pointer hover:bg-white/15 focus-visible:bg-white/20 focus-visible:outline-none"
+            aria-label="Southern Hemisphere"
+            className="pointer-events-auto absolute inset-x-0 bottom-0 flex h-1/2 cursor-pointer items-center justify-center hover:bg-white/15 focus-visible:bg-white/20 focus-visible:outline-none"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               if (event.detail === 0) {
@@ -125,7 +141,14 @@ function EquatorPartSplit({
               }
               pickFromPointer(event)
             }}
-          />
+          >
+            <span
+              className="pointer-events-none max-w-[78%] px-2 text-center leading-tight font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+              style={{ fontSize: labelSize }}
+            >
+              Southern Hemisphere
+            </span>
+          </button>
         </div>
       </div>
     </div>
@@ -142,8 +165,18 @@ export function SeasonsCanvas({
   showToolbar = true,
   allowSeek = true,
   spreadRays = false,
+  omitSun = false,
+  showTiltLabels = false,
+  hideNight = false,
   colorizeRays = false,
+  colorizeFocusBeams = false,
+  omitBeamLegend = false,
+  bottomInset = 0,
+  fillFrame = false,
   floating,
+  floatingSide = "left",
+  onAxisTilt,
+  axisTiltMax = TILT_SLIDER_MAX,
   onPickPart,
   onDayChange,
   onPlayingChange,
@@ -156,10 +189,30 @@ export function SeasonsCanvas({
   allowSeek?: boolean
   /** June or December close-up: large Earth, three equal beams, no orbit. */
   spreadRays?: boolean
+  /** Centered Earth with no Sun (zero-tilt puzzle and axial-tilt intro). */
+  omitSun?: boolean
+  /** Labels for equator, axis, hemispheres, and the tilt arc. */
+  showTiltLabels?: boolean
+  /** Skip the night shade on the globe. */
+  hideNight?: boolean
   /** Sandbox only: color each sunlight ray from direct (orange) to indirect (blue). */
   colorizeRays?: boolean
+  /** Color the close-up beams with the same direct-to-indirect scale. */
+  colorizeFocusBeams?: boolean
+  /** Hide the direct-to-indirect key. The ray colors still show. */
+  omitBeamLegend?: boolean
+  /** Keeps Earth above a bottom lesson card. */
+  bottomInset?: number
+  /** Use the full viewport height under the header (wizard with no sidebars). */
+  fillFrame?: boolean
   /** Drawn over the bottom of the close-up. Does not change Earth's size. */
   floating?: ReactNode
+  /** Which side the floating compare cards sit on (step 6 left, step 7 right). */
+  floatingSide?: "left" | "right"
+  /** Drag the gold/blue poles to change axial tilt (step 8). */
+  onAxisTilt?: (degrees: number) => void
+  /** Highest tilt pole drag can set. */
+  axisTiltMax?: number
   onPickPart?: (part: SeasonSunlightPart) => void
   onDayChange: (day: number) => void
   onPlayingChange: (playing: boolean) => void
@@ -167,9 +220,11 @@ export function SeasonsCanvas({
   const frameRef = useRef<HTMLDivElement>(null)
   const floatingRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
-  const [cardBand, setCardBand] = useState(0)
+  const [sideBand, setSideBand] = useState(0)
   const dragging = useRef(false)
-  const narrowCards = Boolean(floating) && box.width > 0 && box.width < 768
+  /** Wide layout: compare cards sit beside Earth. Narrow cards live in the page overlay. */
+  const sideCards = Boolean(floating) && box.width >= 768
+  const cardsOnRight = floatingSide === "right"
 
   useLayoutEffect(() => {
     const el = frameRef.current
@@ -187,22 +242,24 @@ export function SeasonsCanvas({
   useLayoutEffect(() => {
     const el = floatingRef.current
     const frame = frameRef.current
-    if (!el || !frame || !narrowCards) {
-      setCardBand(0)
+    if (!el || !frame || !sideCards) {
+      setSideBand(0)
       return
     }
     const update = () => {
-      const fromBottom =
-        frame.getBoundingClientRect().bottom - el.getBoundingClientRect().top
-      const next = Math.max(0, Math.ceil(fromBottom))
-      setCardBand((prev) => (prev === next ? prev : next))
+      const frameBox = frame.getBoundingClientRect()
+      const cardBox = el.getBoundingClientRect()
+      const next = cardsOnRight
+        ? Math.max(0, Math.ceil(frameBox.right - cardBox.left + 12))
+        : Math.max(0, Math.ceil(cardBox.right - frameBox.left + 12))
+      setSideBand((prev) => (prev === next ? prev : next))
     }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(el)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [narrowCards, floating])
+  }, [sideCards, floating, cardsOnRight])
 
   const state = seasonState({ dayOfYear: day, obliquityDeg: shownTiltDeg })
   const cx = box.width / 2
@@ -249,6 +306,7 @@ export function SeasonsCanvas({
 
   const main = orbitPoint(day, cx, cy, rx, ry)
   const peri = orbitPoint(PERIHELION_DAY, cx, cy, rx, ry)
+  const sunOnRight = state.poleTowardSun !== "south"
   const focus =
     spreadRays && box.width > 0 && box.height > 0
       ? focusSunLayout({
@@ -256,8 +314,11 @@ export function SeasonsCanvas({
           frameHeight: box.height,
           tiltDeg: shownTiltDeg,
           graphicHalfPerRadius: TILT_AXIS_SCALE / TILT_DISK_SCALE,
-          sunOnRight: state.poleTowardSun !== "south",
-          bottomInset: narrowCards ? cardBand + 18 : 0,
+          sunOnRight,
+          bottomInset: Math.max(0, bottomInset),
+          leftInset: sideCards && !cardsOnRight ? sideBand : 0,
+          rightInset: sideCards && cardsOnRight ? sideBand : 0,
+          omitSun,
         })
       : null
   const bodyX = focus ? focus.earthX : main.x
@@ -281,6 +342,23 @@ export function SeasonsCanvas({
         })
       : []
   const diskPx = focus ? focus.earthRadius * 2 : 0
+  const wideRay =
+    focus && colorizeFocusBeams && !omitSun
+      ? focusWideRay({
+          earthX: focus.earthX,
+          earthY: focus.earthY,
+          earthRadius: focus.earthRadius,
+          sunX: focus.sunX,
+        })
+      : null
+  const legendRoom = Math.max(0, box.width - bodyX - 28)
+  const nightCss =
+    hideNight || omitSun ? undefined : earthFacingNightShade(state.lambdaDeg)
+  const frameClass = fillFrame
+    ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+    : spreadRays
+      ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
+      : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
 
   return (
     <div className="flex flex-col gap-3">
@@ -316,11 +394,7 @@ export function SeasonsCanvas({
       ) : null}
       <div
         ref={frameRef}
-        className={
-          spreadRays
-            ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
-            : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
-        }
+        className={frameClass}
         onPointerDown={(event) => {
           if (!allowSeek || event.button !== 0) return
           if ((event.target as HTMLElement).closest("button")) return
@@ -342,24 +416,56 @@ export function SeasonsCanvas({
             <svg className="absolute inset-0 h-full w-full" aria-hidden>
               {focus ? (
                 <>
-                  {focus.beams.map((beam) => (
-                    <line
-                      key={beam.id}
-                      x1={beam.x1}
-                      y1={beam.y1}
-                      x2={beam.x2}
-                      y2={beam.y2}
-                      stroke="rgba(251,191,36,0.92)"
-                      strokeWidth={beam.width}
-                      strokeLinecap="butt"
+                  {wideRay ? (
+                    <>
+                      <defs>
+                        <linearGradient
+                          id="seasons-wide-ray"
+                          gradientUnits="userSpaceOnUse"
+                          x1={wideRay.x}
+                          y1={wideRay.y}
+                          x2={wideRay.x}
+                          y2={wideRay.y + wideRay.height}
+                        >
+                          {wideRay.stops.map((stop) => (
+                            <stop
+                              key={stop.offset}
+                              offset={stop.offset}
+                              stopColor={sandboxRayColor(stop.incidenceDeg)}
+                            />
+                          ))}
+                        </linearGradient>
+                      </defs>
+                      <rect
+                        x={wideRay.x}
+                        y={wideRay.y}
+                        width={wideRay.width}
+                        height={wideRay.height}
+                        fill="url(#seasons-wide-ray)"
+                      />
+                    </>
+                  ) : (
+                    focus.beams.map((beam) => (
+                      <line
+                        key={beam.id}
+                        x1={beam.x1}
+                        y1={beam.y1}
+                        x2={beam.x2}
+                        y2={beam.y2}
+                        stroke="rgba(251,191,36,0.92)"
+                        strokeWidth={beam.width}
+                        strokeLinecap="butt"
+                      />
+                    ))
+                  )}
+                  {!omitSun && focus.sunRadius > 0 ? (
+                    <circle
+                      cx={focus.sunX}
+                      cy={focus.sunY}
+                      r={focus.sunRadius}
+                      fill="#fbbf24"
                     />
-                  ))}
-                  <circle
-                    cx={focus.sunX}
-                    cy={focus.sunY}
-                    r={focus.sunRadius}
-                    fill="#fbbf24"
-                  />
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -437,7 +543,10 @@ export function SeasonsCanvas({
                 tone="dark"
                 showUpright
                 showEquator
-                nightCss={earthFacingNightShade(state.lambdaDeg)}
+                showTiltLabels={showTiltLabels}
+                nightCss={nightCss}
+                onAxisTilt={onAxisTilt}
+                axisTiltMax={axisTiltMax}
               />
               {onPickPart && diskPx > 0 ? (
                 <EquatorPartSplit
@@ -446,9 +555,11 @@ export function SeasonsCanvas({
                   onPickPart={onPickPart}
                 />
               ) : null}
-              <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs font-medium whitespace-nowrap">
-                {body.name}
-              </span>
+              {omitSun ? null : (
+                <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs font-medium whitespace-nowrap">
+                  {body.name}
+                </span>
+              )}
             </div>
             {spreadRays ? null : (
               <p className="absolute top-3 left-3 max-w-sm text-xs text-white/75">
@@ -456,13 +567,50 @@ export function SeasonsCanvas({
                 The pink dot is early January, when Earth is closest to the Sun.
               </p>
             )}
-            {!spreadRays && colorizeRays ? (
-              <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm">
+            {((colorizeRays && !spreadRays) || colorizeFocusBeams) &&
+            !omitBeamLegend ? (
+              <div
+                className={
+                  colorizeFocusBeams
+                    ? "pointer-events-none absolute z-30 flex max-w-full items-center rounded-full border border-white/15 bg-[#0f172a]/85 text-white/90 backdrop-blur-sm"
+                    : bottomInset > 0
+                      ? "pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm"
+                      : "pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm"
+                }
+                style={
+                  colorizeFocusBeams
+                    ? {
+                        left: bodyX + 16,
+                        bottom: Math.max(0, bottomInset) + 12,
+                        maxWidth: legendRoom,
+                        gap: legendRoom > 420 ? 16 : 8,
+                        padding:
+                          legendRoom > 420
+                            ? "12px 24px"
+                            : legendRoom > 240
+                              ? "8px 16px"
+                              : "6px 10px",
+                        fontSize:
+                          legendRoom > 420 ? 30 : legendRoom > 240 ? 20 : 15,
+                      }
+                    : undefined
+                }
+              >
                 <span className="font-medium text-orange-400">Direct</span>
                 <span
                   aria-hidden
-                  className="h-2 w-16 rounded-full"
+                  className="shrink-0 rounded-full"
                   style={{
+                    height: colorizeFocusBeams
+                      ? legendRoom > 420
+                        ? 20
+                        : legendRoom > 240
+                          ? 14
+                          : 10
+                      : 8,
+                    width: colorizeFocusBeams
+                      ? Math.min(160, Math.max(40, legendRoom * 0.28))
+                      : 64,
                     background:
                       "linear-gradient(90deg, #f97316 0%, #fbbf24 45%, #38bdf8 100%)",
                   }}
@@ -472,8 +620,10 @@ export function SeasonsCanvas({
             ) : null}
             <p
               className={
-                floating
-                  ? "absolute top-3 right-3 text-xs text-white/60"
+                floating || bottomInset > 0
+                  ? cardsOnRight
+                    ? "absolute top-3 left-3 text-xs text-white/60"
+                    : "absolute top-3 right-3 text-xs text-white/60"
                   : "absolute right-3 bottom-3 text-xs text-white/60"
               }
             >
@@ -483,15 +633,18 @@ export function SeasonsCanvas({
             </p>
           </>
         ) : null}
-        {floating ? (
+        {sideCards ? (
           <div
             ref={floatingRef}
-            data-layout={narrowCards ? "bottom" : "side"}
+            data-layout="side"
             className={
-              narrowCards
-                ? "absolute inset-x-2 bottom-2 z-20"
-                : "absolute top-3 bottom-3 left-3 z-20 w-[min(18rem,34%)]"
+              cardsOnRight
+                ? "absolute top-3 right-3 z-40 flex w-[min(18rem,34%)] flex-col overflow-y-auto"
+                : "absolute top-3 left-3 z-40 flex w-[min(18rem,34%)] flex-col overflow-y-auto"
             }
+            style={{
+              maxHeight: `calc(100% - ${Math.max(0, bottomInset) + 12}px)`,
+            }}
           >
             {floating}
           </div>

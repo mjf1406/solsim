@@ -1,5 +1,8 @@
+import { useRef, type PointerEvent as ReactPointerEvent } from "react"
+
 import {
   diskRotationDeg,
+  tiltDegFromPointer,
   type TiltBody,
 } from "@/lib/solar-system/tilt/tilt-model"
 import { cn } from "@/lib/utils"
@@ -10,6 +13,11 @@ export const TILT_AXIS_SCALE = 1.35
 /** Disk width compared with the box. The picture sits in the middle of the axis. */
 export const TILT_DISK_SCALE = 0.62
 
+/** Hemisphere, axis, equator, and tilt captions. Scales with the disk. */
+export function tiltDiagramLabelPx(diskPx: number): number {
+  return Math.round(Math.min(36, Math.max(20, diskPx * 0.08)))
+}
+
 /** Gold is north. Blue is south. The dashed line is straight up from the orbit. */
 export function TiltBodyGraphic({
   body,
@@ -18,7 +26,10 @@ export function TiltBodyGraphic({
   tone,
   showUpright,
   showEquator,
+  showTiltLabels,
   nightCss,
+  onAxisTilt,
+  axisTiltMax = 180,
 }: {
   body: TiltBody
   shownTiltDeg: number
@@ -27,8 +38,16 @@ export function TiltBodyGraphic({
   showUpright?: boolean
   /** White line through the middle, turned with the axis. */
   showEquator?: boolean
+  /** Labels for equator, axis, hemispheres, and the tilt arc. */
+  showTiltLabels?: boolean
   nightCss?: string
+  /** Drag the gold/blue poles (or axis) to set tilt in degrees. */
+  onAxisTilt?: (degrees: number) => void
+  /** Highest tilt the pole drag can set (step 8 uses 90). */
+  axisTiltMax?: number
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
   const rotation = diskRotationDeg(shownTiltDeg, body.artTiltDeg)
   const axis = sizePx * TILT_AXIS_SCALE
   const disk = sizePx * TILT_DISK_SCALE
@@ -40,9 +59,51 @@ export function TiltBodyGraphic({
   const axisWidth = Math.max(2, sizePx * 0.016)
   const northPole = Math.max(10, sizePx * 0.08)
   const southPole = northPole * 0.8
+  const halfTilt = (shownTiltDeg * Math.PI) / 360
+  const arcLabelR = radius * 0.72
+  const arcLabelX = radius + arcLabelR * Math.sin(halfTilt)
+  const arcLabelY = radius - arcLabelR * Math.cos(halfTilt)
+  const tiltLabel = `${(Math.round(shownTiltDeg * 10) / 10).toFixed(1)}°`
+  const labelPx = tiltDiagramLabelPx(disk)
+  const canDragAxis = Boolean(onAxisTilt)
+  const poleHit = Math.max(northPole, 28)
+
+  const readTilt = (event: ReactPointerEvent<HTMLElement>) => {
+    const root = rootRef.current
+    if (!root) return shownTiltDeg
+    const rect = root.getBoundingClientRect()
+    const next = tiltDegFromPointer(
+      event.clientX - (rect.left + rect.width / 2),
+      event.clientY - (rect.top + rect.height / 2)
+    )
+    return Math.max(0, Math.min(axisTiltMax, next))
+  }
+
+  const startAxisDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!onAxisTilt || event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    dragging.current = true
+    event.currentTarget.setPointerCapture(event.pointerId)
+    onAxisTilt(readTilt(event))
+  }
+
+  const moveAxisDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!onAxisTilt || !dragging.current) return
+    onAxisTilt(readTilt(event))
+  }
+
+  const endAxisDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!dragging.current) return
+    dragging.current = false
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
 
   return (
     <div
+      ref={rootRef}
       className="relative"
       style={{ width: sizePx, height: sizePx }}
       data-shown-tilt={shownTiltDeg}
@@ -80,6 +141,18 @@ export function TiltBodyGraphic({
               strokeLinecap="round"
             />
           ) : null}
+          {showTiltLabels && showArc ? (
+            <text
+              x={arcLabelX}
+              y={arcLabelY}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              className="fill-amber-300 font-semibold"
+              style={{ fontSize: labelPx }}
+            >
+              {tiltLabel}
+            </text>
+          ) : null}
         </svg>
       ) : null}
       <div
@@ -93,17 +166,78 @@ export function TiltBodyGraphic({
         <div
           className={cn(
             "absolute inset-0",
-            tone === "dark" ? "bg-white" : "bg-foreground"
+            tone === "dark" ? "bg-white" : "bg-foreground",
+            canDragAxis &&
+              "pointer-events-auto cursor-grab active:cursor-grabbing"
           )}
+          onPointerDown={canDragAxis ? startAxisDrag : undefined}
+          onPointerMove={canDragAxis ? moveAxisDrag : undefined}
+          onPointerUp={canDragAxis ? endAxisDrag : undefined}
+          onPointerCancel={canDragAxis ? endAxisDrag : undefined}
         />
         <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400"
-          style={{ width: northPole, height: northPole }}
+          role={canDragAxis ? "slider" : undefined}
+          aria-label={
+            canDragAxis ? "North pole, drag to change axial tilt" : undefined
+          }
+          aria-valuemin={canDragAxis ? 0 : undefined}
+          aria-valuemax={canDragAxis ? axisTiltMax : undefined}
+          aria-valuenow={
+            canDragAxis ? Math.round(shownTiltDeg * 10) / 10 : undefined
+          }
+          className={cn(
+            "absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400",
+            canDragAxis &&
+              "pointer-events-auto cursor-grab touch-none ring-2 ring-amber-200/80 active:cursor-grabbing"
+          )}
+          style={{
+            width: canDragAxis ? poleHit : northPole,
+            height: canDragAxis ? poleHit : northPole,
+          }}
+          onPointerDown={canDragAxis ? startAxisDrag : undefined}
+          onPointerMove={canDragAxis ? moveAxisDrag : undefined}
+          onPointerUp={canDragAxis ? endAxisDrag : undefined}
+          onPointerCancel={canDragAxis ? endAxisDrag : undefined}
         />
         <div
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full bg-sky-400"
-          style={{ width: southPole, height: southPole }}
+          role={canDragAxis ? "slider" : undefined}
+          aria-label={
+            canDragAxis ? "South pole, drag to change axial tilt" : undefined
+          }
+          aria-valuemin={canDragAxis ? 0 : undefined}
+          aria-valuemax={canDragAxis ? axisTiltMax : undefined}
+          aria-valuenow={
+            canDragAxis ? Math.round(shownTiltDeg * 10) / 10 : undefined
+          }
+          className={cn(
+            "absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full bg-sky-400",
+            canDragAxis &&
+              "pointer-events-auto cursor-grab touch-none ring-2 ring-sky-200/80 active:cursor-grabbing"
+          )}
+          style={{
+            width: canDragAxis
+              ? Math.max(southPole, poleHit * 0.85)
+              : southPole,
+            height: canDragAxis
+              ? Math.max(southPole, poleHit * 0.85)
+              : southPole,
+          }}
+          onPointerDown={canDragAxis ? startAxisDrag : undefined}
+          onPointerMove={canDragAxis ? moveAxisDrag : undefined}
+          onPointerUp={canDragAxis ? endAxisDrag : undefined}
+          onPointerCancel={canDragAxis ? endAxisDrag : undefined}
         />
+        {showTiltLabels ? (
+          <span
+            className={cn(
+              "absolute top-[8%] left-full ml-2 font-medium whitespace-nowrap",
+              tone === "dark" ? "text-white" : "text-foreground"
+            )}
+            style={{ fontSize: labelPx }}
+          >
+            Axis
+          </span>
+        ) : null}
       </div>
       <div
         className="absolute top-1/2 left-1/2 overflow-hidden rounded-full"
@@ -133,6 +267,48 @@ export function TiltBodyGraphic({
           </div>
         ) : null}
       </div>
+      {showTiltLabels && showEquator ? (
+        <div
+          className="pointer-events-none absolute top-1/2 left-1/2"
+          style={{
+            width: disk,
+            height: disk,
+            transform: `translate(-50%, -50%) rotate(${shownTiltDeg}deg)`,
+          }}
+        >
+          <span
+            className={cn(
+              "absolute top-[18%] left-1/2 max-w-[78%] -translate-x-1/2 text-center leading-tight font-medium",
+              tone === "dark"
+                ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                : "text-foreground"
+            )}
+            style={{ fontSize: labelPx }}
+          >
+            Northern Hemisphere
+          </span>
+          <span
+            className={cn(
+              "absolute top-1/2 left-0 -translate-x-[110%] -translate-y-1/2 font-medium whitespace-nowrap",
+              tone === "dark" ? "text-white" : "text-foreground"
+            )}
+            style={{ fontSize: labelPx }}
+          >
+            Equator
+          </span>
+          <span
+            className={cn(
+              "absolute bottom-[18%] left-1/2 max-w-[78%] -translate-x-1/2 text-center leading-tight font-medium",
+              tone === "dark"
+                ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                : "text-foreground"
+            )}
+            style={{ fontSize: labelPx }}
+          >
+            Southern Hemisphere
+          </span>
+        </div>
+      ) : null}
     </div>
   )
 }
