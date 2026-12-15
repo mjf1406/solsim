@@ -69,6 +69,21 @@ export type FocusWideRay = {
 
 const WIDE_RAY_STEPS = 24
 
+/** Orange through gold. Past this, the ray turns blue. */
+const WIDE_RAY_DIRECT_MAX_DEG = 26
+
+/** Degrees from straight-on at a height on the colored ray. 0 is the top. */
+function wideRayIncidenceDeg(offset: number): number {
+  const clamped = Math.min(1, Math.max(0, offset))
+  const t = -1 + 2 * clamped
+  return (Math.abs(Math.asin(t)) * 180) / Math.PI
+}
+
+/** True on the warm middle of the ray, the direct sunlight. */
+export function wideRayOffsetIsDirect(offset: number): boolean {
+  return wideRayIncidenceDeg(offset) <= WIDE_RAY_DIRECT_MAX_DEG
+}
+
 /**
  * One ray as tall as Earth. The light never changes with tilt:
  * straight-on through the middle, glancing at the top and bottom.
@@ -83,10 +98,9 @@ export function focusWideRay(input: {
   const height = input.earthRadius * 2
   const stops: FocusWideRayStop[] = []
   for (let i = 0; i <= WIDE_RAY_STEPS; i++) {
-    const t = -1 + (2 * i) / WIDE_RAY_STEPS
     stops.push({
       offset: i / WIDE_RAY_STEPS,
-      incidenceDeg: (Math.abs(Math.asin(t)) * 180) / Math.PI,
+      incidenceDeg: wideRayIncidenceDeg(i / WIDE_RAY_STEPS),
     })
   }
   const left = Math.min(input.earthX, input.sunX)
@@ -96,6 +110,39 @@ export function focusWideRay(input: {
     width: Math.abs(input.sunX - input.earthX),
     height,
     stops,
+  }
+}
+
+export type WideRayHitRect = {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** The part of the colored ray students can see, from Earth's edge to the Sun. */
+export function visibleWideRayHit(input: {
+  earthX: number
+  earthRadius: number
+  sunClipX: number
+  sunClipWidth: number
+  sunOnRight: boolean
+  rayY: number
+  rayHeight: number
+}): WideRayHitRect | null {
+  const limb = input.sunOnRight
+    ? input.earthX + input.earthRadius
+    : input.earthX - input.earthRadius
+  const sunEdge = input.sunOnRight
+    ? input.sunClipX
+    : input.sunClipX + input.sunClipWidth
+  const width = Math.abs(sunEdge - limb)
+  if (width < 8 || input.rayHeight <= 0) return null
+  return {
+    left: Math.min(limb, sunEdge),
+    top: input.rayY,
+    width,
+    height: input.rayHeight,
   }
 }
 

@@ -16,6 +16,7 @@ import {
   dayFromOrbitPointer,
   diskRotationDeg,
   earthFacingNightShade,
+  focusNightShade,
   orbitPoint,
   parseTiltOverrides,
   seasonState,
@@ -236,6 +237,15 @@ describe("earthFacingNightShade", () => {
       "linear-gradient(90deg, rgba(2,6,23,0.72) 46%, transparent 54%)"
     )
     expect(earthFacingNightShade(december.lambdaDeg)).toBe(
+      "linear-gradient(90deg, transparent 46%, rgba(2,6,23,0.72) 54%)"
+    )
+  })
+
+  it("keeps the close-up day/night line on the axis for either Sun side", () => {
+    expect(focusNightShade(true)).toBe(
+      "linear-gradient(90deg, rgba(2,6,23,0.72) 46%, transparent 54%)"
+    )
+    expect(focusNightShade(false)).toBe(
       "linear-gradient(90deg, transparent 46%, rgba(2,6,23,0.72) 54%)"
     )
   })

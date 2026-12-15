@@ -1,4 +1,5 @@
 import {
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -12,12 +13,16 @@ import { Slider } from "@/components/ui/slider"
 import {
   focusSunLayout,
   focusWideRay,
+  visibleWideRayHit,
+  type FocusBeam,
+  type FocusBeamId,
 } from "@/lib/solar-system/tilt/focus-sun-beams"
 import {
   orbitSunBeams,
   sandboxRayColor,
 } from "@/lib/solar-system/tilt/orbit-sun-beams"
 import {
+  juneRayLetter,
   sunlightPartFromDiskOffset,
   type SeasonSunlightPart,
 } from "@/lib/solar-system/tilt/seasons-wizard"
@@ -30,6 +35,7 @@ import {
   TILT_YEAR_DAYS,
   dayFromOrbitPointer,
   earthFacingNightShade,
+  focusNightShade,
   orbitAngleFromMarchEquinoxDeg,
   orbitPoint,
   seasonState,
@@ -157,6 +163,113 @@ function EquatorPartSplit({
 
 const ORBIT_SUN_RADIUS = 26
 
+/** Short amber arc on the sun-facing rim. Longer means the light covers more ground. */
+function focusBeamArcPath(
+  beam: FocusBeam,
+  earthX: number,
+  earthY: number
+): string {
+  const sx = beam.arcStartX - earthX
+  const sy = beam.arcStartY - earthY
+  const ex = beam.arcEndX - earthX
+  const ey = beam.arcEndY - earthY
+  const clockwise = sx * ey - sy * ex > 0
+  return `M ${beam.arcStartX} ${beam.arcStartY} A ${beam.arcRadius} ${beam.arcRadius} 0 0 ${clockwise ? 1 : 0} ${beam.arcEndX} ${beam.arcEndY}`
+}
+
+function WideRayHit({
+  left,
+  top,
+  width,
+  height,
+  onPick,
+}: {
+  left: number
+  top: number
+  width: number
+  height: number
+  onPick: (offset: number) => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label="Sunlight colors"
+      className="absolute z-[32] cursor-pointer"
+      style={{ left, top, width, height }}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        if (event.detail === 0) return
+        const rect = event.currentTarget.getBoundingClientRect()
+        if (rect.height <= 0) return
+        onPick((event.clientY - rect.top) / rect.height)
+      }}
+    />
+  )
+}
+
+function JuneRayMarks({
+  beams,
+  earthX,
+  earthY,
+  earthRadius,
+  sunOnRight,
+  onPickRay,
+}: {
+  beams: FocusBeam[]
+  earthX: number
+  earthY: number
+  earthRadius: number
+  sunOnRight: boolean
+  onPickRay?: (id: FocusBeamId) => void
+}) {
+  const limbX = sunOnRight ? earthX + earthRadius : earthX - earthRadius
+  return (
+    <>
+      <svg
+        className="pointer-events-none absolute inset-0 z-[31] h-full w-full"
+        aria-hidden
+      >
+        {beams.map((beam) => (
+          <path
+            key={beam.id}
+            d={focusBeamArcPath(beam, earthX, earthY)}
+            fill="none"
+            stroke="#fbbf24"
+            strokeLinecap="round"
+            strokeWidth={Math.max(10, beam.width * 0.7)}
+          />
+        ))}
+      </svg>
+      {beams.map((beam) => {
+        const letter = juneRayLetter(beam.id)
+        const left = Math.min(beam.x1, limbX)
+        const width = Math.max(48, Math.abs(beam.x1 - limbX))
+        const band = Math.max(48, beam.width * 1.6)
+        return (
+          <button
+            key={beam.id}
+            type="button"
+            aria-label={`Ray ${letter}`}
+            className={`absolute z-[32] ${onPickRay ? "cursor-pointer" : "cursor-default"}`}
+            style={{
+              left,
+              width,
+              top: beam.y1 - band / 2,
+              height: band,
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => onPickRay?.(beam.id)}
+          >
+            <span className="pointer-events-none absolute top-1/2 left-1/2 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#0f172a] text-lg font-bold text-white shadow-lg">
+              {letter}
+            </span>
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
 export function SeasonsCanvas({
   body,
   shownTiltDeg,
@@ -177,7 +290,15 @@ export function SeasonsCanvas({
   floatingSide = "left",
   onAxisTilt,
   axisTiltMax = TILT_SLIDER_MAX,
+  pinSunOnRight,
+  caption,
+  axisDragName,
+  hideSunDisk = false,
+  pair = false,
   onPickPart,
+  labelRays = false,
+  onPickRay,
+  onPickWideRay,
   onDayChange,
   onPlayingChange,
 }: {
@@ -209,14 +330,35 @@ export function SeasonsCanvas({
   floating?: ReactNode
   /** Which side the floating compare cards sit on (step 6 left, step 7 right). */
   floatingSide?: "left" | "right"
-  /** Drag the gold/blue poles to change axial tilt (step 8). */
+  /** Drag the gold/blue poles to change axial tilt. */
   onAxisTilt?: (degrees: number) => void
   /** Highest tilt pole drag can set. */
   axisTiltMax?: number
+  /**
+   * Keep the Sun on this side even when the tilt is too small to pick a pole.
+   * June is the right. January is the left.
+   */
+  pinSunOnRight?: boolean
+  /** Month name drawn above the globe. Replaces the body name. */
+  caption?: string
+  /** Names the pole sliders when the month title sits outside the diagram. */
+  axisDragName?: string
+  /** Skip the sun circle. Steps 9 and 10 draw one sun between the two months. */
+  hideSunDisk?: boolean
+  /** Fill the parent cell (June and January side by side) instead of the viewport. */
+  pair?: boolean
   onPickPart?: (part: SeasonSunlightPart) => void
+  /** Step 6. Letters A–C on the three June rays, plus the lit patch on Earth. */
+  labelRays?: boolean
+  /** Step 6. Absent after the indirect ray is chosen, so the letters stay but clicks stop. */
+  onPickRay?: (id: FocusBeamId) => void
+  /** Step 8. Offset is 0 at the top of the colored ray and 1 at the bottom. */
+  onPickWideRay?: (offset: number) => void
   onDayChange: (day: number) => void
   onPlayingChange: (playing: boolean) => void
 }) {
+  const reactId = useId().replace(/:/g, "")
+  const wideRayGradientId = `seasons-wide-ray-${reactId}`
   const frameRef = useRef<HTMLDivElement>(null)
   const floatingRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
@@ -306,7 +448,7 @@ export function SeasonsCanvas({
 
   const main = orbitPoint(day, cx, cy, rx, ry)
   const peri = orbitPoint(PERIHELION_DAY, cx, cy, rx, ry)
-  const sunOnRight = state.poleTowardSun !== "south"
+  const sunOnRight = pinSunOnRight ?? state.poleTowardSun !== "south"
   const focus =
     spreadRays && box.width > 0 && box.height > 0
       ? focusSunLayout({
@@ -351,17 +493,37 @@ export function SeasonsCanvas({
           sunX: focus.sunX,
         })
       : null
+  const wideRayHit =
+    wideRay && focus && onPickWideRay
+      ? visibleWideRayHit({
+          earthX: focus.earthX,
+          earthRadius: focus.earthRadius,
+          sunClipX: focus.sunClipX,
+          sunClipWidth: focus.sunClipWidth,
+          sunOnRight: focus.sunX > focus.earthX,
+          rayY: wideRay.y,
+          rayHeight: wideRay.height,
+        })
+      : null
   const legendRoom = Math.max(0, box.width - bodyX - 28)
   const nightCss =
-    hideNight || omitSun ? undefined : earthFacingNightShade(state.lambdaDeg)
-  const frameClass = fillFrame
-    ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
-    : spreadRays
-      ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
-      : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+    hideNight || omitSun
+      ? undefined
+      : spreadRays
+        ? focusNightShade(sunOnRight)
+        : earthFacingNightShade(state.lambdaDeg)
+  const frameClass = pair
+    ? "relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+    : fillFrame
+      ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+      : spreadRays
+        ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
+        : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      className={pair ? "flex h-full min-h-0 flex-col" : "flex flex-col gap-3"}
+    >
       {showToolbar ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button
@@ -420,7 +582,7 @@ export function SeasonsCanvas({
                     <>
                       <defs>
                         <linearGradient
-                          id="seasons-wide-ray"
+                          id={wideRayGradientId}
                           gradientUnits="userSpaceOnUse"
                           x1={wideRay.x}
                           y1={wideRay.y}
@@ -441,7 +603,7 @@ export function SeasonsCanvas({
                         y={wideRay.y}
                         width={wideRay.width}
                         height={wideRay.height}
-                        fill="url(#seasons-wide-ray)"
+                        fill={`url(#${wideRayGradientId})`}
                       />
                     </>
                   ) : (
@@ -458,7 +620,7 @@ export function SeasonsCanvas({
                       />
                     ))
                   )}
-                  {!omitSun && focus.sunRadius > 0 ? (
+                  {!omitSun && !hideSunDisk && focus.sunRadius > 0 ? (
                     <circle
                       cx={focus.sunX}
                       cy={focus.sunY}
@@ -547,6 +709,7 @@ export function SeasonsCanvas({
                 nightCss={nightCss}
                 onAxisTilt={onAxisTilt}
                 axisTiltMax={axisTiltMax}
+                axisDragName={axisDragName ?? caption}
               />
               {onPickPart && diskPx > 0 ? (
                 <EquatorPartSplit
@@ -555,12 +718,36 @@ export function SeasonsCanvas({
                   onPickPart={onPickPart}
                 />
               ) : null}
-              {omitSun ? null : (
+              {omitSun || caption || pair ? null : (
                 <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs font-medium whitespace-nowrap">
                   {body.name}
                 </span>
               )}
             </div>
+            {wideRayHit && onPickWideRay ? (
+              <WideRayHit
+                left={wideRayHit.left}
+                top={wideRayHit.top}
+                width={wideRayHit.width}
+                height={wideRayHit.height}
+                onPick={onPickWideRay}
+              />
+            ) : null}
+            {labelRays && focus ? (
+              <JuneRayMarks
+                beams={focus.beams}
+                earthX={focus.earthX}
+                earthY={focus.earthY}
+                earthRadius={focus.earthRadius}
+                sunOnRight={focus.sunX > focus.earthX}
+                onPickRay={onPickRay}
+              />
+            ) : null}
+            {caption ? (
+              <p className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 text-sm font-medium text-white">
+                {caption}
+              </p>
+            ) : null}
             {spreadRays ? null : (
               <p className="absolute top-3 left-3 max-w-sm text-xs text-white/75">
                 Gold is north. Blue is south. The dashed line is straight up.
@@ -618,19 +805,21 @@ export function SeasonsCanvas({
                 <span className="font-medium text-sky-400">Indirect</span>
               </div>
             ) : null}
-            <p
-              className={
-                floating || bottomInset > 0
-                  ? cardsOnRight
-                    ? "absolute top-3 left-3 text-xs text-white/60"
-                    : "absolute top-3 right-3 text-xs text-white/60"
-                  : "absolute right-3 bottom-3 text-xs text-white/60"
-              }
-            >
-              {spreadRays
-                ? "Sizes are not to scale."
-                : "Orbit size is not to scale."}
-            </p>
+            {pair ? null : (
+              <p
+                className={
+                  floating || bottomInset > 0
+                    ? cardsOnRight
+                      ? "absolute top-3 left-3 text-xs text-white/60"
+                      : "absolute top-3 right-3 text-xs text-white/60"
+                    : "absolute right-3 bottom-3 text-xs text-white/60"
+                }
+              >
+                {spreadRays
+                  ? "Sizes are not to scale."
+                  : "Orbit size is not to scale."}
+              </p>
+            )}
           </>
         ) : null}
         {sideCards ? (

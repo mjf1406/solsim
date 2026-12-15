@@ -336,6 +336,18 @@ export function earthFacingNightShade(lambdaDeg: number): string {
   return `linear-gradient(90deg, transparent ${from}%, ${night} ${to}%)`
 }
 
+/**
+ * Close-up from the side, with the Sun on one edge.
+ * The day/night line goes through the center. At 0° it sits on the axis.
+ */
+export function focusNightShade(sunOnRight: boolean): string {
+  const night = "rgba(2,6,23,0.72)"
+  if (sunOnRight) {
+    return `linear-gradient(90deg, ${night} 46%, transparent 54%)`
+  }
+  return `linear-gradient(90deg, transparent 46%, ${night} 54%)`
+}
+
 /** Orbit position for the seasons diagram. June (north toward the Sun) is on the left. */
 export function orbitPoint(
   dayOfYear: number,

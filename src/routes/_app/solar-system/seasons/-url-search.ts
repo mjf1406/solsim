@@ -20,7 +20,7 @@ export type SeasonsRouteSearch = {
   tilts?: string
   /** Omitted means the guided lesson. */
   mode?: "sandbox"
-  /** Guided step 2–8. Omitted means step 1. Dropped in the sandbox. */
+  /** Guided step 2–10. Omitted means step 1. Dropped in the sandbox. */
   step?: number
 }
 

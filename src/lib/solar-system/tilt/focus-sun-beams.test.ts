@@ -4,6 +4,8 @@ import {
   focusBeamPatchLength,
   focusSunLayout,
   focusWideRay,
+  visibleWideRayHit,
+  wideRayOffsetIsDirect,
   type FocusBeam,
 } from "./focus-sun-beams"
 
@@ -149,5 +151,42 @@ describe("focusWideRay", () => {
     expect(top.incidenceDeg).toBeCloseTo(90)
     expect(bottom.incidenceDeg).toBeCloseTo(90)
     expect(top.incidenceDeg).toBeCloseTo(bottom.incidenceDeg)
+  })
+
+  it("calls the warm middle direct and the blue edges indirect", () => {
+    expect(wideRayOffsetIsDirect(0.5)).toBe(true)
+    expect(wideRayOffsetIsDirect(0)).toBe(false)
+    expect(wideRayOffsetIsDirect(1)).toBe(false)
+    const inside = Math.sin((25 * Math.PI) / 180)
+    expect(wideRayOffsetIsDirect((1 - inside) / 2)).toBe(true)
+    expect(wideRayOffsetIsDirect((1 + inside) / 2)).toBe(true)
+    const past = Math.sin((27 * Math.PI) / 180)
+    expect(wideRayOffsetIsDirect((1 - past) / 2)).toBe(false)
+    expect(wideRayOffsetIsDirect((1 + past) / 2)).toBe(false)
+  })
+
+  it("covers the ray from Earth's edge to the Sun", () => {
+    const june = layout(true)
+    const ray = focusWideRay({
+      earthX: june.earthX,
+      earthY: june.earthY,
+      earthRadius: june.earthRadius,
+      sunX: june.sunX,
+    })
+    const hit = visibleWideRayHit({
+      earthX: june.earthX,
+      earthRadius: june.earthRadius,
+      sunClipX: june.sunClipX,
+      sunClipWidth: june.sunClipWidth,
+      sunOnRight: true,
+      rayY: ray.y,
+      rayHeight: ray.height,
+    })
+    expect(hit).not.toBeNull()
+    if (!hit) return
+    expect(hit.left).toBeCloseTo(june.earthX + june.earthRadius)
+    expect(hit.left + hit.width).toBeCloseTo(june.sunClipX)
+    expect(hit.top).toBeCloseTo(ray.y)
+    expect(hit.height).toBeCloseTo(ray.height)
   })
 })

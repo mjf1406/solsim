@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { Button } from "@/components/ui/button"
 import {
+  SEASON_COLOR_TRY_AGAIN,
   SEASON_PART_TRY_AGAIN,
   SEASON_WIZARD_STEP_COUNT,
   seasonWizardStep,
@@ -49,9 +50,13 @@ function ParagraphText({ paragraph }: { paragraph: SeasonWizardParagraph }) {
 function paragraphVisible(
   paragraph: SeasonWizardParagraph,
   partPhase: SeasonPartPhase,
-  answerRevealed: boolean
+  answerRevealed: boolean,
+  rayFound: boolean,
+  colorFound: boolean
 ) {
   if (paragraph.reveal === "on-answer") return answerRevealed
+  if (paragraph.reveal === "ray-found") return rayFound
+  if (paragraph.reveal === "color-found") return colorFound
   if (paragraph.reveal === "june-part") return partPhase === "june"
   if (paragraph.reveal === "december-part") return partPhase === "december"
   if (paragraph.reveal === "parts-done") return partPhase === "done"
@@ -65,16 +70,26 @@ export function SeasonsWizardCard({
   shaking,
   extra,
   onStep,
-  onOpenSandbox,
+  onWatchAgain,
+  onRevealAnswer,
+  rayFound = false,
+  colorFound = false,
 }: {
   step: number
   partPhase: SeasonPartPhase
   partWrong: boolean
   shaking: boolean
-  /** Optional control under the copy (e.g. the step-8 tilt slider). */
+  /** Optional control under the copy. */
   extra?: ReactNode
   onStep: (step: number) => void
-  onOpenSandbox: () => void
+  /** Step 10. Plays the tilt from 0° to 23.4° again. */
+  onWatchAgain?: () => void
+  /** Steps 1, 3, and 4. Fires when the student clicks the answer button. */
+  onRevealAnswer?: () => void
+  /** Step 6. True after the indirect ray is clicked. */
+  rayFound?: boolean
+  /** Step 8. True after the direct color is clicked. */
+  colorFound?: boolean
 }) {
   const [hintsShown, setHintsShown] = useState(0)
   const [answerRevealed, setAnswerRevealed] = useState(false)
@@ -82,11 +97,15 @@ export function SeasonsWizardCard({
   const hints = lesson.hints ?? []
   const hintButtonLabel =
     hintsShown === 0 ? "Give me a hint" : "Give me another hint"
-  /** Steps 1 and 3: Next stays off until the answer is revealed. */
-  const answerLocked =
-    (lesson.id === 1 || lesson.id === 3) && !answerRevealed
-  /** Step 7: Next stays off until both hemisphere clicks succeed. */
-  const nextLocked = answerLocked || (lesson.id === 7 && partPhase !== "done")
+  /** Steps 1, 3, and 4: Next stays off until the answer is revealed. */
+  const asksForAnswer = lesson.id === 1 || lesson.id === 3 || lesson.id === 4
+  const answerLocked = asksForAnswer && !answerRevealed
+  /** Step 6: Next stays off until the indirect ray is clicked. Step 7: until both hemisphere clicks succeed. Step 8: until the direct color is clicked. */
+  const nextLocked =
+    answerLocked ||
+    (lesson.id === 6 && !rayFound) ||
+    (lesson.id === 7 && partPhase !== "done") ||
+    (lesson.id === 8 && !colorFound)
 
   useEffect(() => {
     setHintsShown(0)
@@ -97,24 +116,21 @@ export function SeasonsWizardCard({
     <div
       className={`pointer-events-auto flex shrink-0 flex-col gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/92 px-3 py-2.5 text-white shadow-xl backdrop-blur-md md:gap-3 md:px-4 md:py-3${shaking ? " seasons-page-shake" : ""}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-white/65">
-          Step {lesson.id} of {SEASON_WIZARD_STEP_COUNT}
-        </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          onClick={onOpenSandbox}
-        >
-          Sandbox
-        </Button>
-      </div>
+      <p className="text-xs font-medium text-white/65">
+        Step {lesson.id} of {SEASON_WIZARD_STEP_COUNT}
+      </p>
       <h2 className="font-heading text-lg text-white">{lesson.title}</h2>
       <div className="space-y-2">
         {lesson.paragraphs.map((paragraph, index) => {
-          if (!paragraphVisible(paragraph, partPhase, answerRevealed))
+          if (
+            !paragraphVisible(
+              paragraph,
+              partPhase,
+              answerRevealed,
+              rayFound,
+              colorFound
+            )
+          )
             return null
           return (
             <p key={index} className="text-sm leading-snug text-white/85">
@@ -123,15 +139,18 @@ export function SeasonsWizardCard({
           )
         })}
       </div>
-      {(lesson.id === 1 || lesson.id === 3) && !answerRevealed ? (
+      {asksForAnswer && !answerRevealed ? (
         <Button
           type="button"
           size="sm"
           variant="outline"
           className="self-start border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          onClick={() => setAnswerRevealed(true)}
+          onClick={() => {
+            setAnswerRevealed(true)
+            onRevealAnswer?.()
+          }}
         >
-          {lesson.id === 3 ? "Show answer" : "Reveal the answer"}
+          {lesson.id === 1 ? "Reveal the answer" : "Show answer"}
         </Button>
       ) : null}
       {lesson.id === 6 && hintsShown > 0
@@ -161,6 +180,11 @@ export function SeasonsWizardCard({
           {SEASON_PART_TRY_AGAIN}
         </p>
       ) : null}
+      {lesson.id === 8 && partWrong ? (
+        <p role="status" className="text-sm font-medium text-white">
+          {SEASON_COLOR_TRY_AGAIN}
+        </p>
+      ) : null}
       {extra}
       <div className="flex gap-2 pt-1">
         <Button
@@ -172,7 +196,11 @@ export function SeasonsWizardCard({
         >
           Back
         </Button>
-        {lesson.id < SEASON_WIZARD_STEP_COUNT ? (
+        {onWatchAgain ? (
+          <Button type="button" className="flex-1" onClick={onWatchAgain}>
+            Watch again
+          </Button>
+        ) : lesson.id < SEASON_WIZARD_STEP_COUNT ? (
           <Button
             type="button"
             className="flex-1"
@@ -181,11 +209,7 @@ export function SeasonsWizardCard({
           >
             Next
           </Button>
-        ) : (
-          <Button type="button" className="flex-1" onClick={onOpenSandbox}>
-            Open sandbox
-          </Button>
-        )}
+        ) : null}
       </div>
     </div>
   )

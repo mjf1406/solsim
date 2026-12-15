@@ -6,19 +6,24 @@ import {
 } from "@tanstack/react-router"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
-import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
-import { EARTH_REFERENCE_TILT_DEG } from "@/lib/solar-system/tilt/focus-sun-beams"
+import {
+  EARTH_REFERENCE_TILT_DEG,
+  wideRayOffsetIsDirect,
+  type FocusBeamId,
+} from "@/lib/solar-system/tilt/focus-sun-beams"
 import {
   directSunlightPart,
+  JUNE_INDIRECT_RAY_ID,
   type SeasonPartPhase,
   type SeasonSunlightPart,
 } from "@/lib/solar-system/tilt/seasons-wizard"
 import {
   DECEMBER_SOLSTICE_DAY,
   JUNE_SOLSTICE_DAY,
+  PERIHELION_DAY,
   TILT_YEAR_DAYS,
   collectTiltBodies,
   overrideForSlider,
@@ -49,11 +54,6 @@ import {
 
 const EMPTY_OVERRIDES: TiltOverrides = {}
 const WIZARD_CARD_INSET_FALLBACK = 220
-const LESSON_TILT_MAX = 90
-
-function tiltTenth(degrees: number): number {
-  return Math.round(Math.min(LESSON_TILT_MAX, Math.max(0, degrees)) * 10) / 10
-}
 
 type PlayMode = "off" | "loop"
 
@@ -107,15 +107,25 @@ function SeasonsPage() {
   const [partPhase, setPartPhase] = useState<SeasonPartPhase>("june")
   const [partWrong, setPartWrong] = useState(false)
   const [shaking, setShaking] = useState(false)
-  const [lessonTiltDeg, setLessonTiltDeg] = useState(EARTH_REFERENCE_TILT_DEG)
+  /** Step 4. True after Show answer, so 100 and 174 pulse. */
+  const [pulseLitGround, setPulseLitGround] = useState(false)
+  /** Step 6. True after the indirect ray is clicked. */
+  const [rayFound, setRayFound] = useState(false)
+  /** Step 8. True after the direct color is clicked. */
+  const [colorFound, setColorFound] = useState(false)
   /** Steps 1–2: Earth diagram tilt. Starts at 0, then animates to 23.4°. */
   const [introTiltDeg, setIntroTiltDeg] = useState(0)
+  /** Step 10: shared June and January tilt. Animates 0 → 23.4. */
+  const [compareTiltDeg, setCompareTiltDeg] = useState(0)
+  /** Bump to play the step 10 tilt animation again. */
+  const [compareReplay, setCompareReplay] = useState(0)
   const dayRef = useRef(day)
   const remindTimer = useRef(0)
   const shakeGen = useRef(0)
   const introAnimFrame = useRef(0)
   /** Set true only when Next moves from step 1 to step 2. */
   const animateIntroTilt = useRef(false)
+  const compareAnimFrame = useRef(0)
   const overlayRef = useRef<HTMLDivElement>(null)
   const [overlayInset, setOverlayInset] = useState(WIZARD_CARD_INSET_FALLBACK)
   dayRef.current = day
@@ -159,6 +169,9 @@ function SeasonsPage() {
   }, [searchDay])
 
   useEffect(() => {
+    setPulseLitGround(false)
+    setRayFound(false)
+    setColorFound(false)
     if (mode !== "wizard") return
     window.clearTimeout(remindTimer.current)
     shakeGen.current += 1
@@ -168,9 +181,6 @@ function SeasonsPage() {
       setPartPhase("june")
       setPartWrong(false)
       setShaking(false)
-    }
-    if (step === 8) {
-      setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)
     }
   }, [mode, step])
 
@@ -210,9 +220,36 @@ function SeasonsPage() {
   }, [mode, step])
 
   useEffect(() => {
+    window.cancelAnimationFrame(compareAnimFrame.current)
+    if (mode !== "wizard" || step !== 10) {
+      setCompareTiltDeg(0)
+      return
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setCompareTiltDeg(EARTH_REFERENCE_TILT_DEG)
+      return
+    }
+    setCompareTiltDeg(0)
+    const start = performance.now()
+    const durationMs = 2500
+    const tick = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - start) / durationMs))
+      setCompareTiltDeg(t * EARTH_REFERENCE_TILT_DEG)
+      if (t < 1) {
+        compareAnimFrame.current = window.requestAnimationFrame(tick)
+        return
+      }
+      setCompareTiltDeg(EARTH_REFERENCE_TILT_DEG)
+    }
+    compareAnimFrame.current = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(compareAnimFrame.current)
+  }, [mode, step, compareReplay])
+
+  useEffect(() => {
     return () => {
       window.clearTimeout(remindTimer.current)
       window.cancelAnimationFrame(introAnimFrame.current)
+      window.cancelAnimationFrame(compareAnimFrame.current)
     }
   }, [])
 
@@ -316,6 +353,32 @@ function SeasonsPage() {
     })
   }
 
+  const handlePickWideRay = (offset: number) => {
+    if (colorFound) return
+    if (!wideRayOffsetIsDirect(offset)) {
+      startShake()
+      return
+    }
+    window.clearTimeout(remindTimer.current)
+    shakeGen.current += 1
+    setShaking(false)
+    setPartWrong(false)
+    setColorFound(true)
+  }
+
+  const handlePickRay = (id: FocusBeamId) => {
+    if (rayFound) return
+    if (id !== JUNE_INDIRECT_RAY_ID) {
+      startShake()
+      return
+    }
+    window.clearTimeout(remindTimer.current)
+    shakeGen.current += 1
+    setShaking(false)
+    setPartWrong(false)
+    setRayFound(true)
+  }
+
   const handlePickPart = (part: SeasonSunlightPart) => {
     if (!selected || partPhase === "done") return
     const correct = directSunlightPart(
@@ -337,28 +400,16 @@ function SeasonsPage() {
     }
     setPartPhase("done")
     setPlayMode("off")
-    setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)
     setDay(JUNE_SOLSTICE_DAY)
     publish({ mode: "wizard", step: 8, day: JUNE_SOLSTICE_DAY })
-  }
-
-  const openSandbox = () => {
-    setPlayMode("off")
-    publish({
-      mode: "sandbox",
-      selectedBodyId: EARTH_CATALOG_ID,
-      overrides: {},
-    })
   }
 
   const canvasTiltDeg =
     mode === "wizard" && (step === 1 || step === 2)
       ? introTiltDeg
-      : mode === "wizard" && step === 8
-        ? lessonTiltDeg
-        : selected
-          ? shownTiltDeg(selected.obliquityDeg, overrides[selected.catalogId])
-          : EARTH_REFERENCE_TILT_DEG
+      : selected
+        ? shownTiltDeg(selected.obliquityDeg, overrides[selected.catalogId])
+        : EARTH_REFERENCE_TILT_DEG
 
   const wizardCard = (
     <SeasonsWizardCard
@@ -377,47 +428,19 @@ function SeasonsPage() {
             ? JUNE_SOLSTICE_DAY
             : undefined
         if (snapped != null) setDay(snapped)
-        if (next === 8) setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)
         publish({ mode: "wizard", step: next, day: snapped })
       }}
-      onOpenSandbox={openSandbox}
-      extra={
-        step === 8 ? (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 text-sm text-white/85">
-              <span>Axial tilt</span>
-              <span className="tabular-nums">{lessonTiltDeg.toFixed(1)}°</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Slider
-                aria-label="Earth axial tilt in degrees"
-                className="min-w-0 flex-1"
-                min={0}
-                max={LESSON_TILT_MAX}
-                step={0.1}
-                value={[lessonTiltDeg]}
-                onValueChange={(value) => {
-                  const next = value[0]
-                  if (next == null) return
-                  setLessonTiltDeg(tiltTenth(next))
-                }}
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="shrink-0 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                disabled={
-                  Math.abs(lessonTiltDeg - EARTH_REFERENCE_TILT_DEG) < 0.05
-                }
-                onClick={() => setLessonTiltDeg(EARTH_REFERENCE_TILT_DEG)}
-              >
-                Reset to reality
-              </Button>
-            </div>
-          </div>
-        ) : undefined
+      onWatchAgain={
+        step === 10
+          ? () => {
+              setCompareTiltDeg(0)
+              setCompareReplay((n) => n + 1)
+            }
+          : undefined
       }
+      rayFound={rayFound}
+      colorFound={colorFound}
+      onRevealAnswer={step === 4 ? () => setPulseLitGround(true) : undefined}
     />
   )
 
@@ -462,9 +485,105 @@ function SeasonsPage() {
       ) : null}
       {mode === "wizard" ? (
         <div className="relative">
-          {step === 4 ? (
+          {(step === 9 || step === 10) && selected ? (
+            <div
+              className="grid h-[calc(100svh-var(--app-header-h)-2rem)] min-h-0 grid-rows-2 gap-3 md:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] md:grid-rows-1 md:gap-0"
+              style={{ paddingBottom: overlayInset + 28 }}
+            >
+              {(
+                [
+                  {
+                    month: "June",
+                    dayOfYear: JUNE_SOLSTICE_DAY,
+                    sunOnRight: true,
+                  },
+                  {
+                    month: "January",
+                    dayOfYear: PERIHELION_DAY,
+                    sunOnRight: false,
+                  },
+                ] as const
+              ).flatMap((panel, index) => {
+                const card = (
+                  <div
+                    key={panel.month}
+                    className="relative z-0 flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-white/15"
+                  >
+                    <p className="shrink-0 bg-[#0f172a] px-3 py-3 text-center text-2xl font-semibold text-white md:text-3xl">
+                      {panel.month}
+                    </p>
+                    {panel.month === "June" ? (
+                      <>
+                        <div className="pointer-events-none absolute top-[4.25rem] left-3 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-sm text-white/90 backdrop-blur-sm md:top-[4.75rem] md:gap-3 md:px-4 md:py-1.5 md:text-base">
+                          <span className="font-medium text-orange-400">
+                            Direct
+                          </span>
+                          <span
+                            aria-hidden
+                            className="h-2.5 w-16 shrink-0 rounded-full md:h-3 md:w-24"
+                            style={{
+                              background:
+                                "linear-gradient(90deg, #f97316 0%, #fbbf24 45%, #38bdf8 100%)",
+                            }}
+                          />
+                          <span className="font-medium text-sky-400">
+                            Indirect
+                          </span>
+                        </div>
+                        <p className="pointer-events-none absolute bottom-3 left-3 z-30 text-xs text-white/70">
+                          Sizes are not to scale.
+                        </p>
+                      </>
+                    ) : null}
+                    <div className="min-h-0 flex-1">
+                      <SeasonsCanvas
+                        body={selected}
+                        shownTiltDeg={step === 10 ? compareTiltDeg : 0}
+                        day={panel.dayOfYear}
+                        playing={false}
+                        showToolbar={false}
+                        allowSeek={false}
+                        spreadRays
+                        showTiltLabels={!isMobile}
+                        colorizeFocusBeams
+                        omitBeamLegend
+                        pair
+                        axisDragName={panel.month}
+                        pinSunOnRight={panel.sunOnRight}
+                        hideSunDisk={!isMobile}
+                        onDayChange={() => undefined}
+                        onPlayingChange={() => undefined}
+                      />
+                    </div>
+                  </div>
+                )
+                if (index !== 0 || isMobile) return [card]
+                return [
+                  card,
+                  <div
+                    key="shared-sun"
+                    className="relative z-20 flex h-full min-h-0 flex-col"
+                  >
+                    <p
+                      className="invisible shrink-0 px-3 py-3 text-center text-2xl font-semibold md:text-3xl"
+                      aria-hidden
+                    >
+                      Sun
+                    </p>
+                    <div className="flex min-h-0 flex-1 items-center justify-center">
+                      <img
+                        src={bodyDiskSrc("Sun", "star")}
+                        alt=""
+                        className="size-28 max-w-none"
+                      />
+                    </div>
+                  </div>,
+                ]
+              })}
+            </div>
+          ) : step === 4 ? (
             <div className="pb-[min(42vh,22rem)]">
-              <SunlightCompare />
+              <SunlightCompare pulseSizes={pulseLitGround} />
             </div>
           ) : step === 5 ? (
             <div className="pb-[min(42vh,22rem)]">
@@ -485,7 +604,7 @@ function SeasonsPage() {
               }
               hideNight={step === 1 || step === 2}
               colorizeFocusBeams={step === 3 || step === 8}
-              omitBeamLegend={step === 3}
+              omitBeamLegend={step === 3 || (step === 8 && !colorFound)}
               bottomInset={overlayInset}
               fillFrame
               floating={
@@ -494,14 +613,13 @@ function SeasonsPage() {
                 ) : undefined
               }
               floatingSide={sunlightCompareSide}
-              onAxisTilt={
-                step === 8
-                  ? (degrees) => setLessonTiltDeg(tiltTenth(degrees))
-                  : undefined
-              }
-              axisTiltMax={step === 8 ? LESSON_TILT_MAX : undefined}
               onPickPart={
                 step === 7 && partPhase !== "done" ? handlePickPart : undefined
+              }
+              labelRays={step === 6}
+              onPickRay={step === 6 && !rayFound ? handlePickRay : undefined}
+              onPickWideRay={
+                step === 8 && !colorFound ? handlePickWideRay : undefined
               }
               onDayChange={setDay}
               onPlayingChange={() => setPlayMode("off")}

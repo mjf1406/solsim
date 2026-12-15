@@ -220,6 +220,24 @@
   animation: seasons-page-shake 500ms ease-in-out;
 }
 
+@keyframes seasons-lit-ground-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    fill: currentColor;
+  }
+  50% {
+    transform: scale(1.18);
+    fill: #fbbf24;
+  }
+}
+
+.seasons-lit-ground-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seasons-lit-ground-pulse 1.1s ease-in-out infinite;
+}
+
 .selection-attention-beam-line {
   animation: selection-attention-beam-draw 520ms ease-out forwards;
 }
@@ -232,6 +250,10 @@
   }
 
   .seasons-page-shake {
+    animation: none !important;
+  }
+
+  .seasons-lit-ground-pulse {
     animation: none !important;
   }
 }

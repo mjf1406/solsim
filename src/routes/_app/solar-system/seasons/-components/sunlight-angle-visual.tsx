@@ -42,10 +42,13 @@ function SunlightBeamFigure({
   angleDeg,
   compact = false,
   floating = false,
+  pulseSize = false,
 }: {
   angleDeg: number
   compact?: boolean
   floating?: boolean
+  /** Step 4. Grow and glow the lit-ground number after Show answer. */
+  pulseSize?: boolean
 }) {
   const size = litGroundSize(angleDeg)
   const { rays, left, right } = beam(angleDeg)
@@ -190,7 +193,11 @@ function SunlightBeamFigure({
         fontSize={floating ? 48 : compact ? 22 : 40}
         fontWeight="700"
         fill="currentColor"
-        className="in-data-[layout=bottom]:hidden"
+        className={
+          pulseSize
+            ? "seasons-lit-ground-pulse in-data-[layout=bottom]:hidden"
+            : "in-data-[layout=bottom]:hidden"
+        }
       >
         {size}
       </text>
@@ -226,10 +233,13 @@ function CardDetail({
 export function SunlightCompare({
   compact = false,
   floating = false,
+  pulseSizes = false,
 }: {
   compact?: boolean
   /** Step 6–7. Small cards over the seasons canvas. */
   floating?: boolean
+  /** Step 4. Pulse 100 and 174 after Show answer. */
+  pulseSizes?: boolean
 }) {
   const heading = floating
     ? "font-heading text-lg font-semibold tracking-tight in-data-[layout=bottom]:text-[11px] in-data-[layout=bottom]:leading-tight"
@@ -271,6 +281,7 @@ export function SunlightCompare({
           <SunlightBeamFigure
             compact={compact}
             floating={floating}
+            pulseSize={pulseSizes}
             angleDeg={DIRECT_SUN_DEG}
           />
         </div>
@@ -294,6 +305,7 @@ export function SunlightCompare({
           <SunlightBeamFigure
             compact={compact}
             floating={floating}
+            pulseSize={pulseSizes}
             angleDeg={INDIRECT_SUN_DEG}
           />
         </div>

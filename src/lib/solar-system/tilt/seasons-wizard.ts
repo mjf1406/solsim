@@ -1,8 +1,24 @@
+import type { FocusBeamId } from "./focus-sun-beams"
 import { seasonState } from "./tilt-model"
 
-export const SEASON_WIZARD_STEP_COUNT = 8
+export const SEASON_WIZARD_STEP_COUNT = 10
 
 export const SEASON_PART_TRY_AGAIN = "Try again. There are only two choices."
+
+export const SEASON_COLOR_TRY_AGAIN = "Try again."
+
+/**
+ * June close-up, top to bottom.
+ * A is north, the only direct ray. C is south, the long indirect patch.
+ */
+export function juneRayLetter(id: FocusBeamId): "A" | "B" | "C" {
+  if (id === "north") return "A"
+  if (id === "equator") return "B"
+  return "C"
+}
+
+/** June only. The longest patch, the indirect ray students click. */
+export const JUNE_INDIRECT_RAY_ID: FocusBeamId = "south"
 
 export type SeasonSunlightPart = "upper" | "lower"
 
@@ -16,17 +32,25 @@ export type SeasonWizardPiece =
 export type SeasonWizardParagraph = {
   pieces: SeasonWizardPiece[]
   /**
-   * on-answer: step 1, after Reveal the answer.
+   * on-answer: steps 1, 3, and 4, after the answer button.
+   * ray-found: step 6, after the indirect ray is clicked.
    * june-part / december-part / parts-done: step 7, one line at a time.
+   * color-found: step 8, after the direct color is clicked.
    */
-  reveal?: "on-answer" | "june-part" | "december-part" | "parts-done"
+  reveal?:
+    | "on-answer"
+    | "ray-found"
+    | "june-part"
+    | "december-part"
+    | "parts-done"
+    | "color-found"
 }
 
 export type SeasonWizardStep = {
   id: number
   title: string
   paragraphs: SeasonWizardParagraph[]
-  /** Shown one at a time when the student asks. Step 6 only. */
+  /** Shown one at a time when the student asks. */
   hints?: string[]
 }
 
@@ -122,7 +146,39 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Look at the two pictures. The big number is how much ground the same sunlight covers. Direct is straight down. Indirect is at a slant. The indirect number is bigger.",
+            text: "Earth gets two types of sunlight: direct and indirect. What do you notice about the numbers between direct and indirect sunlight?",
+          },
+        ],
+      },
+      {
+        reveal: "on-answer",
+        pieces: [
+          {
+            kind: "text",
+            text: "The numbers are bigger in the indirect sunlight diagram! The 174 for indirect sunlight means that the same amount of light is hitting a bigger area in contrast to the 100 for direct sunlight. The reason the area is bigger for indirect sunlight is because the light is hitting the ground at a slant.",
+          },
+        ],
+      },
+      {
+        reveal: "on-answer",
+        pieces: [
+          {
+            kind: "text",
+            text: "On the next page, you can play with the angle to see how it affects the area the light hits! Click next to become the SUUUUUUUUN!",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 5,
+    title: "Change the angle",
+    paragraphs: [
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "You are the sun now! Move the slider to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger?",
           },
         ],
       },
@@ -137,20 +193,6 @@ const STEPS: SeasonWizardStep[] = [
     ],
   },
   {
-    id: 5,
-    title: "Change the angle",
-    paragraphs: [
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Move the slider. The lit ground number is computed from the angle. Watch it get bigger as the light tilts. The light itself does not change.",
-          },
-        ],
-      },
-    ],
-  },
-  {
     id: 6,
     title: "Sunlight and the tilt",
     paragraphs: [
@@ -158,23 +200,19 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Look at Earth in June and at the two small pictures. Direct light hits straight on. Indirect light hits at a slant.",
+            text: "This is Earth in June. Take a look at the three rays of light coming from the sun and hitting Earth. Only one of the rays is indirect sunlight, so which one is it? Click the indirect sunlight ray in the diagram.",
           },
         ],
       },
       {
+        reveal: "ray-found",
         pieces: [
           {
             kind: "text",
-            text: "What connection do you see between those pictures and the tilt of Earth in this image? Go on when you think you know.",
+            text: "It's ray C! Do you see how ray C is spread out over a bigger area than rays A and B? That's why it's indirect sunlight!",
           },
         ],
       },
-    ],
-    hints: [
-      "Think about the seasons.",
-      "Which type of sunlight does summer get? What about winter?",
-      "Remember that summer is hotter than winter, so do you think summer should get direct sunlight or indirect sunlight?",
     ],
   },
   {
@@ -212,18 +250,60 @@ const STEPS: SeasonWizardStep[] = [
   },
   {
     id: 8,
-    title: "Change the tilt",
+    title: "Which color",
     paragraphs: [
       {
         pieces: [
           {
             kind: "text",
-            text: "Move the slider to change Earth's ",
+            text: "Take a look at the colors in the ray of light again. Which color is the direct sunlight? Click it!",
+          },
+        ],
+      },
+      {
+        reveal: "color-found",
+        pieces: [
+          {
+            kind: "text",
+            text: "It's the orange! Orange is direct sunlight and blue is indirect sunlight.",
+          },
+        ],
+      },
+      {
+        reveal: "color-found",
+        pieces: [
+          {
+            kind: "text",
+            text: "But why is direct vs. indirect sunlight also a reason we have seasons when we also have ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ". Watch how the sunlight on Earth changes. When the tilt is zero, every part gets the same kind of light.",
+            text: "? Let's learn all about that in the next step!",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 9,
+    title: "June and January",
+    paragraphs: [
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "This is what June and January would look like if Earth had no ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: ". If Earth had no ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: ", then all areas of Earth would always get the same type of sunlight. The equator, cities about halfway up/down from the equator, like Seoul, New York, Paris, etc., the poles, and everywhere on Earth would have the same climate (no seasons) for the whole year, always and forever.",
           },
         ],
       },
@@ -231,7 +311,49 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Open the sandbox to try different worlds and tilts on your own.",
+            text: "Are you starting to get why the ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: " causes seasons now? If not, let's head to the next step to compare an ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: " of 0 degrees to 23.4 degrees",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 10,
+    title: "Why we have seasons",
+    paragraphs: [
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "Watch the orange and blue sunlight shift as Earth's ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: " goes from 0 degrees to 23.4 degrees! In June, the Northern Hemisphere leans toward the Sun and gets direct sunlight (more heat in one spot = summer), while the Southern Hemisphere gets indirect sunlight (spread-out heat = winter). In January, they trade places!",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "That's how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and ",
+          },
+          { kind: "keyword", word: "axial tilt" },
+          {
+            kind: "text",
+            text: ' makes each hemisphere switch between them over the year. Click "Watch again" if you want to see the tilt change one more time!',
           },
         ],
       },

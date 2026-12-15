@@ -30,6 +30,7 @@ export function TiltBodyGraphic({
   nightCss,
   onAxisTilt,
   axisTiltMax = 180,
+  axisDragName,
 }: {
   body: TiltBody
   shownTiltDeg: number
@@ -43,8 +44,10 @@ export function TiltBodyGraphic({
   nightCss?: string
   /** Drag the gold/blue poles (or axis) to set tilt in degrees. */
   onAxisTilt?: (degrees: number) => void
-  /** Highest tilt the pole drag can set (step 8 uses 90). */
+  /** Highest tilt the pole drag can set. */
   axisTiltMax?: number
+  /** Month name, so two diagrams on one page have distinct slider names. */
+  axisDragName?: string
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
@@ -67,6 +70,10 @@ export function TiltBodyGraphic({
   const labelPx = tiltDiagramLabelPx(disk)
   const canDragAxis = Boolean(onAxisTilt)
   const poleHit = Math.max(northPole, 28)
+  const poleDragLabel = (pole: "North" | "South") => {
+    const name = axisDragName ? `${axisDragName} ${pole.toLowerCase()}` : pole
+    return `${name} pole, drag to change axial tilt`
+  }
 
   const readTilt = (event: ReactPointerEvent<HTMLElement>) => {
     const root = rootRef.current
@@ -177,9 +184,7 @@ export function TiltBodyGraphic({
         />
         <div
           role={canDragAxis ? "slider" : undefined}
-          aria-label={
-            canDragAxis ? "North pole, drag to change axial tilt" : undefined
-          }
+          aria-label={canDragAxis ? poleDragLabel("North") : undefined}
           aria-valuemin={canDragAxis ? 0 : undefined}
           aria-valuemax={canDragAxis ? axisTiltMax : undefined}
           aria-valuenow={
@@ -201,9 +206,7 @@ export function TiltBodyGraphic({
         />
         <div
           role={canDragAxis ? "slider" : undefined}
-          aria-label={
-            canDragAxis ? "South pole, drag to change axial tilt" : undefined
-          }
+          aria-label={canDragAxis ? poleDragLabel("South") : undefined}
           aria-valuemin={canDragAxis ? 0 : undefined}
           aria-valuemax={canDragAxis ? axisTiltMax : undefined}
           aria-valuenow={
