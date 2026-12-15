@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
-import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
+import { SEASONS_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/seasons/-url-search"
 
 import { FooterSection } from "../../-home-components/footer"
 
@@ -27,8 +27,8 @@ function ClassroomDemosPage() {
           </p>
           <Button asChild>
             <Link
-              to="/solar-system/seasons"
-              search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
+              to="/lessons/seasons"
+              search={SEASONS_LESSON_DEFAULT_LINK_SEARCH}
             >
               Open the seasons lesson
             </Link>

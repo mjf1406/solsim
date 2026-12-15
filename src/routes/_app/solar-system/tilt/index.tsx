@@ -34,8 +34,6 @@ export const Route = createFileRoute("/_app/solar-system/tilt/")({
     if (search.view !== "seasons") return
     const next: SeasonsRouteSearch = {}
     if (search.day != null) next.day = search.day
-    if (search.body) next.body = search.body
-    if (search.tilts) next.tilts = search.tilts
     throw redirect({ to: "/solar-system/seasons", search: next })
   },
   loader: async () => {

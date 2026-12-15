@@ -8,6 +8,10 @@ import {
   type SizeRouteSearch,
 } from "@/routes/_app/solar-system/size/-url-search"
 import {
+  SEASONS_LESSON_DEFAULT_LINK_SEARCH,
+  type SeasonsLessonRouteSearch,
+} from "@/routes/_app/lessons/seasons/-url-search"
+import {
   SEASONS_PAGE_DEFAULT_LINK_SEARCH,
   type SeasonsRouteSearch,
 } from "@/routes/_app/solar-system/seasons/-url-search"
@@ -21,6 +25,7 @@ type MainNavSearch =
   | DayLengthRouteSearch
   | TiltRouteSearch
   | SeasonsRouteSearch
+  | SeasonsLessonRouteSearch
 
 export type MainNavChildLink = {
   to: string
@@ -110,8 +115,13 @@ export const mainNav: MainNavEntry[] = [
   },
   {
     kind: "group",
-    label: "Lessons",
+    label: "Interactive lessons",
     items: [
+      {
+        to: "/lessons/seasons",
+        label: "Seasons",
+        search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
+      },
       {
         to: "/lessons/scale",
         label: "Scale",

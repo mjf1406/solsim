@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
 
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { Button } from "@/components/ui/button"
+import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
 import {
   SEASON_COLOR_TRY_AGAIN,
   SEASON_PART_TRY_AGAIN,
@@ -186,6 +188,16 @@ export function SeasonsWizardCard({
         </p>
       ) : null}
       {extra}
+      {lesson.id === SEASON_WIZARD_STEP_COUNT ? (
+        <Button asChild className="w-full">
+          <Link
+            to="/solar-system/seasons"
+            search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
+          >
+            Explore in 3D
+          </Link>
+        </Button>
+      ) : null}
       <div className="flex gap-2 pt-1">
         <Button
           type="button"
@@ -197,7 +209,12 @@ export function SeasonsWizardCard({
           Back
         </Button>
         {onWatchAgain ? (
-          <Button type="button" className="flex-1" onClick={onWatchAgain}>
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+            onClick={onWatchAgain}
+          >
             Watch again
           </Button>
         ) : lesson.id < SEASON_WIZARD_STEP_COUNT ? (

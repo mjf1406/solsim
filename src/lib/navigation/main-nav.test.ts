@@ -29,8 +29,13 @@ describe("mainNav", () => {
     expect(groupLabels("Teachers")).toEqual(["Scale prints", "Classroom demos"])
   })
 
-  it("marks the scale lesson as coming soon", () => {
-    expect(groupByLabel("Lessons")?.items).toEqual([
+  it("lists interactive lessons", () => {
+    expect(groupByLabel("Interactive lessons")?.items).toEqual([
+      {
+        to: "/lessons/seasons",
+        label: "Seasons",
+        search: {},
+      },
       {
         to: "/lessons/scale",
         label: "Scale",
