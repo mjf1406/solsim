@@ -20,7 +20,6 @@ describe("mainNav", () => {
       "Size",
       "Distance",
       "Tilt",
-      "Seasons",
       "Day length",
     ])
   })

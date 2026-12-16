@@ -1,9 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
 
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { Button } from "@/components/ui/button"
-import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
 import {
   SEASON_COLOR_TRY_AGAIN,
   SEASON_PART_TRY_AGAIN,
@@ -116,12 +114,12 @@ export function SeasonsWizardCard({
 
   return (
     <div
-      className={`pointer-events-auto flex shrink-0 flex-col gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/92 px-3 py-2.5 text-white shadow-xl backdrop-blur-md md:gap-3 md:px-4 md:py-3${shaking ? " seasons-page-shake" : ""}`}
+      className={`pointer-events-auto mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/92 px-3 py-2.5 text-white shadow-xl backdrop-blur-md md:gap-3 md:px-4 md:py-3${shaking ? " seasons-page-shake" : ""}`}
     >
       <p className="text-xs font-medium text-white/65">
         Step {lesson.id} of {SEASON_WIZARD_STEP_COUNT}
       </p>
-      <h2 className="font-heading text-lg text-white">{lesson.title}</h2>
+      <h2 className="font-heading text-xl text-white">{lesson.title}</h2>
       <div className="space-y-2">
         {lesson.paragraphs.map((paragraph, index) => {
           if (
@@ -135,7 +133,7 @@ export function SeasonsWizardCard({
           )
             return null
           return (
-            <p key={index} className="text-sm leading-snug text-white/85">
+            <p key={index} className="text-base leading-relaxed text-white/85">
               <ParagraphText paragraph={paragraph} />
             </p>
           )
@@ -160,7 +158,7 @@ export function SeasonsWizardCard({
             <p
               key={hint}
               role="status"
-              className="text-sm leading-snug text-white/85"
+              className="text-base leading-relaxed text-white/85"
             >
               {hint}
             </p>
@@ -178,26 +176,22 @@ export function SeasonsWizardCard({
         </Button>
       ) : null}
       {lesson.id === 7 && partWrong ? (
-        <p role="status" className="text-sm font-medium text-white">
+        <p
+          role="status"
+          className="text-base leading-relaxed font-medium text-white"
+        >
           {SEASON_PART_TRY_AGAIN}
         </p>
       ) : null}
       {lesson.id === 8 && partWrong ? (
-        <p role="status" className="text-sm font-medium text-white">
+        <p
+          role="status"
+          className="text-base leading-relaxed font-medium text-white"
+        >
           {SEASON_COLOR_TRY_AGAIN}
         </p>
       ) : null}
       {extra}
-      {lesson.id === SEASON_WIZARD_STEP_COUNT ? (
-        <Button asChild className="w-full">
-          <Link
-            to="/solar-system/seasons"
-            search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
-          >
-            Explore in 3D
-          </Link>
-        </Button>
-      ) : null}
       <div className="flex gap-2 pt-1">
         <Button
           type="button"

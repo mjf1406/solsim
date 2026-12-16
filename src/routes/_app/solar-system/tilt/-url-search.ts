@@ -1,7 +1,5 @@
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import {
-  DEFAULT_TILT_DAY,
-  TILT_YEAR_DAYS,
   parseTiltOverrides,
   serializeTiltOverrides,
   type TiltOverrides,
@@ -10,13 +8,6 @@ import {
 
 /** Validated `/solar-system/tilt` search. Omitted fields use the defaults. */
 export type TiltRouteSearch = {
-  /**
-   * Old seasons links. The page redirects these to `/solar-system/seasons`.
-   * Not written by this page.
-   */
-  view?: "seasons"
-  /** Kept only so a seasons redirect can pass the day along. */
-  day?: number
   /** Catalog id. Omitted when Earth is selected. */
   body?: string
   /** Omitted means from the Sun. */
@@ -39,33 +30,13 @@ function catalogBodyId(value: unknown): string | undefined {
   return id
 }
 
-function parseDay(value: unknown): number | undefined {
-  const n =
-    typeof value === "number"
-      ? value
-      : typeof value === "string"
-        ? Number(value)
-        : Number.NaN
-  if (!Number.isFinite(n)) return undefined
-  const day = Math.round(n)
-  if (day < 1 || day > TILT_YEAR_DAYS || day === DEFAULT_TILT_DAY) {
-    return undefined
-  }
-  return day
-}
-
 export function parseTiltRouteSearch(
   search: Record<string, unknown>
 ): TiltRouteSearch {
   const out: TiltRouteSearch = {}
-  if (search.view === "seasons") {
-    out.view = "seasons"
-    const day = parseDay(search.day)
-    if (day != null) out.day = day
-  }
   const body = catalogBodyId(search.body)
   if (body) out.body = body
-  if (search.view !== "seasons" && search.sort === "tilt") out.sort = "tilt"
+  if (search.sort === "tilt") out.sort = "tilt"
   if (typeof search.tilts === "string") {
     const tilts = serializeTiltOverrides(parseTiltOverrides(search.tilts))
     if (tilts) out.tilts = tilts

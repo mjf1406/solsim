@@ -16,7 +16,6 @@ export type TiltLessonView = "seasons" | "compare"
 export type TiltLessonPiece =
   | { kind: "text"; text: string }
   | { kind: "keyword"; word: "axial tilt" }
-  | { kind: "seasonsLink" }
 
 export type TiltLesson = {
   paragraphs: TiltLessonPiece[][]
@@ -179,11 +178,7 @@ export function tiltLesson(input: TiltLessonInput): TiltLesson {
         ),
       ])
     } else if (input.catalogId === EARTH_CATALOG_ID) {
-      paragraphs.push([
-        text("That tilt is why Earth has seasons. Open "),
-        { kind: "seasonsLink" },
-        text(" to watch a year."),
-      ])
+      paragraphs.push([text("That tilt is why Earth has seasons.")])
     }
   }
 
@@ -196,7 +191,6 @@ export function tiltLesson(input: TiltLessonInput): TiltLesson {
 
 function pieceText(piece: TiltLessonPiece): string {
   if (piece.kind === "text") return piece.text
-  if (piece.kind === "seasonsLink") return "Seasons"
   return piece.word
 }
 

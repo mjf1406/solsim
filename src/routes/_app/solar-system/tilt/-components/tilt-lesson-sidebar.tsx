@@ -1,9 +1,7 @@
 import { createPortal } from "react-dom"
-import { Link } from "@tanstack/react-router"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
-import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
 import {
   shownTiltDeg,
   tiltKindLabel,
@@ -24,17 +22,6 @@ const AXIAL_TILT_GLOSSARY =
 
 function LessonPiece({ piece }: { piece: TiltLessonPiece }) {
   if (piece.kind === "text") return <>{piece.text}</>
-  if (piece.kind === "seasonsLink") {
-    return (
-      <Link
-        to="/solar-system/seasons"
-        search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
-        className="underline underline-offset-2"
-      >
-        Seasons
-      </Link>
-    )
-  }
   return (
     <ReadingKeyword
       variant="inline"

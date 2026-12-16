@@ -2,7 +2,6 @@ import { useMemo } from "react"
 import {
   createFileRoute,
   deepEqual,
-  redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
@@ -16,7 +15,6 @@ import {
   type TiltSort,
 } from "@/lib/solar-system/tilt/tilt-model"
 import { fetchSolarSystemJson } from "../size/-data"
-import { type SeasonsRouteSearch } from "../seasons/-url-search"
 import { TiltCompareCanvas } from "./-components/tilt-compare-canvas"
 import { TiltControlsSidebar } from "./-components/tilt-controls-sidebar"
 import { TiltLessonSidebar } from "./-components/tilt-lesson-sidebar"
@@ -30,12 +28,6 @@ import {
 export const Route = createFileRoute("/_app/solar-system/tilt/")({
   validateSearch: (search: Record<string, unknown>): TiltRouteSearch =>
     parseTiltRouteSearch(search),
-  beforeLoad: ({ search }) => {
-    if (search.view !== "seasons") return
-    const next: SeasonsRouteSearch = {}
-    if (search.day != null) next.day = search.day
-    throw redirect({ to: "/solar-system/seasons", search: next })
-  },
   loader: async () => {
     const json = await fetchSolarSystemJson()
     return { bodies: collectTiltBodies(json) }

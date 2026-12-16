@@ -12,10 +12,6 @@ import {
   type SeasonsLessonRouteSearch,
 } from "@/routes/_app/lessons/seasons/-url-search"
 import {
-  SEASONS_PAGE_DEFAULT_LINK_SEARCH,
-  type SeasonsRouteSearch,
-} from "@/routes/_app/solar-system/seasons/-url-search"
-import {
   TILT_PAGE_DEFAULT_LINK_SEARCH,
   type TiltRouteSearch,
 } from "@/routes/_app/solar-system/tilt/-url-search"
@@ -24,7 +20,6 @@ type MainNavSearch =
   | SizeRouteSearch
   | DayLengthRouteSearch
   | TiltRouteSearch
-  | SeasonsRouteSearch
   | SeasonsLessonRouteSearch
 
 export type MainNavChildLink = {
@@ -90,11 +85,6 @@ export const mainNav: MainNavEntry[] = [
         to: "/solar-system/tilt",
         label: "Tilt",
         search: TILT_PAGE_DEFAULT_LINK_SEARCH,
-      },
-      {
-        to: "/solar-system/seasons",
-        label: "Seasons",
-        search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
         to: "/solar-system/day-length",

@@ -51,21 +51,4 @@ describe("parseTiltRouteSearch", () => {
       })
     ).toEqual(parsed)
   })
-
-  it("keeps a seasons link long enough to redirect", () => {
-    expect(
-      parseTiltRouteSearch({
-        view: "seasons",
-        day: "4",
-        body: "499",
-        sort: "tilt",
-        tilts: "499:90",
-      })
-    ).toEqual({
-      view: "seasons",
-      day: 4,
-      body: "499",
-      tilts: "499:90",
-    })
-  })
 })
