@@ -298,12 +298,12 @@ const STEPS: SeasonWizardStep[] = [
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ". If Earth had no ",
+            text: ". With no ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ", then all areas of Earth would always get the same type of sunlight. The equator, cities about halfway up/down from the equator, like Seoul, New York, Paris, etc., the poles, and everywhere on Earth would have the same climate (no seasons) for the whole year, always and forever.",
+            text: ", each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and in cities about halfway between them, like Seoul, New York, and Paris.",
           },
         ],
       },

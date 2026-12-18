@@ -170,7 +170,7 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(9)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "This is what June and January would look like if Earth had no axial tilt. If Earth had no axial tilt, then all areas of Earth would always get the same type of sunlight. The equator, cities about halfway up/down from the equator, like Seoul, New York, Paris, etc., the poles, and everywhere on Earth would have the same climate (no seasons) for the whole year, always and forever."
+      "This is what June and January would look like if Earth had no axial tilt. With no axial tilt, each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and in cities about halfway between them, like Seoul, New York, and Paris."
     )
     expect(text).toContain(
       "Are you starting to get why the axial tilt causes seasons now? If not, let's head to the next step to compare an axial tilt of 0 degrees to 23.4 degrees"
