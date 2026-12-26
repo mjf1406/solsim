@@ -227,6 +227,88 @@ export function sliceBlitRect(
   }
 }
 
+/** Centered square crop of a disk bitmap. */
+export type DiskSourceCrop = {
+  sx: number
+  sy: number
+  sSize: number
+}
+
+/**
+ * Centered square of a source bitmap.
+ * A 300×150 image, the SVG default size, maps to the middle 150×150 square
+ * so a letterboxed disk is not stretched into an oval.
+ */
+export function centeredSquareSourceCrop(
+  width: number,
+  height: number
+): DiskSourceCrop | null {
+  if (!(width > 0) || !(height > 0)) return null
+  const sSize = Math.min(width, height)
+  return {
+    sx: (width - sSize) / 2,
+    sy: (height - sSize) / 2,
+    sSize,
+  }
+}
+
+function diskSourceSize(
+  image: CanvasImageSource
+): { width: number; height: number } | null {
+  if (
+    typeof HTMLImageElement !== "undefined" &&
+    image instanceof HTMLImageElement
+  ) {
+    const width = image.naturalWidth || image.width
+    const height = image.naturalHeight || image.height
+    if (width > 0 && height > 0) return { width, height }
+    return null
+  }
+  if (
+    "width" in image &&
+    "height" in image &&
+    typeof image.width === "number" &&
+    typeof image.height === "number" &&
+    image.width > 0 &&
+    image.height > 0
+  ) {
+    return { width: image.width, height: image.height }
+  }
+  return null
+}
+
+function diskSourceCrop(image: CanvasImageSource): DiskSourceCrop | null {
+  const size = diskSourceSize(image)
+  if (!size) return null
+  return centeredSquareSourceCrop(size.width, size.height)
+}
+
+/** Draws a disk source into a square dest, cropping a non-square bitmap first. */
+function drawDiskSource(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  image: CanvasImageSource,
+  dx: number,
+  dy: number,
+  dSize: number
+): void {
+  const crop = diskSourceCrop(image)
+  if (crop) {
+    ctx.drawImage(
+      image,
+      crop.sx,
+      crop.sy,
+      crop.sSize,
+      crop.sSize,
+      dx,
+      dy,
+      dSize,
+      dSize
+    )
+    return
+  }
+  ctx.drawImage(image, dx, dy, dSize, dSize)
+}
+
 function createSpriteCanvas(width: number, height: number): SpriteCanvas {
   if (typeof OffscreenCanvas !== "undefined") {
     return new OffscreenCanvas(width, height)
@@ -260,7 +342,7 @@ export class DiskSpriteCache {
       ctx.beginPath()
       ctx.arc(bucketSize / 2, bucketSize / 2, bucketSize / 2, 0, Math.PI * 2)
       ctx.clip()
-      ctx.drawImage(image, 0, 0, bucketSize, bucketSize)
+      drawDiskSource(ctx, image, 0, 0, bucketSize)
     }
 
     this.sprites.set(key, canvas)
@@ -314,11 +396,11 @@ export class DiskSpriteCache {
       ctx.beginPath()
       ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
       ctx.clip()
-      ctx.drawImage(
+      drawDiskSource(
+        ctx,
         image,
         -bakeL * pixelScale,
         -bakeT * pixelScale,
-        diameterPx * pixelScale,
         diameterPx * pixelScale
       )
     }

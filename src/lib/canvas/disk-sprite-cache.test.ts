@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import {
+  centeredSquareSourceCrop,
   computeOversizedDiskSlice,
   computeVisibleDiskBlit,
   diskSlicePixelSize,
@@ -22,6 +23,37 @@ describe("pickSpriteBucketSize", () => {
   it("caps oversized disks at the max bucket", () => {
     expect(pickSpriteBucketSize(10_000)).toBe(MAX_DISK_SPRITE_PX)
     expect(pickSpriteBucketSize(Number.POSITIVE_INFINITY)).toBe(32)
+  })
+})
+
+describe("centeredSquareSourceCrop", () => {
+  it("maps a 300 by 150 source to the centered 150 square", () => {
+    expect(centeredSquareSourceCrop(300, 150)).toEqual({
+      sx: 75,
+      sy: 0,
+      sSize: 150,
+    })
+  })
+
+  it("keeps a square source as the full bitmap", () => {
+    expect(centeredSquareSourceCrop(512, 512)).toEqual({
+      sx: 0,
+      sy: 0,
+      sSize: 512,
+    })
+  })
+
+  it("crops a tall source on the vertical center", () => {
+    expect(centeredSquareSourceCrop(150, 300)).toEqual({
+      sx: 0,
+      sy: 75,
+      sSize: 150,
+    })
+  })
+
+  it("returns null for a missing size", () => {
+    expect(centeredSquareSourceCrop(0, 150)).toBeNull()
+    expect(centeredSquareSourceCrop(300, Number.NaN)).toBeNull()
   })
 })
 

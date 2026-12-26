@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
   <defs>
     <radialGradient id="radial-gradient" cx="221.5" cy="196.47" fx="221.5" fy="196.47" r="251.88" gradientTransform="translate(-73.39 -76.2) scale(1.3)" gradientUnits="userSpaceOnUse">
       <stop offset=".42" stop-color="#d3f9fa"/>
