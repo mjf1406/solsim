@@ -1,7 +1,12 @@
 import type { FocusBeamId } from "./focus-sun-beams"
-import { seasonState } from "./tilt-model"
+import {
+  northSeasonFromDay,
+  seasonBandCenterDay,
+  seasonState,
+  type SeasonName,
+} from "./tilt-model"
 
-export const SEASON_WIZARD_STEP_COUNT = 10
+export const SEASON_WIZARD_STEP_COUNT = 11
 
 export const SEASON_PART_TRY_AGAIN = "Try again. There are only two choices."
 
@@ -24,6 +29,10 @@ export type SeasonSunlightPart = "upper" | "lower"
 
 /** June click, then the December click, then the short confirmation. */
 export type SeasonPartPhase = "june" | "december" | "done"
+
+export const SEASON_WORDS = ["spring", "summer", "fall", "winter"] as const
+
+export type SeasonWord = (typeof SEASON_WORDS)[number]
 
 export type SeasonWizardPiece =
   | { kind: "text"; text: string }
@@ -353,7 +362,29 @@ const STEPS: SeasonWizardStep[] = [
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ' makes each hemisphere switch between them over the year. Click "Watch again" if you want to see the tilt change one more time!',
+            text: ' makes each hemisphere switch between them over the year. June and January are summer and winter. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 11,
+    title: "March and September",
+    paragraphs: [
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "June and January are summer and winter. March and September are spring and fall. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you.",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "Neither pole leans toward the Sun, so the strongest orange sunlight hits the equator. Both halves of Earth get the same sunlight. In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch: the north has fall and the south has spring.",
           },
         ],
       },
@@ -394,6 +425,93 @@ export function sunlightPartFromDiskOffset(
   const theta = (tiltDeg * Math.PI) / 180
   const towardNorth = dx * Math.sin(theta) - dy * Math.cos(theta)
   return towardNorth >= 0 ? "upper" : "lower"
+}
+
+/** Student-facing season word. The model stores autumn; the lesson says fall. */
+export function seasonWord(name: SeasonName): SeasonWord {
+  return name === "autumn" ? "fall" : name
+}
+
+export function northSeasonWord(
+  dayOfYear: number,
+  obliquityDeg: number
+): SeasonWord | null {
+  const state = seasonState({ dayOfYear, obliquityDeg })
+  return state.northSeason ? seasonWord(state.northSeason) : null
+}
+
+export function southSeasonWord(
+  dayOfYear: number,
+  obliquityDeg: number
+): SeasonWord | null {
+  const state = seasonState({ dayOfYear, obliquityDeg })
+  return state.southSeason ? seasonWord(state.southSeason) : null
+}
+
+export type HemisphereSunlightLabel =
+  | "direct sunlight"
+  | "indirect sunlight"
+  | "same sunlight"
+
+/** Direct when that hemisphere leans toward the Sun; same sunlight at the equinoxes. */
+export function hemisphereSunlightLabel(
+  dayOfYear: number,
+  obliquityDeg: number,
+  hemisphere: "north" | "south"
+): HemisphereSunlightLabel {
+  const state = seasonState({ dayOfYear, obliquityDeg })
+  if (!state.northSeason || state.poleTowardSun === "neither") {
+    return "same sunlight"
+  }
+  return state.poleTowardSun === hemisphere
+    ? "direct sunlight"
+    : "indirect sunlight"
+}
+
+export type HemisphereSeasonLines = {
+  hemisphere: "Northern Hemisphere" | "Southern Hemisphere"
+  sunlight: HemisphereSunlightLabel
+  season: string
+}
+
+/** Student-facing season name with a capital letter. */
+export function capitalizeSeasonWord(word: SeasonWord): string {
+  return `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`
+}
+
+/** Three-line label for one hemisphere on a given teaching-year day. */
+export function hemisphereSeasonLines(
+  dayOfYear: number,
+  obliquityDeg: number,
+  hemisphere: "north" | "south"
+): HemisphereSeasonLines | null {
+  const season =
+    hemisphere === "north"
+      ? northSeasonWord(dayOfYear, obliquityDeg)
+      : southSeasonWord(dayOfYear, obliquityDeg)
+  if (!season) return null
+  return {
+    hemisphere:
+      hemisphere === "north" ? "Northern Hemisphere" : "Southern Hemisphere",
+    sunlight: hemisphereSunlightLabel(dayOfYear, obliquityDeg, hemisphere),
+    season: capitalizeSeasonWord(season),
+  }
+}
+
+/**
+ * Orbit labels stay constant through a season band and match the quarter
+ * day at the center of that band.
+ */
+export function orbitHemisphereSeasonLines(
+  dayOfYear: number,
+  obliquityDeg: number,
+  hemisphere: "north" | "south"
+): HemisphereSeasonLines | null {
+  return hemisphereSeasonLines(
+    seasonBandCenterDay(northSeasonFromDay(dayOfYear)),
+    obliquityDeg,
+    hemisphere
+  )
 }
 
 function pieceText(piece: SeasonWizardPiece): string {

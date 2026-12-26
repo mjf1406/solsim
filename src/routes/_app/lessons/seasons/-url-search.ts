@@ -2,7 +2,7 @@ import { SEASON_WIZARD_STEP_COUNT } from "@/lib/solar-system/tilt/seasons-wizard
 
 /** Validated `/lessons/seasons` search. Omitted fields use the defaults. */
 export type SeasonsLessonRouteSearch = {
-  /** Guided step 2–10. Omitted means step 1. */
+  /** Guided step 2–11. Omitted means step 1. */
   step?: number
 }
 
@@ -31,5 +31,7 @@ export function parseSeasonsLessonRouteSearch(
 export function seasonsLessonStepFromSearch(
   search: SeasonsLessonRouteSearch
 ): number {
-  return search.step ?? 1
+  const step = search.step ?? 1
+  if (step < 1) return 1
+  return Math.min(SEASON_WIZARD_STEP_COUNT, step)
 }

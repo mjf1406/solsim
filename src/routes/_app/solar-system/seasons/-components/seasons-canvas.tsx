@@ -10,6 +10,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
+import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   focusSunLayout,
   focusWideRay,
@@ -17,13 +18,20 @@ import {
   type FocusBeam,
   type FocusBeamId,
 } from "@/lib/solar-system/tilt/focus-sun-beams"
+import { sandboxRayColor } from "@/lib/solar-system/tilt/orbit-sun-beams"
 import {
-  orbitSunBeams,
-  sandboxRayColor,
-} from "@/lib/solar-system/tilt/orbit-sun-beams"
+  computeSeasonsOrbitLayout,
+  seasonsMonthPlacements,
+  seasonsOrbitHudBoxes,
+  seasonsQuarterCardPlacements,
+  type SeasonsOrbitLayout,
+} from "@/lib/solar-system/tilt/seasons-orbit-layout"
 import {
+  hemisphereSeasonLines,
   juneRayLetter,
+  orbitHemisphereSeasonLines,
   sunlightPartFromDiskOffset,
+  type HemisphereSeasonLines,
   type SeasonSunlightPart,
 } from "@/lib/solar-system/tilt/seasons-wizard"
 import {
@@ -31,19 +39,27 @@ import {
   JUNE_SOLSTICE_DAY,
   MARCH_EQUINOX_DAY,
   PERIHELION_DAY,
+  SEASON_ORBIT_BANDS,
   SEPTEMBER_EQUINOX_DAY,
   TILT_YEAR_DAYS,
   dayFromOrbitPointer,
   earthFacingNightShade,
   focusNightShade,
+  northSeasonFromDay,
+  oppositeSeason,
   orbitAngleFromMarchEquinoxDeg,
+  orbitArcPoints,
   orbitPoint,
+  seasonBandCenterDay,
+  seasonBandEndDay,
+  seasonBandStartDay,
   seasonState,
   TILT_SLIDER_MAX,
+  type SeasonName,
   type SeasonState,
   type TiltBody,
 } from "@/lib/solar-system/tilt/tilt-model"
-import { Pause, Play } from "lucide-react"
+import { Leaf, Pause, Play, Snowflake, Sprout, Sun } from "lucide-react"
 
 import {
   TILT_AXIS_SCALE,
@@ -53,10 +69,22 @@ import {
 } from "../../tilt/-components/tilt-body-graphic"
 
 const QUARTERS = [
-  { day: MARCH_EQUINOX_DAY, label: "March" },
-  { day: JUNE_SOLSTICE_DAY, label: "June" },
-  { day: SEPTEMBER_EQUINOX_DAY, label: "September" },
-  { day: DECEMBER_SOLSTICE_DAY, label: "December" },
+  {
+    day: MARCH_EQUINOX_DAY,
+    label: "March",
+  },
+  {
+    day: JUNE_SOLSTICE_DAY,
+    label: "June",
+  },
+  {
+    day: SEPTEMBER_EQUINOX_DAY,
+    label: "September",
+  },
+  {
+    day: DECEMBER_SOLSTICE_DAY,
+    label: "December",
+  },
 ] as const
 
 function seasonCaption(state: SeasonState): string {
@@ -161,7 +189,441 @@ function EquatorPartSplit({
   )
 }
 
-const ORBIT_SUN_RADIUS = 26
+const ORBIT_SUN_SIZE = 72
+
+const SEASON_BAND_LOOK: Record<
+  SeasonName,
+  { color: string; Icon: typeof Sprout; name: string }
+> = {
+  spring: { color: "#4ade80", Icon: Sprout, name: "Spring" },
+  summer: { color: "#fbbf24", Icon: Sun, name: "Summer" },
+  autumn: { color: "#f87171", Icon: Leaf, name: "Fall" },
+  winter: { color: "#38bdf8", Icon: Snowflake, name: "Winter" },
+}
+
+function seasonLookFromLabel(season: string) {
+  return (
+    Object.values(SEASON_BAND_LOOK).find((look) => look.name === season) ??
+    SEASON_BAND_LOOK.spring
+  )
+}
+
+function HemisphereSeasonStack({
+  lines,
+  compact = false,
+  dense = false,
+}: {
+  lines: HemisphereSeasonLines
+  compact?: boolean
+  dense?: boolean
+}) {
+  const look = seasonLookFromLabel(lines.season)
+  const Icon = look.Icon
+  return (
+    <div
+      className={
+        dense
+          ? "flex w-max flex-col items-center rounded-md border border-white/15 bg-[#0f172a]/85 px-1.5 py-0.5 text-center text-[9px] leading-tight whitespace-nowrap text-white/90"
+          : compact
+            ? "flex w-max flex-col items-center rounded-md border border-white/15 bg-[#0f172a]/85 px-2 py-1 text-center text-[10px] leading-snug whitespace-nowrap text-white/90"
+            : "flex w-max flex-col items-center rounded-md border border-white/15 bg-[#0f172a]/85 px-2.5 py-1.5 text-center text-xs leading-snug whitespace-nowrap text-white/90 md:text-sm"
+      }
+    >
+      <Icon
+        className={
+          dense
+            ? "mb-0.5 size-3"
+            : compact
+              ? "mb-0.5 size-3.5"
+              : "mb-0.5 size-4"
+        }
+        style={{ color: look.color }}
+        aria-hidden
+      />
+      <p>{lines.hemisphere}</p>
+      <p>{lines.sunlight}</p>
+      <p className="font-medium">{lines.season}</p>
+    </div>
+  )
+}
+
+function HemisphereSeasonLabels({
+  day,
+  tiltDeg,
+  sizePx,
+  compact = false,
+  dense = false,
+  orbitLocked = false,
+  stacked = false,
+}: {
+  day: number
+  tiltDeg: number
+  sizePx: number
+  compact?: boolean
+  dense?: boolean
+  orbitLocked?: boolean
+  stacked?: boolean
+}) {
+  const north = orbitLocked
+    ? orbitHemisphereSeasonLines(day, tiltDeg, "north")
+    : hemisphereSeasonLines(day, tiltDeg, "north")
+  const south = orbitLocked
+    ? orbitHemisphereSeasonLines(day, tiltDeg, "south")
+    : hemisphereSeasonLines(day, tiltDeg, "south")
+  if (!north || !south) {
+    return (
+      <p className="absolute top-full left-1/2 mt-2 -translate-x-1/2 text-center text-[11px] text-white/80">
+        No seasons from tilt
+      </p>
+    )
+  }
+  if (stacked) {
+    return (
+      <div className="absolute top-full left-1/2 mt-1 flex -translate-x-1/2 flex-col items-center gap-1">
+        <HemisphereSeasonStack lines={north} compact={compact} dense={dense} />
+        <HemisphereSeasonStack lines={south} compact={compact} dense={dense} />
+      </div>
+    )
+  }
+  const theta = (tiltDeg * Math.PI) / 180
+  const poleReach = (sizePx * TILT_AXIS_SCALE) / 2
+  const gap = compact ? 8 : 12
+  const side = compact ? 58 : 82
+  const along = poleReach + gap
+  const northX = Math.sin(theta) * along + Math.cos(theta) * side
+  const northY = -Math.cos(theta) * along + Math.sin(theta) * side
+  const southX = -Math.sin(theta) * along - Math.cos(theta) * side
+  const southY = Math.cos(theta) * along - Math.sin(theta) * side
+  return (
+    <>
+      <div
+        className="absolute"
+        style={{
+          left: `calc(50% + ${northX}px)`,
+          top: `calc(50% + ${northY}px)`,
+          transform: "translate(-50%, -100%)",
+        }}
+      >
+        <HemisphereSeasonStack lines={north} compact={compact} />
+      </div>
+      <div
+        className="absolute"
+        style={{
+          left: `calc(50% + ${southX}px)`,
+          top: `calc(50% + ${southY}px)`,
+          transform: "translate(-50%, 0)",
+        }}
+      >
+        <HemisphereSeasonStack lines={south} compact={compact} />
+      </div>
+    </>
+  )
+}
+
+const SEASON_BAND_RING_OFFSET = 11
+const SEASON_BAND_ICON_SHIFT_DAYS = 16
+
+function orbitOffsetPoint(
+  day: number,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  radialOffset: number
+): { x: number; y: number } {
+  const point = orbitPoint(day, cx, cy, rx, ry)
+  const dx = point.x - cx
+  const dy = point.y - cy
+  const length = Math.hypot(dx, dy) || 1
+  return {
+    x: point.x + (dx / length) * radialOffset,
+    y: point.y + (dy / length) * radialOffset,
+  }
+}
+
+function SeasonOrbitBands({
+  cx,
+  cy,
+  rx,
+  ry,
+  activeNorth,
+}: {
+  cx: number
+  cy: number
+  rx: number
+  ry: number
+  activeNorth: SeasonName | null
+}) {
+  const activeSouth = activeNorth ? oppositeSeason(activeNorth) : null
+  const rings = [
+    {
+      hemisphere: "north",
+      rx: rx + SEASON_BAND_RING_OFFSET,
+      ry: ry + SEASON_BAND_RING_OFFSET,
+      seasonFor: (band: SeasonName) => band,
+      active: activeNorth,
+    },
+    {
+      hemisphere: "south",
+      rx: Math.max(8, rx - SEASON_BAND_RING_OFFSET),
+      ry: Math.max(8, ry - SEASON_BAND_RING_OFFSET),
+      seasonFor: (band: SeasonName) => oppositeSeason(band),
+      active: activeSouth,
+    },
+  ] as const
+  return (
+    <>
+      <ellipse
+        cx={cx}
+        cy={cy}
+        rx={rx}
+        ry={ry}
+        fill="none"
+        stroke="rgba(255,255,255,0.18)"
+        strokeWidth="2"
+      />
+      {rings.map((ring) =>
+        SEASON_ORBIT_BANDS.map((band) => {
+          const season = ring.seasonFor(band)
+          const points = orbitArcPoints(
+            seasonBandStartDay(band),
+            seasonBandEndDay(band),
+            cx,
+            cy,
+            ring.rx,
+            ring.ry
+          )
+          const active = ring.active === season
+          return (
+            <polyline
+              key={`${ring.hemisphere}-${band}`}
+              points={points.map((point) => `${point.x},${point.y}`).join(" ")}
+              fill="none"
+              stroke={SEASON_BAND_LOOK[season].color}
+              strokeLinecap="round"
+              strokeWidth={active ? 8 : 5}
+              opacity={ring.active == null || active ? 0.95 : 0.42}
+            />
+          )
+        })
+      )}
+    </>
+  )
+}
+
+function SeasonOrbitBandIcons({
+  cx,
+  cy,
+  rx,
+  ry,
+  activeNorth,
+  compact = false,
+  northOutward = SEASON_BAND_RING_OFFSET + 22,
+  southOutward = -(SEASON_BAND_RING_OFFSET + 22),
+}: {
+  cx: number
+  cy: number
+  rx: number
+  ry: number
+  activeNorth: SeasonName | null
+  compact?: boolean
+  northOutward?: number
+  southOutward?: number
+}) {
+  const activeSouth = activeNorth ? oppositeSeason(activeNorth) : null
+  return (
+    <>
+      {SEASON_ORBIT_BANDS.map((band) => {
+        const northLook = SEASON_BAND_LOOK[band]
+        const southSeason = oppositeSeason(band)
+        const southLook = SEASON_BAND_LOOK[southSeason]
+        const NorthIcon = northLook.Icon
+        const SouthIcon = southLook.Icon
+        const northActive = activeNorth === band
+        const southActive = activeSouth === southSeason
+        const northPoint = orbitOffsetPoint(
+          seasonBandCenterDay(band) + SEASON_BAND_ICON_SHIFT_DAYS,
+          cx,
+          cy,
+          rx,
+          ry,
+          northOutward
+        )
+        const southPoint = orbitOffsetPoint(
+          seasonBandCenterDay(band) - SEASON_BAND_ICON_SHIFT_DAYS,
+          cx,
+          cy,
+          rx,
+          ry,
+          southOutward
+        )
+        const iconBox = compact ? "size-6" : "size-7"
+        const iconGlyph = compact ? "size-3" : "size-3.5"
+        return (
+          <div key={band}>
+            <div
+              className={`pointer-events-none absolute z-20 flex ${iconBox} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0f172a]/90`}
+              style={{
+                left: northPoint.x,
+                top: northPoint.y,
+                color: northLook.color,
+                opacity: activeNorth == null || northActive ? 1 : 0.55,
+                boxShadow: northActive
+                  ? `0 0 0 2px ${northLook.color}`
+                  : undefined,
+              }}
+              title={`Northern Hemisphere ${northLook.name}`}
+            >
+              <NorthIcon className={iconGlyph} aria-hidden />
+              <span className="sr-only">
+                Northern Hemisphere {northLook.name}
+              </span>
+            </div>
+            <div
+              className={`pointer-events-none absolute z-20 flex ${iconBox} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0f172a]/90`}
+              style={{
+                left: southPoint.x,
+                top: southPoint.y,
+                color: southLook.color,
+                opacity: activeSouth == null || southActive ? 1 : 0.55,
+                boxShadow: southActive
+                  ? `0 0 0 2px ${southLook.color}`
+                  : undefined,
+              }}
+              title={`Southern Hemisphere ${southLook.name}`}
+            >
+              <SouthIcon className={iconGlyph} aria-hidden />
+              <span className="sr-only">
+                Southern Hemisphere {southLook.name}
+              </span>
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+function SeasonOrbitMonthClock({ layout }: { layout: SeasonsOrbitLayout }) {
+  return (
+    <>
+      {seasonsMonthPlacements(layout).map((month) => (
+        <span
+          key={month.name}
+          title={month.name}
+          className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 font-medium whitespace-nowrap text-white ${
+            layout.compact ? "text-[10px]" : "text-xs"
+          }`}
+          style={{ left: month.x, top: month.y }}
+        >
+          {month.label}
+        </span>
+      ))}
+    </>
+  )
+}
+
+function SeasonOrbitHemisphereCaptions({ compact }: { compact: boolean }) {
+  return (
+    <div
+      className={`pointer-events-none absolute bottom-2 left-2 z-20 leading-snug text-white/70 ${
+        compact ? "text-[9px]" : "text-[10px]"
+      }`}
+    >
+      <p>Outer ring: Northern Hemisphere</p>
+      <p>Inner ring: Southern Hemisphere</p>
+    </div>
+  )
+}
+
+function PlacedSeasonCard({
+  box,
+  lines,
+  compact,
+}: {
+  box: { left: number; top: number; right: number; bottom: number }
+  lines: HemisphereSeasonLines
+  compact: boolean
+}) {
+  return (
+    <div
+      className="pointer-events-none absolute z-30 flex items-center justify-center"
+      style={{
+        left: box.left,
+        top: box.top,
+        width: box.right - box.left,
+        height: box.bottom - box.top,
+      }}
+    >
+      <HemisphereSeasonStack lines={lines} compact={compact} />
+    </div>
+  )
+}
+
+function QuarterSeasonCards({
+  layout,
+  tiltDeg,
+}: {
+  layout: SeasonsOrbitLayout
+  tiltDeg: number
+}) {
+  return (
+    <>
+      {seasonsQuarterCardPlacements(layout).map((cards) => {
+        const north = hemisphereSeasonLines(cards.day, tiltDeg, "north")
+        const south = hemisphereSeasonLines(cards.day, tiltDeg, "south")
+        if (!north || !south) return null
+        return (
+          <div key={cards.day}>
+            <PlacedSeasonCard
+              box={cards.north}
+              lines={north}
+              compact={layout.compact}
+            />
+            <PlacedSeasonCard
+              box={cards.south}
+              lines={south}
+              compact={layout.compact}
+            />
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+function OrbitSeasonHud({
+  layout,
+  width,
+  height,
+  day,
+  tiltDeg,
+}: {
+  layout: SeasonsOrbitLayout
+  width: number
+  height: number
+  day: number
+  tiltDeg: number
+}) {
+  const boxes = seasonsOrbitHudBoxes(layout, width, height)
+  const north = orbitHemisphereSeasonLines(day, tiltDeg, "north")
+  const south = orbitHemisphereSeasonLines(day, tiltDeg, "south")
+  if (!boxes || !north || !south) return null
+  return (
+    <>
+      <PlacedSeasonCard
+        box={boxes.north}
+        lines={north}
+        compact={layout.compact}
+      />
+      <PlacedSeasonCard
+        box={boxes.south}
+        lines={south}
+        compact={layout.compact}
+      />
+    </>
+  )
+}
 
 /** Short amber arc on the sun-facing rim. Longer means the light covers more ground. */
 function focusBeamArcPath(
@@ -281,11 +743,11 @@ export function SeasonsCanvas({
   omitSun = false,
   showTiltLabels = false,
   hideNight = false,
-  colorizeRays = false,
   colorizeFocusBeams = false,
   omitBeamLegend = false,
   bottomInset = 0,
   fillFrame = false,
+  fillParent = false,
   floating,
   floatingSide = "left",
   onAxisTilt,
@@ -299,6 +761,8 @@ export function SeasonsCanvas({
   labelRays = false,
   onPickRay,
   onPickWideRay,
+  stationaryQuarters = false,
+  showSeasonLabels = false,
   onDayChange,
   onPlayingChange,
 }: {
@@ -316,8 +780,6 @@ export function SeasonsCanvas({
   showTiltLabels?: boolean
   /** Skip the night shade on the globe. */
   hideNight?: boolean
-  /** Sandbox only: color each sunlight ray from direct (orange) to indirect (blue). */
-  colorizeRays?: boolean
   /** Color the close-up beams with the same direct-to-indirect scale. */
   colorizeFocusBeams?: boolean
   /** Hide the direct-to-indirect key. The ray colors still show. */
@@ -326,6 +788,8 @@ export function SeasonsCanvas({
   bottomInset?: number
   /** Use the full viewport height under the header (wizard with no sidebars). */
   fillFrame?: boolean
+  /** Fill the parent cell, used when a toolbar sits above the orbit. */
+  fillParent?: boolean
   /** Drawn over the bottom of the close-up. Does not change Earth's size. */
   floating?: ReactNode
   /** Which side the floating compare cards sit on (step 6 left, step 7 right). */
@@ -354,6 +818,10 @@ export function SeasonsCanvas({
   onPickRay?: (id: FocusBeamId) => void
   /** Step 8. Offset is 0 at the top of the colored ray and 1 at the bottom. */
   onPickWideRay?: (offset: number) => void
+  /** Four large Earths at the season quarters. Earth does not orbit. */
+  stationaryQuarters?: boolean
+  /** Season name and direct/indirect sunlight for each hemisphere. */
+  showSeasonLabels?: boolean
   onDayChange: (day: number) => void
   onPlayingChange: (playing: boolean) => void
 }) {
@@ -404,27 +872,58 @@ export function SeasonsCanvas({
   }, [sideCards, floating, cardsOnRight])
 
   const state = seasonState({ dayOfYear: day, obliquityDeg: shownTiltDeg })
-  const cx = box.width / 2
-  const cy = box.height / 2
+  const usableHeight = Math.max(1, box.height - Math.max(0, bottomInset))
+  const labeledLayout =
+    showSeasonLabels && box.width > 0 && box.height > 0
+      ? computeSeasonsOrbitLayout({
+          width: box.width,
+          height: usableHeight,
+          stationaryQuarters,
+          showSeasonLabels,
+        })
+      : null
+  const cx = labeledLayout?.cx ?? box.width / 2
+  const cy = labeledLayout?.cy ?? usableHeight / 2
+  const narrowStationary = labeledLayout?.mode === "grid"
   const orbitEarthSizePx =
-    box.width > 0 && box.height > 0
+    labeledLayout?.earthSizePx ??
+    (box.width > 0 && box.height > 0
       ? Math.round(
           Math.min(
-            176,
-            Math.max(128, Math.min(box.width * 0.24, box.height * 0.3))
+            stationaryQuarters ? 168 : 176,
+            Math.max(
+              box.width < 520 ? 88 : 132,
+              Math.min(
+                box.width * (stationaryQuarters ? 0.2 : 0.22),
+                usableHeight * (stationaryQuarters ? 0.26 : 0.28)
+              )
+            )
           )
         )
-      : 160
+      : 160)
   const orbitHalfAxis = (orbitEarthSizePx * TILT_AXIS_SCALE) / 2
-  const orbitEdgePad = 20
-  const rx = Math.max(
-    0,
-    Math.min(box.width * 0.34, Math.max(0, cx - orbitHalfAxis - orbitEdgePad))
-  )
-  const ry = Math.max(
-    0,
-    Math.min(box.height * 0.27, Math.max(0, cy - orbitHalfAxis - orbitEdgePad))
-  )
+  const orbitEdgePadX = 20
+  const orbitEdgePadY = 20
+  const activeSeasonBand =
+    showSeasonLabels && !stationaryQuarters ? northSeasonFromDay(day) : null
+  const rx =
+    labeledLayout?.rx ??
+    Math.max(
+      0,
+      Math.min(
+        box.width * 0.36,
+        Math.max(0, cx - orbitHalfAxis - orbitEdgePadX)
+      )
+    )
+  const ry =
+    labeledLayout?.ry ??
+    Math.max(
+      0,
+      Math.min(
+        usableHeight * (stationaryQuarters ? 0.46 : 0.34),
+        Math.max(0, cy - orbitHalfAxis - orbitEdgePadY)
+      )
+    )
   const geom = { cx, cy, rx, ry }
   const geomRef = useRef(geom)
   geomRef.current = geom
@@ -468,21 +967,6 @@ export function SeasonsCanvas({
   const earthSizePx = focus
     ? (focus.earthRadius * 2) / TILT_DISK_SCALE
     : orbitEarthSizePx
-  const orbitEarthRadius = (orbitEarthSizePx * TILT_DISK_SCALE) / 2
-  const orbitBeams =
-    !focus && box.width > 0 && box.height > 0
-      ? orbitSunBeams({
-          sunX: cx,
-          sunY: cy,
-          sunRadius: ORBIT_SUN_RADIUS,
-          earthX: main.x,
-          earthY: main.y,
-          earthRadius: orbitEarthRadius,
-          tiltDeg: shownTiltDeg,
-          lambdaDeg: state.lambdaDeg,
-          colorizeRays,
-        })
-      : []
   const diskPx = focus ? focus.earthRadius * 2 : 0
   const wideRay =
     focus && colorizeFocusBeams && !omitSun
@@ -512,17 +996,22 @@ export function SeasonsCanvas({
       : spreadRays
         ? focusNightShade(sunOnRight)
         : earthFacingNightShade(state.lambdaDeg)
-  const frameClass = pair
-    ? "relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
-    : fillFrame
-      ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
-      : spreadRays
-        ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
-        : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+  const frameClass =
+    pair || fillParent
+      ? "relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+      : fillFrame
+        ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+        : spreadRays
+          ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
+          : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
 
   return (
     <div
-      className={pair ? "flex h-full min-h-0 flex-col" : "flex flex-col gap-3"}
+      className={
+        pair || fillParent
+          ? "flex h-full min-h-0 flex-col"
+          : "flex flex-col gap-3"
+      }
     >
       {showToolbar ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -575,6 +1064,77 @@ export function SeasonsCanvas({
       >
         {box.width > 0 ? (
           <>
+            {narrowStationary ? (
+              <div
+                className={
+                  labeledLayout?.gridArrangement === "row"
+                    ? "absolute inset-0 z-20 grid grid-cols-4 gap-1 px-2 pt-2 pb-7"
+                    : "absolute inset-0 z-20 grid grid-cols-2 grid-rows-[auto_1fr_1fr] gap-1 px-2 pt-2 pb-7"
+                }
+              >
+                {labeledLayout?.gridArrangement === "row" ? null : (
+                  <div className="col-span-2 flex justify-center">
+                    <img
+                      src={bodyDiskSrc("Sun", "star")}
+                      alt=""
+                      className="max-w-none"
+                      style={{
+                        width: labeledLayout?.gridSunSizePx ?? 64,
+                        height: labeledLayout?.gridSunSizePx ?? 64,
+                      }}
+                    />
+                  </div>
+                )}
+                {QUARTERS.map((quarter) => {
+                  const gridEarth = labeledLayout?.gridEarthSizePx ?? 88
+                  const dense = (labeledLayout?.cardHeightPx ?? 68) <= 52
+                  const axisPad =
+                    Math.ceil((gridEarth * (TILT_AXIS_SCALE - 1)) / 2) + 2
+                  const stackRoom = showSeasonLabels
+                    ? (labeledLayout?.cardHeightPx ?? 68) * 2 + 12
+                    : 0
+                  return (
+                    <div
+                      key={quarter.label}
+                      className="flex min-h-0 flex-col items-center justify-center gap-1"
+                    >
+                      <span className="text-xs font-medium text-white">
+                        {quarter.label}
+                      </span>
+                      <div
+                        className="relative"
+                        style={{
+                          marginBottom: stackRoom,
+                          paddingTop: axisPad,
+                          paddingBottom: axisPad,
+                        }}
+                      >
+                        <TiltBodyGraphic
+                          body={body}
+                          shownTiltDeg={shownTiltDeg}
+                          sizePx={gridEarth}
+                          tone="dark"
+                          showEquator
+                          nightCss={earthFacingNightShade(
+                            orbitAngleFromMarchEquinoxDeg(quarter.day)
+                          )}
+                        />
+                        {showSeasonLabels ? (
+                          <HemisphereSeasonLabels
+                            day={quarter.day}
+                            tiltDeg={shownTiltDeg}
+                            sizePx={gridEarth}
+                            compact
+                            dense={dense}
+                            stacked
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : null}
             <svg className="absolute inset-0 h-full w-full" aria-hidden>
               {focus ? (
                 <>
@@ -629,45 +1189,88 @@ export function SeasonsCanvas({
                     />
                   ) : null}
                 </>
-              ) : (
+              ) : narrowStationary ? null : (
                 <>
-                  <ellipse
-                    cx={cx}
-                    cy={cy}
-                    rx={rx}
-                    ry={ry}
-                    fill="none"
-                    stroke="rgba(255,255,255,0.35)"
-                    strokeWidth="2"
-                  />
-                  {orbitBeams.map((beam) => (
-                    <line
-                      key={beam.id}
-                      x1={beam.x1}
-                      y1={beam.y1}
-                      x2={beam.x2}
-                      y2={beam.y2}
-                      stroke={beam.color}
-                      strokeWidth={beam.width}
-                      strokeLinecap="butt"
+                  {showSeasonLabels ? (
+                    <SeasonOrbitBands
+                      cx={cx}
+                      cy={cy}
+                      rx={rx}
+                      ry={ry}
+                      activeNorth={activeSeasonBand}
                     />
-                  ))}
-                  <circle cx={cx} cy={cy} r={ORBIT_SUN_RADIUS} fill="#fbbf24" />
+                  ) : (
+                    <ellipse
+                      cx={cx}
+                      cy={cy}
+                      rx={rx}
+                      ry={ry}
+                      fill="none"
+                      stroke="rgba(255,255,255,0.35)"
+                      strokeWidth="2"
+                    />
+                  )}
                   <circle cx={peri.x} cy={peri.y} r="5" fill="#fb7185" />
                 </>
               )}
             </svg>
-            {spreadRays
+            {!focus && !narrowStationary ? (
+              <img
+                src={bodyDiskSrc("Sun", "star")}
+                alt=""
+                className="pointer-events-none absolute z-20 max-w-none"
+                style={{
+                  left: cx,
+                  top: cy,
+                  width: labeledLayout?.sunSizePx ?? ORBIT_SUN_SIZE,
+                  height: labeledLayout?.sunSizePx ?? ORBIT_SUN_SIZE,
+                  transform: "translate(-50%, -50%)",
+                }}
+              />
+            ) : null}
+            {showSeasonLabels &&
+            !focus &&
+            !narrowStationary &&
+            labeledLayout ? (
+              <>
+                <SeasonOrbitBandIcons
+                  cx={cx}
+                  cy={cy}
+                  rx={rx}
+                  ry={ry}
+                  activeNorth={activeSeasonBand}
+                  compact={labeledLayout.compact}
+                  northOutward={labeledLayout.northIconOutwardPx}
+                  southOutward={labeledLayout.southIconOutwardPx}
+                />
+                <SeasonOrbitMonthClock layout={labeledLayout} />
+                <SeasonOrbitHemisphereCaptions
+                  compact={labeledLayout.compact}
+                />
+                {stationaryQuarters ? (
+                  <QuarterSeasonCards
+                    layout={labeledLayout}
+                    tiltDeg={shownTiltDeg}
+                  />
+                ) : (
+                  <OrbitSeasonHud
+                    layout={labeledLayout}
+                    width={box.width}
+                    height={usableHeight}
+                    day={day}
+                    tiltDeg={shownTiltDeg}
+                  />
+                )}
+              </>
+            ) : null}
+            {spreadRays || !stationaryQuarters || narrowStationary
               ? null
               : QUARTERS.map((quarter) => {
-                  const gap = Math.abs(day - quarter.day)
-                  const apart = Math.min(gap, TILT_YEAR_DAYS - gap)
-                  if (apart < 20) return null
                   const point = orbitPoint(quarter.day, cx, cy, rx, ry)
                   return (
                     <div
                       key={quarter.label}
-                      className="pointer-events-none absolute opacity-45"
+                      className="pointer-events-none absolute z-30"
                       style={{
                         left: point.x,
                         top: point.y,
@@ -677,53 +1280,59 @@ export function SeasonsCanvas({
                       <TiltBodyGraphic
                         body={body}
                         shownTiltDeg={shownTiltDeg}
-                        sizePx={72}
+                        sizePx={orbitEarthSizePx}
                         tone="dark"
                         showEquator
                         nightCss={earthFacingNightShade(
                           orbitAngleFromMarchEquinoxDeg(quarter.day)
                         )}
                       />
-                      <span className="absolute top-full left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap text-white/80">
-                        {quarter.label}
-                      </span>
+                      {showSeasonLabels ? null : (
+                        <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-sm font-medium whitespace-nowrap text-white">
+                          {quarter.label}
+                        </span>
+                      )}
                     </div>
                   )
                 })}
-            <div
-              className="pointer-events-none absolute z-30"
-              style={{
-                left: bodyX,
-                top: bodyY,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              <TiltBodyGraphic
-                body={body}
-                shownTiltDeg={shownTiltDeg}
-                sizePx={earthSizePx}
-                tone="dark"
-                showUpright
-                showEquator
-                showTiltLabels={showTiltLabels}
-                nightCss={nightCss}
-                onAxisTilt={onAxisTilt}
-                axisTiltMax={axisTiltMax}
-                axisDragName={axisDragName ?? caption}
-              />
-              {onPickPart && diskPx > 0 ? (
-                <EquatorPartSplit
-                  tiltDeg={shownTiltDeg}
-                  diskPx={diskPx}
-                  onPickPart={onPickPart}
+            {stationaryQuarters && !focus ? null : (
+              <div
+                className="pointer-events-none absolute z-30"
+                style={{
+                  left: bodyX,
+                  top: bodyY,
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                <TiltBodyGraphic
+                  body={body}
+                  shownTiltDeg={shownTiltDeg}
+                  sizePx={earthSizePx}
+                  tone="dark"
+                  showUpright
+                  showEquator
+                  showTiltLabels={showTiltLabels}
+                  nightCss={nightCss}
+                  onAxisTilt={onAxisTilt}
+                  axisTiltMax={axisTiltMax}
+                  axisDragName={axisDragName ?? caption}
                 />
-              ) : null}
-              {omitSun || caption || pair ? null : (
-                <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs font-medium whitespace-nowrap">
-                  {body.name}
-                </span>
-              )}
-            </div>
+                {onPickPart && diskPx > 0 ? (
+                  <EquatorPartSplit
+                    tiltDeg={shownTiltDeg}
+                    diskPx={diskPx}
+                    onPickPart={onPickPart}
+                  />
+                ) : null}
+                {showSeasonLabels && !focus ? null : omitSun ||
+                  caption ||
+                  pair ? null : (
+                  <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs font-medium whitespace-nowrap">
+                    {body.name}
+                  </span>
+                )}
+              </div>
+            )}
             {wideRayHit && onPickWideRay ? (
               <WideRayHit
                 left={wideRayHit.left}
@@ -748,14 +1357,20 @@ export function SeasonsCanvas({
                 {caption}
               </p>
             ) : null}
-            {spreadRays ? null : (
-              <p className="absolute top-3 left-3 max-w-sm text-xs text-white/75">
-                Gold is north. Blue is south. The dashed line is straight up.
-                The pink dot is early January, when Earth is closest to the Sun.
+            {spreadRays ||
+            narrowStationary ||
+            (labeledLayout != null && usableHeight < 360) ? null : (
+              <p
+                className={`absolute left-3 max-w-sm text-white/75 ${
+                  labeledLayout?.compact ? "top-2 text-[10px]" : "top-3 text-xs"
+                }`}
+              >
+                {labeledLayout?.compact
+                  ? "Gold is north. Blue is south. The pink dot is early January."
+                  : "Gold is north. Blue is south. The dashed line is straight up. The pink dot is early January, when Earth is closest to the Sun."}
               </p>
             )}
-            {((colorizeRays && !spreadRays) || colorizeFocusBeams) &&
-            !omitBeamLegend ? (
+            {colorizeFocusBeams && !omitBeamLegend ? (
               <div
                 className={
                   colorizeFocusBeams
@@ -808,11 +1423,19 @@ export function SeasonsCanvas({
             {pair ? null : (
               <p
                 className={
-                  floating || bottomInset > 0
+                  floating
                     ? cardsOnRight
                       ? "absolute top-3 left-3 text-xs text-white/60"
                       : "absolute top-3 right-3 text-xs text-white/60"
-                    : "absolute right-3 bottom-3 text-xs text-white/60"
+                    : "absolute right-3 text-xs text-white/60"
+                }
+                style={
+                  floating
+                    ? undefined
+                    : {
+                        bottom: Math.max(0, bottomInset) + 8,
+                        right: 12,
+                      }
                 }
               >
                 {spreadRays

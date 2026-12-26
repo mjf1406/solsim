@@ -82,7 +82,7 @@ export function SeasonsWizardCard({
   /** Optional control under the copy. */
   extra?: ReactNode
   onStep: (step: number) => void
-  /** Step 10. Plays the tilt from 0° to 23.4° again. */
+  /** Step 10. Plays the tilt animation again. */
   onWatchAgain?: () => void
   /** Steps 1, 3, and 4. Fires when the student clicks the answer button. */
   onRevealAnswer?: () => void
@@ -211,7 +211,8 @@ export function SeasonsWizardCard({
           >
             Watch again
           </Button>
-        ) : lesson.id < SEASON_WIZARD_STEP_COUNT ? (
+        ) : null}
+        {lesson.id < SEASON_WIZARD_STEP_COUNT ? (
           <Button
             type="button"
             className="flex-1"

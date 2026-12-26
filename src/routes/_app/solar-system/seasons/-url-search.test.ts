@@ -3,56 +3,52 @@ import { describe, expect, it } from "vite-plus/test"
 import {
   parseSeasonsRouteSearch,
   seasonsDayFromSearch,
-  seasonsTiltFromSearch,
-  seasonsViewFromSearch,
+  seasonsOrbitFromSearch,
   serializeSeasonsPageSearch,
 } from "./-url-search"
 
 describe("parseSeasonsRouteSearch", () => {
-  it("starts on the June solstice with Earth's tilt and the orbit view", () => {
+  it("starts on the four-season view at the March equinox", () => {
     const search = parseSeasonsRouteSearch({})
     expect(search).toEqual({})
-    expect(seasonsDayFromSearch(search)).toBe(170)
-    expect(seasonsTiltFromSearch(search)).toBe(23.4)
-    expect(seasonsViewFromSearch(search)).toBe("orbit")
+    expect(seasonsOrbitFromSearch(search)).toBe(false)
+    expect(seasonsDayFromSearch(search)).toBe(79)
   })
 
-  it("round-trips a custom day, tilt, and close-up", () => {
+  it("round-trips orbit mode and a custom day", () => {
     const parsed = parseSeasonsRouteSearch({
-      day: 4,
-      tilt: "45",
-      view: "earth",
+      orbit: true,
+      day: 170,
     })
-    expect(parsed).toEqual({ day: 4, tilt: 45, view: "earth" })
+    expect(parsed).toEqual({ orbit: true, day: 170 })
     expect(
       serializeSeasonsPageSearch({
-        day: 4,
-        tilt: 45,
-        view: "earth",
+        orbit: true,
+        day: 170,
       })
     ).toEqual(parsed)
   })
 
-  it("drops the June day, Earth's tilt, and the orbit view", () => {
+  it("drops the four-season default and the March day", () => {
     expect(
       serializeSeasonsPageSearch({
-        day: 170,
-        tilt: 23.4,
-        view: "orbit",
+        orbit: false,
+        day: 79,
       })
     ).toEqual({})
-    expect(
-      parseSeasonsRouteSearch({ day: 170, tilt: 23.4, view: "orbit" })
-    ).toEqual({})
+    expect(parseSeasonsRouteSearch({ orbit: true, day: 79 })).toEqual({
+      orbit: true,
+    })
   })
 
-  it("keeps one decimal of tilt and ignores old lesson fields", () => {
+  it("ignores old 3D and lesson fields", () => {
     expect(
-      parseSeasonsRouteSearch({ tilt: 23.44, step: 4, mode: "wizard" })
+      parseSeasonsRouteSearch({
+        tilt: 45,
+        view: "earth",
+        step: 4,
+        mode: "wizard",
+      })
     ).toEqual({})
-    expect(parseSeasonsRouteSearch({ tilt: 0, view: "pole" })).toEqual({
-      tilt: 0,
-      view: "pole",
-    })
   })
 })

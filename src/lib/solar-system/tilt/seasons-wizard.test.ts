@@ -1,21 +1,31 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import { DECEMBER_SOLSTICE_DAY, JUNE_SOLSTICE_DAY } from "./tilt-model"
+import {
+  DECEMBER_SOLSTICE_DAY,
+  JUNE_SOLSTICE_DAY,
+  MARCH_EQUINOX_DAY,
+  SEPTEMBER_EQUINOX_DAY,
+} from "./tilt-model"
 import {
   SEASON_COLOR_TRY_AGAIN,
   SEASON_PART_TRY_AGAIN,
   SEASON_WIZARD_STEP_COUNT,
   directSunlightPart,
+  hemisphereSeasonLines,
+  hemisphereSunlightLabel,
   JUNE_INDIRECT_RAY_ID,
   juneRayLetter,
+  northSeasonWord,
+  orbitHemisphereSeasonLines,
   seasonWizardStep,
   seasonWizardText,
+  southSeasonWord,
   sunlightPartFromDiskOffset,
 } from "./seasons-wizard"
 
 describe("seasonWizardStep", () => {
-  it("walks ten steps from the zero-tilt puzzle to Earth's tilt", () => {
-    expect(SEASON_WIZARD_STEP_COUNT).toBe(10)
+  it("walks eleven steps from the zero-tilt puzzle to spring and fall", () => {
+    expect(SEASON_WIZARD_STEP_COUNT).toBe(11)
     expect(seasonWizardStep(1).title).toBe("Something is wrong")
     expect(seasonWizardStep(2).title).toBe("Axial tilt")
     expect(seasonWizardStep(3).title).toBe("Different colors")
@@ -26,6 +36,8 @@ describe("seasonWizardStep", () => {
     expect(seasonWizardStep(8).title).toBe("Which color")
     expect(seasonWizardStep(9).title).toBe("June and January")
     expect(seasonWizardStep(10).title).toBe("Why we have seasons")
+    expect(seasonWizardStep(11).title).toBe("March and September")
+    expect(seasonWizardStep(12).title).toBe("March and September")
   })
 
   it("asks what is wrong at 0 degrees, then reveals that Earth has tilt", () => {
@@ -186,11 +198,110 @@ describe("seasonWizardStep", () => {
       "Watch the orange and blue sunlight shift as Earth's axial tilt goes from 0 degrees to 23.4 degrees! In June, the Northern Hemisphere leans toward the Sun and gets direct sunlight (more heat in one spot = summer), while the Southern Hemisphere gets indirect sunlight (spread-out heat = winter). In January, they trade places!"
     )
     expect(text).toContain(
-      'That\'s how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and axial tilt makes each hemisphere switch between them over the year. Click "Watch again" if you want to see the tilt change one more time!'
+      'That\'s how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and axial tilt makes each hemisphere switch between them over the year. June and January are summer and winter. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.'
     )
     expect(text).not.toContain("Drag the gold circle")
     expect(step.paragraphs).toHaveLength(2)
     expect(step.paragraphs[0]?.reveal).toBeUndefined()
     expect(step.paragraphs[1]?.reveal).toBeUndefined()
+  })
+
+  it("introduces spring and fall with the March and September globes", () => {
+    const step = seasonWizardStep(11)
+    const text = seasonWizardText(step)
+    expect(text).toContain(
+      "June and January are summer and winter. March and September are spring and fall. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you."
+    )
+    expect(text).toContain(
+      "Neither pole leans toward the Sun, so the strongest orange sunlight hits the equator. Both halves of Earth get the same sunlight. In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch: the north has fall and the south has spring."
+    )
+    expect(step.paragraphs).toHaveLength(2)
+    expect(text).not.toContain("autumn")
+  })
+
+  it("names northern spring and fall at the equinoxes", () => {
+    expect(northSeasonWord(MARCH_EQUINOX_DAY, 23.4)).toBe("spring")
+    expect(southSeasonWord(MARCH_EQUINOX_DAY, 23.4)).toBe("fall")
+    expect(northSeasonWord(JUNE_SOLSTICE_DAY, 23.4)).toBe("summer")
+    expect(northSeasonWord(SEPTEMBER_EQUINOX_DAY, 23.4)).toBe("fall")
+    expect(southSeasonWord(SEPTEMBER_EQUINOX_DAY, 23.4)).toBe("spring")
+    expect(northSeasonWord(DECEMBER_SOLSTICE_DAY, 23.4)).toBe("winter")
+  })
+
+  it("labels direct and indirect sunlight from which hemisphere leans toward the Sun", () => {
+    expect(hemisphereSunlightLabel(JUNE_SOLSTICE_DAY, 23.4, "north")).toBe(
+      "direct sunlight"
+    )
+    expect(hemisphereSunlightLabel(JUNE_SOLSTICE_DAY, 23.4, "south")).toBe(
+      "indirect sunlight"
+    )
+    expect(hemisphereSunlightLabel(DECEMBER_SOLSTICE_DAY, 23.4, "north")).toBe(
+      "indirect sunlight"
+    )
+    expect(hemisphereSunlightLabel(MARCH_EQUINOX_DAY, 23.4, "north")).toBe(
+      "same sunlight"
+    )
+    expect(hemisphereSunlightLabel(SEPTEMBER_EQUINOX_DAY, 23.4, "south")).toBe(
+      "same sunlight"
+    )
+  })
+
+  it("writes three-line hemisphere labels for the quarter days", () => {
+    expect(hemisphereSeasonLines(JUNE_SOLSTICE_DAY, 23.4, "north")).toEqual({
+      hemisphere: "Northern Hemisphere",
+      sunlight: "direct sunlight",
+      season: "Summer",
+    })
+    expect(hemisphereSeasonLines(JUNE_SOLSTICE_DAY, 23.4, "south")).toEqual({
+      hemisphere: "Southern Hemisphere",
+      sunlight: "indirect sunlight",
+      season: "Winter",
+    })
+    expect(hemisphereSeasonLines(MARCH_EQUINOX_DAY, 23.4, "north")).toEqual({
+      hemisphere: "Northern Hemisphere",
+      sunlight: "same sunlight",
+      season: "Spring",
+    })
+    expect(hemisphereSeasonLines(SEPTEMBER_EQUINOX_DAY, 23.4, "south")).toEqual(
+      {
+        hemisphere: "Southern Hemisphere",
+        sunlight: "same sunlight",
+        season: "Spring",
+      }
+    )
+  })
+
+  it("locks orbit labels to the quarter that centers each season band", () => {
+    const springJoin = MARCH_EQUINOX_DAY + 45.5
+    const summerJoin = JUNE_SOLSTICE_DAY + 45.5
+    const autumnJoin = SEPTEMBER_EQUINOX_DAY + 45.5
+    const winterJoin = MARCH_EQUINOX_DAY - 45.5
+    expect(
+      orbitHemisphereSeasonLines(MARCH_EQUINOX_DAY, 23.4, "north")
+    ).toEqual(hemisphereSeasonLines(MARCH_EQUINOX_DAY, 23.4, "north"))
+    expect(
+      orbitHemisphereSeasonLines(springJoin - 0.01, 23.4, "north")
+    ).toEqual(hemisphereSeasonLines(MARCH_EQUINOX_DAY, 23.4, "north"))
+    expect(orbitHemisphereSeasonLines(springJoin, 23.4, "north")).toEqual(
+      hemisphereSeasonLines(JUNE_SOLSTICE_DAY, 23.4, "north")
+    )
+    expect(
+      orbitHemisphereSeasonLines(summerJoin - 0.01, 23.4, "south")
+    ).toEqual(hemisphereSeasonLines(JUNE_SOLSTICE_DAY, 23.4, "south"))
+    expect(
+      orbitHemisphereSeasonLines(SEPTEMBER_EQUINOX_DAY, 23.4, "north")
+    ).toEqual(hemisphereSeasonLines(SEPTEMBER_EQUINOX_DAY, 23.4, "north"))
+    expect(
+      orbitHemisphereSeasonLines(autumnJoin - 0.01, 23.4, "north")
+    ).toEqual(hemisphereSeasonLines(SEPTEMBER_EQUINOX_DAY, 23.4, "north"))
+    expect(orbitHemisphereSeasonLines(autumnJoin, 23.4, "south")).toEqual(
+      hemisphereSeasonLines(DECEMBER_SOLSTICE_DAY, 23.4, "south")
+    )
+    expect(
+      orbitHemisphereSeasonLines(winterJoin - 0.01, 23.4, "north")
+    ).toEqual(hemisphereSeasonLines(DECEMBER_SOLSTICE_DAY, 23.4, "north"))
+    expect(orbitHemisphereSeasonLines(winterJoin, 23.4, "north")).toEqual(
+      hemisphereSeasonLines(MARCH_EQUINOX_DAY, 23.4, "north")
+    )
   })
 })

@@ -62,13 +62,6 @@ export type SeasonState = {
   nearPerihelion: boolean
 }
 
-const OPPOSITE_SEASON: Record<SeasonName, SeasonName> = {
-  spring: "autumn",
-  summer: "winter",
-  autumn: "spring",
-  winter: "summer",
-}
-
 function finiteNumber(value: number | null | undefined): number | null {
   if (value == null || !Number.isFinite(value)) return null
   return value
@@ -150,6 +143,141 @@ function seasonFromLambda(lambdaDeg: number): SeasonName {
   if (lambdaDeg < 180) return "summer"
   if (lambdaDeg < 270) return "autumn"
   return "winter"
+}
+
+/** Half a season on the 364-day teaching year. Also 45° of orbit. */
+export const SEASON_BAND_HALF_DAYS = TILT_YEAR_DAYS / 8
+
+const OPPOSITE_SEASON: Record<SeasonName, SeasonName> = {
+  spring: "autumn",
+  summer: "winter",
+  autumn: "spring",
+  winter: "summer",
+}
+
+/** Southern season is always the opposite of the northern season. */
+export function oppositeSeason(band: SeasonName): SeasonName {
+  return OPPOSITE_SEASON[band]
+}
+
+/**
+ * Northern season band for a teaching-year day.
+ * Each band is centered on its quarter day. South is always the opposite.
+ */
+export function northSeasonFromDay(dayOfYear: number): SeasonName {
+  const lambda = orbitAngleFromMarchEquinoxDeg(dayOfYear)
+  const shifted = (lambda + 45) % 360
+  return seasonFromLambda(shifted)
+}
+
+/** Quarter day at the middle of a northern season band. */
+export function seasonBandCenterDay(band: SeasonName): number {
+  if (band === "spring") return MARCH_EQUINOX_DAY
+  if (band === "summer") return JUNE_SOLSTICE_DAY
+  if (band === "autumn") return SEPTEMBER_EQUINOX_DAY
+  return DECEMBER_SOLSTICE_DAY
+}
+
+export function seasonBandStartDay(band: SeasonName): number {
+  return wrapTeachingDay(seasonBandCenterDay(band) - SEASON_BAND_HALF_DAYS)
+}
+
+export function seasonBandEndDay(band: SeasonName): number {
+  return wrapTeachingDay(seasonBandCenterDay(band) + SEASON_BAND_HALF_DAYS)
+}
+
+function wrapTeachingDay(dayOfYear: number): number {
+  let day = dayOfYear
+  while (day > TILT_YEAR_DAYS) day -= TILT_YEAR_DAYS
+  while (day < 1) day += TILT_YEAR_DAYS
+  return day
+}
+
+function seasonBandSpanDays(band: SeasonName): number {
+  const start = seasonBandStartDay(band)
+  const end = seasonBandEndDay(band)
+  return end > start ? end - start : TILT_YEAR_DAYS - start + end
+}
+
+/** Day halfway through a northern season band, wrapping across the year end. */
+export function seasonBandMidDay(band: SeasonName): number {
+  return wrapTeachingDay(
+    seasonBandStartDay(band) + seasonBandSpanDays(band) / 2
+  )
+}
+
+export const SEASON_ORBIT_BANDS: readonly SeasonName[] = [
+  "spring",
+  "summer",
+  "autumn",
+  "winter",
+]
+
+/**
+ * Teaching-year month lengths with day 1 as January 1.
+ * February has 28 days, so December ends on day 364.
+ */
+const TEACHING_MONTH_LENGTHS = [
+  31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 30,
+] as const
+
+export const TEACHING_MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const
+
+export type TeachingMonthName = (typeof TEACHING_MONTH_NAMES)[number]
+
+export type TeachingMonthLabel = {
+  name: TeachingMonthName
+  /** Middle day of the month on the teaching year. */
+  day: number
+}
+
+/** Month names placed at the middle of each teaching-year month. */
+export function teachingMonthLabels(): TeachingMonthLabel[] {
+  const labels: TeachingMonthLabel[] = []
+  let start = 1
+  for (let i = 0; i < TEACHING_MONTH_NAMES.length; i += 1) {
+    const length = TEACHING_MONTH_LENGTHS[i] ?? 30
+    labels.push({
+      name: TEACHING_MONTH_NAMES[i] ?? "January",
+      day: start + (length - 1) / 2,
+    })
+    start += length
+  }
+  return labels
+}
+
+/** Points along one season band of the seasons orbit ellipse. */
+export function orbitArcPoints(
+  startDay: number,
+  endDay: number,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  sampleCount = 28
+): Array<{ x: number; y: number }> {
+  const span =
+    endDay > startDay ? endDay - startDay : TILT_YEAR_DAYS - startDay + endDay
+  const points: Array<{ x: number; y: number }> = []
+  const samples = Math.max(2, sampleCount)
+  for (let i = 0; i <= samples; i += 1) {
+    const day = wrapTeachingDay(startDay + (span * i) / samples)
+    points.push(orbitPoint(day, cx, cy, rx, ry))
+  }
+  return points
 }
 
 function circularDayDistance(a: number, b: number): number {
@@ -326,8 +454,8 @@ export function earthFacingNightShade(lambdaDeg: number): string {
   const sunOnRight = Math.sin(lambda) >= 0
   const night = "rgba(2,6,23,0.72)"
   const band = 8
-  const span = 100 + band
-  const mid = (sunOnRight ? 1 - lit : lit) * span - band / 2
+  /** Terminator center travels across the disk, so night starts as soon as Earth leaves September. */
+  const mid = (sunOnRight ? 1 - lit : lit) * 100
   const from = Math.round(mid - band / 2)
   const to = Math.round(mid + band / 2)
   if (sunOnRight) {

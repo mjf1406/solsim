@@ -1,26 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import {
   createFileRoute,
   deepEqual,
   redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
+import { Pause, Play } from "lucide-react"
 
+import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
+import { EARTH_REFERENCE_TILT_DEG } from "@/lib/solar-system/tilt/focus-sun-beams"
 import { SEASON_WIZARD_STEP_COUNT } from "@/lib/solar-system/tilt/seasons-wizard"
+import {
+  MARCH_EQUINOX_DAY,
+  TILT_YEAR_DAYS,
+  collectTiltBodies,
+  resolveTiltBodyId,
+} from "@/lib/solar-system/tilt/tilt-model"
 import type { SeasonsLessonRouteSearch } from "@/routes/_app/lessons/seasons/-url-search"
-import type { Seasons3dView } from "@/lib/solar-system/tilt/seasons-3d-math"
-import { TILT_YEAR_DAYS } from "@/lib/solar-system/tilt/tilt-model"
-import { Seasons3dCanvas } from "./-components/seasons-3d-canvas"
-import { Seasons3dControlsSidebar } from "./-components/seasons-3d-controls-sidebar"
-import { Seasons3dInsightsSidebar } from "./-components/seasons-3d-insights-sidebar"
+import { fetchSolarSystemJson } from "../size/-data"
+import { SeasonsCanvas } from "./-components/seasons-canvas"
 import {
   parseSeasonsRouteSearch,
   seasonsDayFromSearch,
-  seasonsTiltFromSearch,
-  seasonsViewFromSearch,
+  seasonsOrbitFromSearch,
   serializeSeasonsPageSearch,
   type SeasonsRouteSearch,
 } from "./-url-search"
+
+const YEAR_PLAY_DAYS_PER_SECOND = 18
 
 export const Route = createFileRoute("/_app/solar-system/seasons/")({
   validateSearch: (search: Record<string, unknown>): SeasonsRouteSearch =>
@@ -35,6 +50,10 @@ export const Route = createFileRoute("/_app/solar-system/seasons/")({
         ? { step }
         : {}
     throw redirect({ to: "/lessons/seasons", search })
+  },
+  loader: async () => {
+    const json = await fetchSolarSystemJson()
+    return { bodies: collectTiltBodies(json) }
   },
   errorComponent: SeasonsRouteError,
   component: SeasonsPage,
@@ -54,25 +73,26 @@ function SeasonsRouteError({ error }: ErrorComponentProps) {
 }
 
 function SeasonsPage() {
+  const { bodies } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const { setHideAppSidebars } = useAppHeaderSlots()
+  const orbiting = seasonsOrbitFromSearch(search)
   const searchDay = seasonsDayFromSearch(search)
-  const tilt = seasonsTiltFromSearch(search)
-  const view = seasonsViewFromSearch(search)
+  const selectedId = resolveTiltBodyId(bodies, undefined)
+  const selected = bodies.find((body) => body.catalogId === selectedId) ?? null
 
   const [day, setDay] = useState(searchDay)
   const [playing, setPlaying] = useState(false)
-  const [showRays, setShowRays] = useState(true)
-  const [showHeat, setShowHeat] = useState(true)
-  const [showRings, setShowRings] = useState(true)
-  const [spinEarth, setSpinEarth] = useState(true)
-  const [cameraRequest, setCameraRequest] = useState(0)
   const dayRef = useRef(day)
-  const tiltRef = useRef(tilt)
-  const viewRef = useRef(view)
+  const orbitRef = useRef(orbiting)
   dayRef.current = day
-  tiltRef.current = tilt
-  viewRef.current = view
+  orbitRef.current = orbiting
+
+  useLayoutEffect(() => {
+    setHideAppSidebars(true)
+    return () => setHideAppSidebars(false)
+  }, [setHideAppSidebars])
 
   useEffect(() => {
     setDay((current) =>
@@ -81,11 +101,10 @@ function SeasonsPage() {
   }, [searchDay])
 
   const publish = useCallback(
-    (next: { day?: number; tilt?: number; view?: Seasons3dView }) => {
+    (next: { orbit?: boolean; day?: number }) => {
       const searchNext = serializeSeasonsPageSearch({
+        orbit: next.orbit ?? orbitRef.current,
         day: next.day ?? dayRef.current,
-        tilt: next.tilt ?? tiltRef.current,
-        view: next.view ?? viewRef.current,
       })
       if (deepEqual(searchNext, search)) return
       void navigate({ replace: true, search: searchNext })
@@ -93,29 +112,27 @@ function SeasonsPage() {
     [navigate, search]
   )
 
-  const showView = (next: Seasons3dView) => {
-    setCameraRequest((count) => count + 1)
-    publish({ view: next })
-  }
+  useEffect(() => {
+    if (!orbiting) {
+      setPlaying(false)
+      return
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPlaying(false)
+      return
+    }
+    setPlaying(true)
+  }, [orbiting])
 
   useEffect(() => {
-    const rounded = Math.round(day)
-    if (rounded === searchDay) return
-    const timer = window.setTimeout(() => {
-      publish({ day: rounded })
-    }, 200)
-    return () => window.clearTimeout(timer)
-  }, [day, searchDay, publish])
-
-  useEffect(() => {
-    if (!playing) return
+    if (!playing || !orbiting) return
     let frame = 0
     let last = performance.now()
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       setDay((current) => {
-        let next = current + dt * 18
+        let next = current + dt * YEAR_PLAY_DAYS_PER_SECOND
         if (next > TILT_YEAR_DAYS) next -= TILT_YEAR_DAYS
         if (next < 1) next += TILT_YEAR_DAYS
         return next
@@ -124,45 +141,86 @@ function SeasonsPage() {
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [playing])
+  }, [playing, orbiting])
+
+  useEffect(() => {
+    if (!orbiting) return
+    const rounded = Math.round(day)
+    if (rounded === searchDay) return
+    const timer = window.setTimeout(() => {
+      publish({ day: rounded })
+    }, 200)
+    return () => window.clearTimeout(timer)
+  }, [day, orbiting, searchDay, publish])
 
   return (
-    <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col overflow-hidden px-4 pt-4 pb-4">
+    <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col gap-2 px-2 pt-2 pb-2 sm:gap-3 sm:px-4 sm:pt-4 sm:pb-4">
       <h1 className="sr-only">Seasons</h1>
-      <Seasons3dInsightsSidebar day={day} tiltDeg={tilt} />
-      <Seasons3dControlsSidebar
-        tiltDeg={tilt}
-        view={view}
-        showRays={showRays}
-        showHeat={showHeat}
-        showRings={showRings}
-        spinEarth={spinEarth}
-        onTilt={(degrees) => publish({ tilt: degrees })}
-        onView={showView}
-        onDay={(next) => {
-          setPlaying(false)
-          setDay(next)
-          publish({ day: next })
-        }}
-        onShowRays={setShowRays}
-        onShowHeat={setShowHeat}
-        onShowRings={setShowRings}
-        onSpinEarth={setSpinEarth}
-      />
-      <Seasons3dCanvas
-        day={day}
-        tiltDeg={tilt}
-        view={view}
-        playing={playing}
-        showRays={showRays}
-        showHeat={showHeat}
-        showRings={showRings}
-        spinEarth={spinEarth}
-        cameraRequest={cameraRequest}
-        onDayChange={setDay}
-        onPlayingChange={setPlaying}
-        onViewChange={showView}
-      />
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {orbiting ? (
+          <div className="flex min-w-56 flex-1 items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setPlaying((current) => !current)}
+            >
+              {playing ? <Pause /> : <Play />}
+              {playing ? "Pause" : "Play"}
+            </Button>
+            <Slider
+              aria-label="Day of year"
+              min={1}
+              max={TILT_YEAR_DAYS}
+              step={1}
+              value={[Math.round(day)]}
+              onValueChange={(value) => {
+                const next = value[0]
+                if (next == null) return
+                setPlaying(false)
+                setDay(next)
+              }}
+            />
+          </div>
+        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant={orbiting ? "default" : "outline"}
+          aria-pressed={orbiting}
+          onClick={() => {
+            const nextOrbit = !orbiting
+            if (nextOrbit) {
+              setDay(MARCH_EQUINOX_DAY)
+              publish({ orbit: true, day: MARCH_EQUINOX_DAY })
+              return
+            }
+            setPlaying(false)
+            publish({ orbit: false, day: MARCH_EQUINOX_DAY })
+          }}
+        >
+          {orbiting ? "Show all four seasons" : "Orbit Earth"}
+        </Button>
+      </div>
+      <div className="min-h-0 flex-1">
+        {selected ? (
+          <SeasonsCanvas
+            body={selected}
+            shownTiltDeg={EARTH_REFERENCE_TILT_DEG}
+            day={orbiting ? day : MARCH_EQUINOX_DAY}
+            playing={playing}
+            showToolbar={false}
+            allowSeek={orbiting}
+            fillParent
+            stationaryQuarters={!orbiting}
+            showSeasonLabels
+            onDayChange={(next) => {
+              setPlaying(false)
+              setDay(next)
+            }}
+            onPlayingChange={setPlaying}
+          />
+        ) : null}
+      </div>
     </div>
   )
 }

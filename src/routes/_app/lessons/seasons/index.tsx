@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   createFileRoute,
   deepEqual,
+  redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
@@ -34,6 +35,7 @@ import {
   SunlightAngleVisual,
   SunlightCompare,
 } from "../../solar-system/seasons/-components/sunlight-angle-visual"
+import { SeasonsEquinoxGlobe } from "./-components/seasons-equinox-globe"
 import {
   parseSeasonsLessonRouteSearch,
   seasonsLessonStepFromSearch,
@@ -45,6 +47,13 @@ const WIZARD_CARD_INSET_FALLBACK = 220
 export const Route = createFileRoute("/_app/lessons/seasons/")({
   validateSearch: (search: Record<string, unknown>): SeasonsLessonRouteSearch =>
     parseSeasonsLessonRouteSearch(search),
+  beforeLoad: ({ location }) => {
+    const params = new URLSearchParams(location.searchStr)
+    if (!params.has("step")) return
+    const parsed = parseSeasonsLessonRouteSearch({ step: params.get("step") })
+    if (parsed.step != null) return
+    throw redirect({ to: "/lessons/seasons", search: {} })
+  },
   loader: async () => {
     const json = await fetchSolarSystemJson()
     return { bodies: collectTiltBodies(json) }
@@ -335,24 +344,36 @@ function SeasonsLessonPage() {
     >
       <h1 className="sr-only">Seasons lesson</h1>
       <div className="relative">
-        {(step === 9 || step === 10) && selected ? (
+        {(step === 9 || step === 10 || step === 11) && selected ? (
           <div
             className="grid h-[calc(100svh-var(--app-header-h)-2rem)] min-h-0 grid-rows-2 gap-3 md:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] md:grid-rows-1 md:gap-0"
             style={{ paddingBottom: overlayInset + 28 }}
           >
-            {(
-              [
-                {
-                  month: "June",
-                  dayOfYear: JUNE_SOLSTICE_DAY,
-                  sunOnRight: true,
-                },
-                {
-                  month: "January",
-                  dayOfYear: PERIHELION_DAY,
-                  sunOnRight: false,
-                },
-              ] as const
+            {(step === 11
+              ? ([
+                  {
+                    month: "March",
+                    tip: "toward" as const,
+                    sunOnRight: true,
+                  },
+                  {
+                    month: "September",
+                    tip: "away" as const,
+                    sunOnRight: false,
+                  },
+                ] as const)
+              : ([
+                  {
+                    month: "June",
+                    dayOfYear: JUNE_SOLSTICE_DAY,
+                    sunOnRight: true,
+                  },
+                  {
+                    month: "January",
+                    dayOfYear: PERIHELION_DAY,
+                    sunOnRight: false,
+                  },
+                ] as const)
             ).flatMap((panel, index) => {
               const card = (
                 <div
@@ -362,7 +383,7 @@ function SeasonsLessonPage() {
                   <p className="shrink-0 bg-[#0f172a] px-3 py-3 text-center text-2xl font-semibold text-white md:text-3xl">
                     {panel.month}
                   </p>
-                  {panel.month === "June" ? (
+                  {index === 0 ? (
                     <>
                       <div className="pointer-events-none absolute top-[4.25rem] left-3 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-sm text-white/90 backdrop-blur-sm md:top-[4.75rem] md:gap-3 md:px-4 md:py-1.5 md:text-base">
                         <span className="font-medium text-orange-400">
@@ -386,24 +407,33 @@ function SeasonsLessonPage() {
                     </>
                   ) : null}
                   <div className="min-h-0 flex-1">
-                    <SeasonsCanvas
-                      body={selected}
-                      shownTiltDeg={step === 10 ? compareTiltDeg : 0}
-                      day={panel.dayOfYear}
-                      playing={false}
-                      showToolbar={false}
-                      allowSeek={false}
-                      spreadRays
-                      showTiltLabels={!isMobile}
-                      colorizeFocusBeams
-                      omitBeamLegend
-                      pair
-                      axisDragName={panel.month}
-                      pinSunOnRight={panel.sunOnRight}
-                      hideSunDisk={!isMobile}
-                      onDayChange={() => undefined}
-                      onPlayingChange={() => undefined}
-                    />
+                    {"tip" in panel ? (
+                      <SeasonsEquinoxGlobe
+                        tip={panel.tip}
+                        sunOnRight={panel.sunOnRight}
+                        hideSunDisk={!isMobile}
+                        showLabels={!isMobile}
+                      />
+                    ) : (
+                      <SeasonsCanvas
+                        body={selected}
+                        shownTiltDeg={step === 10 ? compareTiltDeg : 0}
+                        day={panel.dayOfYear}
+                        playing={false}
+                        showToolbar={false}
+                        allowSeek={false}
+                        spreadRays
+                        showTiltLabels={!isMobile}
+                        colorizeFocusBeams
+                        omitBeamLegend
+                        pair
+                        axisDragName={panel.month}
+                        pinSunOnRight={panel.sunOnRight}
+                        hideSunDisk={!isMobile}
+                        onDayChange={() => undefined}
+                        onPlayingChange={() => undefined}
+                      />
+                    )}
                   </div>
                 </div>
               )

@@ -12,6 +12,10 @@ import {
   type SeasonsLessonRouteSearch,
 } from "@/routes/_app/lessons/seasons/-url-search"
 import {
+  SEASONS_PAGE_DEFAULT_LINK_SEARCH,
+  type SeasonsRouteSearch,
+} from "@/routes/_app/solar-system/seasons/-url-search"
+import {
   TILT_PAGE_DEFAULT_LINK_SEARCH,
   type TiltRouteSearch,
 } from "@/routes/_app/solar-system/tilt/-url-search"
@@ -21,6 +25,7 @@ type MainNavSearch =
   | DayLengthRouteSearch
   | TiltRouteSearch
   | SeasonsLessonRouteSearch
+  | SeasonsRouteSearch
 
 export type MainNavChildLink = {
   to: string
@@ -87,9 +92,25 @@ export const mainNav: MainNavEntry[] = [
         search: TILT_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
+        to: "/solar-system/seasons",
+        label: "Seasons",
+        search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
+      },
+      {
         to: "/solar-system/day-length",
         label: "Day length",
         search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
+      },
+    ],
+  },
+  {
+    kind: "group",
+    label: "Lessons",
+    items: [
+      {
+        to: "/lessons/seasons",
+        label: "Seasons",
+        search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
       },
     ],
   },
@@ -102,23 +123,6 @@ export const mainNav: MainNavEntry[] = [
     kind: "group",
     label: "Dwarf planets",
     items: dwarfPlanetSystems,
-  },
-  {
-    kind: "group",
-    label: "Interactive lessons",
-    items: [
-      {
-        to: "/lessons/seasons",
-        label: "Seasons",
-        search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
-      },
-      {
-        to: "/lessons/scale",
-        label: "Scale",
-        disabled: true,
-        badge: "Coming soon",
-      },
-    ],
   },
   { kind: "link", to: "/about", label: "About" },
   {

@@ -20,28 +20,32 @@ describe("mainNav", () => {
       "Size",
       "Distance",
       "Tilt",
+      "Seasons",
       "Day length",
     ])
+    expect(
+      groupByLabel("Concepts")?.items.find((item) => item.label === "Seasons")
+    ).toEqual({
+      to: "/solar-system/seasons",
+      label: "Seasons",
+      search: {},
+    })
   })
 
   it("lists teacher pages", () => {
     expect(groupLabels("Teachers")).toEqual(["Scale prints", "Classroom demos"])
   })
 
-  it("lists interactive lessons", () => {
-    expect(groupByLabel("Interactive lessons")?.items).toEqual([
-      {
-        to: "/lessons/seasons",
-        label: "Seasons",
-        search: {},
-      },
-      {
-        to: "/lessons/scale",
-        label: "Scale",
-        disabled: true,
-        badge: "Coming soon",
-      },
-    ])
+  it("lists a Lessons group with the seasons lesson", () => {
+    expect(groupLabels("Lessons")).toEqual(["Seasons"])
+    expect(
+      groupByLabel("Lessons")?.items.find((item) => item.label === "Seasons")
+    ).toEqual({
+      to: "/lessons/seasons",
+      label: "Seasons",
+      search: {},
+    })
+    expect(groupByLabel("Interactive lessons")).toBeUndefined()
   })
 
   it("lists planets and dwarf planets outward from the Sun", () => {

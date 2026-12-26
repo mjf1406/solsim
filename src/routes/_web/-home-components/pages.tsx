@@ -10,6 +10,7 @@ import { DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/
 import { SIZE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/size/-url-search"
 import { DISTANCE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/distance/-url-search"
 import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/tilt/-url-search"
+import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
 
 interface LearningPageProps {
   title: string
@@ -18,11 +19,13 @@ interface LearningPageProps {
     | "/solar-system/size"
     | "/solar-system/distance"
     | "/solar-system/tilt"
+    | "/solar-system/seasons"
     | "/solar-system/day-length"
   search:
     | typeof SIZE_PAGE_DEFAULT_LINK_SEARCH
     | typeof DISTANCE_PAGE_DEFAULT_LINK_SEARCH
     | typeof TILT_PAGE_DEFAULT_LINK_SEARCH
+    | typeof SEASONS_PAGE_DEFAULT_LINK_SEARCH
     | typeof DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH
 }
 
@@ -46,6 +49,13 @@ const pageList: LearningPageProps[] = [
     description: "Compare how far each world leans.",
     to: "/solar-system/tilt",
     search: TILT_PAGE_DEFAULT_LINK_SEARCH,
+  },
+  {
+    title: "Seasons",
+    description:
+      "Follow Earth's year and see why tilt, not distance, changes the seasons.",
+    to: "/solar-system/seasons",
+    search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Day length",

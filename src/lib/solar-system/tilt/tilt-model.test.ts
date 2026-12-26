@@ -17,8 +17,17 @@ import {
   diskRotationDeg,
   earthFacingNightShade,
   focusNightShade,
+  northSeasonFromDay,
+  oppositeSeason,
+  orbitArcPoints,
   orbitPoint,
   parseTiltOverrides,
+  seasonBandCenterDay,
+  seasonBandEndDay,
+  seasonBandMidDay,
+  seasonBandStartDay,
+  SEASON_BAND_HALF_DAYS,
+  teachingMonthLabels,
   seasonState,
   serializeTiltOverrides,
   sortTiltBodies,
@@ -217,11 +226,46 @@ describe("earthFacingNightShade", () => {
       obliquityDeg: 23.4,
     })
     expect(earthFacingNightShade(march.lambdaDeg)).toBe(
-      "linear-gradient(90deg, rgba(2,6,23,0.72) 100%, transparent 108%)"
+      "linear-gradient(90deg, rgba(2,6,23,0.72) 96%, transparent 104%)"
     )
     expect(earthFacingNightShade(september.lambdaDeg)).toBe(
-      "linear-gradient(90deg, rgba(2,6,23,0.72) -8%, transparent 0%)"
+      "linear-gradient(90deg, rgba(2,6,23,0.72) -4%, transparent 4%)"
     )
+  })
+
+  it("starts night soon after September and keeps it until March", () => {
+    const afterSeptember = seasonState({
+      dayOfYear: SEPTEMBER_EQUINOX_DAY + 8,
+      obliquityDeg: 23.4,
+    })
+    const beforeMarch = seasonState({
+      dayOfYear: MARCH_EQUINOX_DAY - 8,
+      obliquityDeg: 23.4,
+    })
+    expect(earthFacingNightShade(afterSeptember.lambdaDeg)).not.toBe(
+      earthFacingNightShade(
+        seasonState({
+          dayOfYear: SEPTEMBER_EQUINOX_DAY,
+          obliquityDeg: 23.4,
+        }).lambdaDeg
+      )
+    )
+    expect(earthFacingNightShade(afterSeptember.lambdaDeg)).toContain(
+      "rgba(2,6,23,0.72)"
+    )
+    expect(earthFacingNightShade(beforeMarch.lambdaDeg)).not.toBe(
+      earthFacingNightShade(
+        seasonState({
+          dayOfYear: MARCH_EQUINOX_DAY,
+          obliquityDeg: 23.4,
+        }).lambdaDeg
+      )
+    )
+    const afterMatch = /transparent (\d+)%, rgba\(2,6,23,0.72\) (\d+)%/.exec(
+      earthFacingNightShade(afterSeptember.lambdaDeg)
+    )
+    expect(afterMatch).not.toBeNull()
+    expect(Number(afterMatch?.[1])).toBeLessThan(100)
   })
 
   it("keeps June bright on the right and December bright on the left", () => {
@@ -248,6 +292,84 @@ describe("earthFacingNightShade", () => {
     expect(focusNightShade(false)).toBe(
       "linear-gradient(90deg, transparent 46%, rgba(2,6,23,0.72) 54%)"
     )
+  })
+})
+
+describe("season orbit bands", () => {
+  it("centers each northern season on its quarter day", () => {
+    expect(northSeasonFromDay(MARCH_EQUINOX_DAY)).toBe("spring")
+    expect(northSeasonFromDay(JUNE_SOLSTICE_DAY)).toBe("summer")
+    expect(northSeasonFromDay(SEPTEMBER_EQUINOX_DAY)).toBe("autumn")
+    expect(northSeasonFromDay(DECEMBER_SOLSTICE_DAY)).toBe("winter")
+    expect(
+      northSeasonFromDay(MARCH_EQUINOX_DAY + SEASON_BAND_HALF_DAYS - 0.01)
+    ).toBe("spring")
+    expect(northSeasonFromDay(MARCH_EQUINOX_DAY + SEASON_BAND_HALF_DAYS)).toBe(
+      "summer"
+    )
+    expect(northSeasonFromDay(JUNE_SOLSTICE_DAY + SEASON_BAND_HALF_DAYS)).toBe(
+      "autumn"
+    )
+    expect(
+      northSeasonFromDay(SEPTEMBER_EQUINOX_DAY + SEASON_BAND_HALF_DAYS)
+    ).toBe("winter")
+    expect(
+      northSeasonFromDay(DECEMBER_SOLSTICE_DAY + SEASON_BAND_HALF_DAYS)
+    ).toBe("spring")
+    expect(oppositeSeason("spring")).toBe("autumn")
+    expect(oppositeSeason("summer")).toBe("winter")
+  })
+
+  it("starts each band half a season before its quarter day", () => {
+    expect(seasonBandCenterDay("spring")).toBe(MARCH_EQUINOX_DAY)
+    expect(seasonBandStartDay("spring")).toBe(
+      MARCH_EQUINOX_DAY - SEASON_BAND_HALF_DAYS
+    )
+    expect(seasonBandEndDay("spring")).toBe(
+      MARCH_EQUINOX_DAY + SEASON_BAND_HALF_DAYS
+    )
+    expect(seasonBandMidDay("spring")).toBe(MARCH_EQUINOX_DAY)
+    expect(seasonBandStartDay("winter")).toBe(
+      DECEMBER_SOLSTICE_DAY - SEASON_BAND_HALF_DAYS
+    )
+    expect(seasonBandEndDay("winter")).toBe(
+      MARCH_EQUINOX_DAY - SEASON_BAND_HALF_DAYS
+    )
+    expect(seasonBandMidDay("winter")).toBe(DECEMBER_SOLSTICE_DAY)
+    expect(northSeasonFromDay(seasonBandMidDay("winter"))).toBe("winter")
+  })
+
+  it("samples a winter arc that wraps past the year end", () => {
+    const points = orbitArcPoints(
+      seasonBandStartDay("winter"),
+      seasonBandEndDay("winter"),
+      400,
+      300,
+      200,
+      80,
+      4
+    )
+    expect(points).toHaveLength(5)
+    expect(points[0]).toEqual(
+      orbitPoint(seasonBandStartDay("winter"), 400, 300, 200, 80)
+    )
+    expect(points[4]).toEqual(
+      orbitPoint(seasonBandEndDay("winter"), 400, 300, 200, 80)
+    )
+  })
+})
+
+describe("teaching month labels", () => {
+  it("places each month name at the middle of a 364-day teaching year", () => {
+    const labels = teachingMonthLabels()
+    expect(labels).toHaveLength(12)
+    expect(labels[0]).toEqual({ name: "January", day: 16 })
+    expect(labels[2]?.name).toBe("March")
+    expect(labels[2]?.day).toBeCloseTo(75, 5)
+    expect(labels[5]?.name).toBe("June")
+    expect(labels[8]?.name).toBe("September")
+    expect(labels[11]).toEqual({ name: "December", day: 349.5 })
+    expect(labels[11]?.day).toBeLessThanOrEqual(364)
   })
 })
 
