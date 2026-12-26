@@ -19,6 +19,11 @@ import {
   type MoonPhaseId,
   type MoonSkyView,
 } from "@/lib/solar-system/moon/moon-phase-model"
+import {
+  computeMoonPhasesLayout,
+  type MoonPhasesFigureLayout,
+  type MoonPhasesOrbitLayout,
+} from "@/lib/solar-system/moon/moon-phases-layout"
 import { moonSkyViewFooter } from "@/lib/solar-system/moon/moon-sky-view"
 import { moonDirectionTeachCaptions } from "@/lib/solar-system/moon/moon-phases-wizard"
 
@@ -56,7 +61,7 @@ export function MoonPhasesCanvas({
   showOrbitLabels = showWaxingWaning,
   answerRevealed = false,
   placedPhases = [],
-  selectedPhase = null,
+  hoveredSlots = [],
   onPickSlot,
   skyView = "both",
 }: {
@@ -79,7 +84,7 @@ export function MoonPhasesCanvas({
   showOrbitLabels?: boolean
   answerRevealed?: boolean
   placedPhases?: readonly MoonPhaseId[]
-  selectedPhase?: MoonPhaseId | null
+  hoveredSlots?: readonly MoonPhaseId[]
   onPickSlot?: (slotId: MoonPhaseId) => void
   skyView?: MoonSkyView
 }) {
@@ -102,7 +107,18 @@ export function MoonPhasesCanvas({
   }, [])
 
   const usableHeight = Math.max(0, box.height - Math.max(0, bottomInset))
-  const compact = box.width < 720 || usableHeight < 420
+  const layout =
+    box.width > 0 && usableHeight > 0
+      ? computeMoonPhasesLayout({
+          width: box.width,
+          height: usableHeight,
+          skyView,
+          scene: view,
+          showEarthView: view === "orbit" && showEarthView,
+          earthViewLarge,
+          showOrbitLabels,
+        })
+      : null
   const frameClass = fillParent
     ? "relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
     : fillFrame
@@ -111,15 +127,10 @@ export function MoonPhasesCanvas({
 
   const seekFromPointer = (event: PointerEvent<HTMLDivElement>) => {
     if (!allowSeek || !onDayChange || view !== "orbit") return
+    if (!layout || layout.kind !== "orbit") return
     const frame = frameRef.current
     if (!frame) return
     const rect = frame.getBoundingClientRect()
-    const layout = orbitLayout(
-      box.width,
-      usableHeight,
-      compact,
-      earthViewReserve(compact, earthViewLarge, skyView)
-    )
     onDayChange(
       dayFromMoonOrbitPointer(
         event.clientX - rect.left,
@@ -153,87 +164,86 @@ export function MoonPhasesCanvas({
         dragging.current = false
       }}
     >
-      {box.width > 0 && box.height > 0 ? (
-        view === "overview" ? (
-          <OverviewScene
-            width={box.width}
-            height={usableHeight}
-            compact={compact}
-            showOrbitLabels={showOrbitLabels}
-            reactId={reactId}
-            skyView={skyView}
-          />
-        ) : view === "compare-shadow" ? (
-          <CompareShadowScene
-            width={box.width}
-            height={usableHeight}
-            compact={compact}
-            locked={compareLocked}
-            onPick={onPickCompare}
-            skyView={skyView}
-          />
-        ) : view === "shape-teach" ? (
-          <ShapeTeachScene
-            width={box.width}
-            height={usableHeight}
-            compact={compact}
-            skyView={skyView}
-          />
-        ) : view === "direction-teach" ? (
-          <DirectionTeachScene
-            width={box.width}
-            height={usableHeight}
-            compact={compact}
-            answerRevealed={answerRevealed}
-            skyView={skyView}
-          />
-        ) : view === "earth-closeup" ? (
-          <EarthCloseupScene
-            width={box.width}
-            height={usableHeight}
-            day={day}
-            lighting={earthCloseupLighting}
-            caption={caption}
-            skyView={skyView}
-          />
-        ) : view === "place" ? (
-          <PlaceScene
-            width={box.width}
-            height={usableHeight}
-            compact={compact}
-            placedPhases={placedPhases}
-            selectedPhase={selectedPhase}
-            onPickSlot={onPickSlot}
-            showOrbitLabels={showOrbitLabels}
-            reactId={reactId}
-            skyView={skyView}
-          />
-        ) : (
-          <OrbitScene
-            width={box.width}
-            height={usableHeight}
-            compact={compact}
-            day={day}
-            showEarthView={showEarthView}
-            earthViewLarge={earthViewLarge}
-            showAllMoons={view === "space"}
-            caption={caption}
-            showPhaseName={showPhaseName}
-            showLitPercent={showLitPercent}
-            showWaxingWaning={showWaxingWaning}
-            showOrbitLabels={showOrbitLabels}
-            reactId={reactId}
-            skyView={skyView}
-          />
-        )
+      {layout?.kind === "orbit" && view === "overview" ? (
+        <OverviewScene
+          layout={layout}
+          canvasWidth={box.width}
+          showOrbitLabels={showOrbitLabels}
+          reactId={reactId}
+          skyView={skyView}
+        />
+      ) : null}
+      {layout?.kind === "orbit" && view === "place" ? (
+        <PlaceScene
+          layout={layout}
+          placedPhases={placedPhases}
+          hoveredSlots={hoveredSlots}
+          onPickSlot={onPickSlot}
+          showOrbitLabels={showOrbitLabels}
+          reactId={reactId}
+          skyView={skyView}
+        />
+      ) : null}
+      {layout?.kind === "orbit" && (view === "orbit" || view === "space") ? (
+        <OrbitScene
+          layout={layout}
+          day={day}
+          showEarthView={showEarthView}
+          showAllMoons={view === "space"}
+          caption={caption}
+          showPhaseName={showPhaseName}
+          showLitPercent={showLitPercent}
+          showWaxingWaning={showWaxingWaning}
+          showOrbitLabels={showOrbitLabels}
+          reactId={reactId}
+          skyView={skyView}
+        />
+      ) : null}
+      {layout?.kind === "compare" ? (
+        <CompareShadowScene
+          layout={layout}
+          height={usableHeight}
+          locked={compareLocked}
+          onPick={onPickCompare}
+          skyView={skyView}
+        />
+      ) : null}
+      {layout?.kind === "teach" && view === "shape-teach" ? (
+        <ShapeTeachScene
+          layout={layout}
+          height={usableHeight}
+          skyView={skyView}
+        />
+      ) : null}
+      {layout?.kind === "teach" && view === "direction-teach" ? (
+        <DirectionTeachScene
+          layout={layout}
+          height={usableHeight}
+          answerRevealed={answerRevealed}
+          skyView={skyView}
+        />
+      ) : null}
+      {layout?.kind === "closeup" ? (
+        <EarthCloseupScene
+          layout={layout}
+          height={usableHeight}
+          day={day}
+          lighting={earthCloseupLighting}
+          caption={caption}
+          skyView={skyView}
+        />
       ) : null}
       <p
-        className="pointer-events-none absolute left-3 text-xs text-white/70"
-        style={{ bottom: Math.max(0, bottomInset) + 8 }}
+        className="pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)] text-white/70"
+        style={{
+          bottom: Math.max(0, bottomInset) + 8,
+          fontSize: layout?.type.footerPx ?? 12,
+        }}
       >
         {view === "shape-teach" ||
         view === "direction-teach" ||
-        view === "compare-shadow" ? null : (
+        view === "compare-shadow" ||
+        usableHeight < 220 ? null : (
           <span className="block">Sizes and distances are not to scale.</span>
         )}
         {view === "space" ? null : (
@@ -244,88 +254,58 @@ export function MoonPhasesCanvas({
   )
 }
 
-function earthViewReserve(
-  compact: boolean,
-  large: boolean,
-  skyView: MoonSkyView
-) {
-  if (!large) return { right: 0, top: 0 }
-  if (compact) return { right: 0, top: skyView === "both" ? 320 : 300 }
-  return { right: skyView === "both" ? 360 : 268, top: 0 }
-}
-
-function orbitLayout(
-  width: number,
-  height: number,
-  compact: boolean,
-  reserve: { right: number; top: number; bottom?: number } = {
-    right: 0,
-    top: 0,
-  }
-) {
-  const sunSize = compact ? 56 : 84
-  const earthSize = compact ? 52 : 72
-  const moonSize = compact ? 28 : 40
-  const leftPad = compact ? 78 : 108
-  const rightPad = Math.max(compact ? 72 : 96, reserve.right)
-  const top = Math.max(0, reserve.top)
-  const bottom = Math.max(0, reserve.bottom ?? 48)
-  const usable = Math.max(0, height - top - bottom)
-  const cx = Math.min(
-    width - rightPad - 70,
-    Math.max(width * 0.54, leftPad + sunSize)
+function CanvasCaption({
+  children,
+  top,
+  fontSize,
+}: {
+  children: ReactNode
+  top: number
+  fontSize: number
+}) {
+  return (
+    <p
+      className="pointer-events-none absolute left-1/2 z-30 max-w-[min(42rem,calc(100%-1.5rem))] -translate-x-1/2 px-3 text-center text-white/80"
+      style={{ top, fontSize }}
+    >
+      {children}
+    </p>
   )
-  const cy = top + usable * 0.52
-  const rx = Math.max(
-    70,
-    Math.min(width * 0.26, cx - leftPad - sunSize * 0.35, width - cx - rightPad)
-  )
-  const ry = Math.max(
-    40,
-    Math.min(usable * 0.3, cy - top - 36, height - bottom - cy - 48)
-  )
-  return { sunSize, earthSize, moonSize, cx, cy, rx, ry }
 }
 
 function OverviewScene({
-  width,
-  height,
-  compact,
+  layout,
+  canvasWidth,
   showOrbitLabels,
   reactId,
   skyView,
 }: {
-  width: number
-  height: number
-  compact: boolean
+  layout: MoonPhasesOrbitLayout
+  canvasWidth: number
   showOrbitLabels: boolean
   reactId: string
   skyView: MoonSkyView
 }) {
-  const layout = orbitLayout(width, height, compact, {
-    right: 0,
-    top: compact ? 72 : 48,
-    bottom: skyView === "both" ? 64 : 48,
-  })
-  const earthView = compact ? 18 : 24
-
   return (
     <>
       <OrbitRings layout={layout} reactId={reactId} />
-      {showOrbitLabels ? <OrbitDirectionLabels layout={layout} /> : null}
+      {showOrbitLabels &&
+      layout.ry >= 48 &&
+      layout.overviewArrangement !== "strip" ? (
+        <OrbitDirectionLabels layout={layout} />
+      ) : null}
       <SunAndEarth layout={layout} />
       {MOON_PHASES.map((phase) => {
-        const point = moonOrbitPoint(
-          phase.day,
-          layout.cx,
-          layout.cy,
-          layout.rx,
-          layout.ry
-        )
-        const outward =
-          skyView === "both" ? (compact ? 1.62 : 1.7) : compact ? 1.42 : 1.48
-        const labelX = layout.cx + (point.x - layout.cx) * outward
-        const labelY = layout.cy + (point.y - layout.cy) * outward
+        const placed = layout.labels.find((item) => item.id === phase.id)
+        const point = placed
+          ? { x: placed.moonX, y: placed.moonY }
+          : moonOrbitPoint(
+              phase.day,
+              layout.cx,
+              layout.cy,
+              layout.rx,
+              layout.ry
+            )
         return (
           <div key={phase.id}>
             <div
@@ -345,21 +325,29 @@ function OverviewScene({
             <div
               className="pointer-events-none absolute z-30 flex flex-col items-center gap-0.5"
               style={{
-                left: labelX,
-                top: labelY,
+                left: placed?.labelX ?? point.x,
+                top: placed?.labelY ?? point.y,
                 transform: "translate(-50%, -50%)",
               }}
             >
               <EarthViewMoons
-                sizePx={earthView}
+                sizePx={layout.earthViewDisk}
                 phaseAngleDeg={phase.angleDeg}
                 skyView={skyView}
                 title={phase.name}
+                labelPx={layout.type.hemispherePx}
+                shortLabels={layout.shortHemisphereLabels}
+                showLabel={layout.showHemisphereLabels}
               />
               <span
-                className={`text-center font-medium text-white ${
-                  skyView === "both" ? "max-w-40" : "max-w-24"
-                } ${compact ? "text-[10px] leading-tight" : "text-xs"}`}
+                className="text-center font-medium text-white"
+                style={{
+                  fontSize: layout.type.phaseNamePx,
+                  maxWidth:
+                    layout.overviewArrangement === "strip"
+                      ? Math.max(48, canvasWidth / 8 - 6)
+                      : undefined,
+                }}
               >
                 {phase.name}
               </span>
@@ -367,37 +355,33 @@ function OverviewScene({
           </div>
         )
       })}
-      <p className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 text-sm text-white/80">
+      <CanvasCaption
+        top={layout.overviewArrangement === "strip" ? 6 : 12}
+        fontSize={layout.type.captionPx}
+      >
         Each Moon is half lit by the Sun. The small disks show what Earth sees.
-      </p>
+      </CanvasCaption>
     </>
   )
 }
 
 function PlaceScene({
-  width,
-  height,
-  compact,
+  layout,
   placedPhases,
-  selectedPhase,
+  hoveredSlots,
   onPickSlot,
   showOrbitLabels,
   reactId,
   skyView,
 }: {
-  width: number
-  height: number
-  compact: boolean
+  layout: MoonPhasesOrbitLayout
   placedPhases: readonly MoonPhaseId[]
-  selectedPhase: MoonPhaseId | null
+  hoveredSlots: readonly MoonPhaseId[]
   onPickSlot?: (slotId: MoonPhaseId) => void
   showOrbitLabels: boolean
   reactId: string
   skyView: MoonSkyView
 }) {
-  const layout = orbitLayout(width, height, compact)
-  const slotSize = compact ? 56 : 68
-
   return (
     <>
       <OrbitRings layout={layout} reactId={reactId} />
@@ -425,15 +409,16 @@ function PlaceScene({
             {placed ? (
               <>
                 <EarthViewMoons
-                  sizePx={slotSize}
+                  sizePx={layout.slotSize}
                   phaseAngleDeg={phase.angleDeg}
                   skyView={skyView}
                   title={phase.name}
+                  labelPx={layout.type.hemispherePx}
+                  shortLabels={layout.shortHemisphereLabels}
                 />
                 <span
-                  className={`max-w-24 text-center font-medium text-white ${
-                    compact ? "text-[10px] leading-tight" : "text-xs"
-                  }`}
+                  className="text-center font-medium text-white"
+                  style={{ fontSize: layout.type.phaseNamePx }}
                 >
                   {phase.name}
                 </span>
@@ -442,13 +427,16 @@ function PlaceScene({
               <button
                 type="button"
                 data-moon-slot={phase.id}
+                data-drop-hover={
+                  hoveredSlots.includes(phase.id) ? "true" : undefined
+                }
                 aria-label="Empty orbit slot"
-                className={`rounded-full border-2 border-dashed bg-white/5 ${
-                  selectedPhase
-                    ? "border-white/70 hover:bg-white/15"
-                    : "border-white/35 hover:bg-white/10"
+                className={`rounded-full border-2 transition-colors ${
+                  hoveredSlots.includes(phase.id)
+                    ? "border-solid border-white bg-white/35 shadow-[0_0_0_6px_rgba(255,255,255,0.28)]"
+                    : "border-dashed border-white/35 bg-white/5 hover:bg-white/10"
                 }`}
-                style={{ width: slotSize, height: slotSize }}
+                style={{ width: layout.slotSize, height: layout.slotSize }}
                 onClick={() => onPickSlot?.(phase.id)}
               />
             )}
@@ -456,21 +444,18 @@ function PlaceScene({
         )
       })}
       {MOON_PHASES.every((phase) => placedPhases.includes(phase.id)) ? null : (
-        <p className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 text-sm text-white/80">
+        <CanvasCaption top={12} fontSize={layout.type.captionPx}>
           Drop each Moon picture on its place in the orbit.
-        </p>
+        </CanvasCaption>
       )}
     </>
   )
 }
 
 function OrbitScene({
-  width,
-  height,
-  compact,
+  layout,
   day,
   showEarthView,
-  earthViewLarge,
   showAllMoons,
   caption,
   showPhaseName,
@@ -480,12 +465,9 @@ function OrbitScene({
   reactId,
   skyView,
 }: {
-  width: number
-  height: number
-  compact: boolean
+  layout: MoonPhasesOrbitLayout
   day: number
   showEarthView: boolean
-  earthViewLarge: boolean
   showAllMoons: boolean
   caption?: string
   showPhaseName: boolean
@@ -495,31 +477,16 @@ function OrbitScene({
   reactId: string
   skyView: MoonSkyView
 }) {
-  const layout = orbitLayout(
-    width,
-    height,
-    compact,
-    earthViewReserve(compact, earthViewLarge, skyView)
-  )
   const moon = moonOrbitPoint(day, layout.cx, layout.cy, layout.rx, layout.ry)
   const phase = moonPhaseFromDay(day)
-  const earthViewSize = earthViewLarge
-    ? compact
-      ? skyView === "both"
-        ? 120
-        : 160
-      : skyView === "both"
-        ? 148
-        : 220
-    : compact
-      ? 64
-      : 88
-  const stackEarthView = earthViewLarge && compact
+  const inset = layout.earthView
 
   return (
     <>
       <OrbitRings layout={layout} reactId={reactId} />
-      {showOrbitLabels ? <OrbitDirectionLabels layout={layout} /> : null}
+      {showOrbitLabels && layout.ry >= 64 ? (
+        <OrbitDirectionLabels layout={layout} />
+      ) : null}
       <SunAndEarth layout={layout} />
       {showAllMoons ? (
         MOON_PHASES.map((item) => {
@@ -562,39 +529,42 @@ function OrbitScene({
           />
         </div>
       )}
-      {caption ? (
+      {layout.compact && !inset.stacked ? (
         <p
-          className={`pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 text-sm font-medium text-white ${
-            stackEarthView ? "top-[18.75rem]" : "top-3"
-          }`}
+          className="pointer-events-none absolute left-3 z-30 max-w-[42%] text-white/80"
+          style={{ top: 8, fontSize: layout.type.captionPx }}
         >
-          {caption}
+          {caption ?? "The Sun always lights half of the Moon."}
         </p>
       ) : (
-        <p
-          className={`pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 text-sm text-white/80 ${
-            stackEarthView ? "top-[18.75rem]" : "top-3"
-          }`}
+        <CanvasCaption
+          top={inset.visible ? inset.captionTop : 12}
+          fontSize={layout.type.captionPx}
         >
-          The Sun always lights half of the Moon.
-        </p>
+          {caption ?? "The Sun always lights half of the Moon."}
+        </CanvasCaption>
       )}
-      {showEarthView ? (
+      {showEarthView && inset.visible ? (
         <div
           className={
-            stackEarthView
-              ? "pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2"
-              : "pointer-events-none absolute top-3 right-3 z-30"
+            inset.stacked
+              ? "pointer-events-none absolute left-1/2 z-30 -translate-x-1/2"
+              : "pointer-events-none absolute z-30"
+          }
+          style={
+            inset.stacked ? { top: inset.top } : { top: inset.top, right: 12 }
           }
         >
           <EarthViewInset
             day={day}
-            sizePx={earthViewSize}
-            compact={earthViewLarge ? false : compact}
+            sizePx={inset.sizePx}
+            compact={!inset.sizePx || inset.sizePx < 72}
             showPhaseName={showPhaseName}
             showLitPercent={showLitPercent}
             showWaxingWaning={showWaxingWaning}
             skyView={skyView}
+            shortLabels={layout.shortHemisphereLabels}
+            type={layout.type}
           />
         </div>
       ) : null}
@@ -603,62 +573,63 @@ function OrbitScene({
 }
 
 function EarthCloseupScene({
-  width,
+  layout,
   height,
   day,
   lighting,
   caption,
   skyView,
 }: {
-  width: number
+  layout: MoonPhasesFigureLayout
   height: number
   day: number
   lighting: "earth-view" | "full"
   caption?: string
   skyView: MoonSkyView
 }) {
-  const size = Math.max(120, Math.min(width, height) * 0.42)
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+    <div
+      className="absolute inset-x-0 top-0 flex flex-col items-center justify-center gap-3"
+      style={{ height }}
+    >
       {lighting === "earth-view" ? (
         <EarthViewMoons
-          sizePx={size}
+          sizePx={layout.figureSize}
           phaseAngleDeg={phaseAngleFromDay(day)}
           skyView={skyView}
           showLabel
+          labelPx={layout.type.hemispherePx}
+          shortLabels={layout.shortHemisphereLabels}
         />
       ) : (
         <MoonDisk
-          sizePx={size}
+          sizePx={layout.figureSize}
           phaseAngleDeg={phaseAngleFromDay(day)}
           lighting={lighting}
           hemisphere={skyView === "south" ? "south" : "north"}
         />
       )}
-      <p className="text-sm text-white/80">
+      <p className="text-white/80" style={{ fontSize: layout.type.captionPx }}>
         {caption ?? "The Moon from Earth"}
       </p>
     </div>
   )
 }
 
-function teachFigureSize(width: number, height: number, compact: boolean) {
-  return Math.max(
-    80,
-    Math.min(width * 0.28, height * 0.32, compact ? 112 : 176)
-  )
-}
-
 function TeachFigureRow({
+  layout,
   height,
   children,
 }: {
+  layout: MoonPhasesFigureLayout
   height: number
   children: ReactNode
 }) {
   return (
     <div
-      className="absolute inset-x-0 top-0 flex items-center justify-center gap-4 px-3 pb-8 md:gap-12 md:px-4"
+      className={`absolute inset-x-0 top-0 flex items-center justify-center px-3 pb-8 ${
+        layout.stacked ? "flex-col gap-4" : "flex-row gap-4 md:gap-12 md:px-4"
+      }`}
       style={{ height }}
     >
       {children}
@@ -667,30 +638,27 @@ function TeachFigureRow({
 }
 
 function ShapeTeachScene({
-  width,
+  layout,
   height,
-  compact,
   skyView,
 }: {
-  width: number
+  layout: MoonPhasesFigureLayout
   height: number
-  compact: boolean
   skyView: MoonSkyView
 }) {
-  const size = teachFigureSize(width, height, compact)
   return (
-    <TeachFigureRow height={height}>
+    <TeachFigureRow layout={layout} height={height}>
       <ShapeTeachFigure
         name="Crescent"
         caption={["Less than half lit", "A thin curved strip"]}
-        sizePx={size}
+        layout={layout}
         phaseAngleDeg={45}
         skyView={skyView}
       />
       <ShapeTeachFigure
         name="Gibbous"
         caption={["More than half lit"]}
-        sizePx={size}
+        layout={layout}
         phaseAngleDeg={135}
         skyView={skyView}
       />
@@ -716,19 +684,16 @@ function directionTeachProgress(elapsedMs: number): number {
 }
 
 function DirectionTeachScene({
-  width,
+  layout,
   height,
-  compact,
   answerRevealed,
   skyView,
 }: {
-  width: number
+  layout: MoonPhasesFigureLayout
   height: number
-  compact: boolean
   answerRevealed: boolean
   skyView: MoonSkyView
 }) {
-  const size = teachFigureSize(width, height, compact)
   const [progress, setProgress] = useState(0)
   const reduceMotion =
     typeof window !== "undefined" &&
@@ -756,13 +721,13 @@ function DirectionTeachScene({
       progress * (WANING_TEACH_END_DEG - WANING_TEACH_START_DEG)
 
   return (
-    <TeachFigureRow height={height}>
+    <TeachFigureRow layout={layout} height={height}>
       <ShapeTeachFigure
         name="Waxing"
         caption={
           answerRevealed ? moonDirectionTeachCaptions(skyView, true) : []
         }
-        sizePx={size}
+        layout={layout}
         phaseAngleDeg={waxingAngle}
         skyView={skyView}
       />
@@ -771,7 +736,7 @@ function DirectionTeachScene({
         caption={
           answerRevealed ? moonDirectionTeachCaptions(skyView, false) : []
         }
-        sizePx={size}
+        layout={layout}
         phaseAngleDeg={waningAngle}
         skyView={skyView}
       />
@@ -782,33 +747,40 @@ function DirectionTeachScene({
 function ShapeTeachFigure({
   name,
   caption,
-  sizePx,
+  layout,
   phaseAngleDeg,
   skyView,
 }: {
   name: string
   caption: readonly string[]
-  sizePx: number
+  layout: MoonPhasesFigureLayout
   phaseAngleDeg: number
   skyView: MoonSkyView
 }) {
   return (
-    <figure
-      className={`flex flex-col items-center gap-2 ${
-        skyView === "both" ? "max-w-80" : "max-w-56"
-      }`}
-    >
+    <figure className="flex max-w-[min(28rem,46vw)] flex-col items-center gap-2">
       <EarthViewMoons
-        sizePx={sizePx}
+        sizePx={layout.figureSize}
         phaseAngleDeg={phaseAngleDeg}
         skyView={skyView}
         showLabel
         title={`${name} Moon`}
+        labelPx={layout.type.hemispherePx}
+        shortLabels={layout.shortHemisphereLabels}
       />
       <figcaption className="text-center">
-        <p className="text-lg font-semibold text-white">{name}</p>
+        <p
+          className="font-semibold text-white"
+          style={{ fontSize: layout.type.teachTitlePx }}
+        >
+          {name}
+        </p>
         {caption.map((line) => (
-          <p key={line} className="mt-1 text-sm leading-snug text-white/80">
+          <p
+            key={line}
+            className="mt-1 leading-snug text-white/80"
+            style={{ fontSize: layout.type.teachCaptionPx }}
+          >
             {line}
           </p>
         ))}
@@ -818,37 +790,40 @@ function ShapeTeachFigure({
 }
 
 function CompareShadowScene({
-  width,
+  layout,
   height,
-  compact,
   locked,
   onPick,
   skyView,
 }: {
-  width: number
+  layout: MoonPhasesFigureLayout
   height: number
-  compact: boolean
   locked: boolean
   onPick?: (choice: "phase" | "shadow") => void
   skyView: MoonSkyView
 }) {
-  const size = Math.max(
-    96,
-    Math.min(width * 0.28, height * 0.38, compact ? 120 : 168)
-  )
   return (
-    <div className="absolute inset-0 flex items-center justify-center gap-6 px-4 md:gap-12">
+    <div
+      className={`absolute inset-x-0 top-0 flex items-center justify-center px-4 ${
+        layout.stacked ? "flex-col gap-4" : "flex-row gap-6 md:gap-12"
+      }`}
+      style={{ height }}
+    >
       <CompareChoice
         label="A"
         caption={locked ? "Real crescent" : undefined}
         disabled={locked || !onPick}
         onPick={() => onPick?.("phase")}
+        fontSize={layout.type.compareLabelPx}
+        captionPx={layout.type.teachCaptionPx}
       >
         <EarthViewMoons
-          sizePx={size}
+          sizePx={layout.figureSize}
           phaseAngleDeg={45}
           skyView={skyView}
           title="Real crescent"
+          labelPx={layout.type.hemispherePx}
+          shortLabels={layout.shortHemisphereLabels}
         />
       </CompareChoice>
       <CompareChoice
@@ -856,9 +831,11 @@ function CompareShadowScene({
         caption={locked ? "Round shadow" : undefined}
         disabled={locked || !onPick}
         onPick={() => onPick?.("shadow")}
+        fontSize={layout.type.compareLabelPx}
+        captionPx={layout.type.teachCaptionPx}
       >
         <MoonDisk
-          sizePx={size}
+          sizePx={layout.figureSize}
           lighting="shadow-bite"
           hemisphere={skyView === "south" ? "south" : "north"}
         />
@@ -872,20 +849,29 @@ function CompareChoice({
   caption,
   disabled,
   onPick,
+  fontSize,
+  captionPx,
   children,
 }: {
   label: string
   caption?: string
   disabled: boolean
   onPick: () => void
+  fontSize: number
+  captionPx: number
   children: ReactNode
 }) {
   const body = (
     <>
-      <span className="text-lg font-semibold text-white">{label}</span>
+      <span className="font-semibold text-white" style={{ fontSize }}>
+        {label}
+      </span>
       {children}
       {caption ? (
-        <span className="max-w-40 text-center text-sm text-white/80">
+        <span
+          className="max-w-48 text-center text-white/80"
+          style={{ fontSize: captionPx }}
+        >
           {caption}
         </span>
       ) : null}
@@ -905,30 +891,26 @@ function CompareChoice({
   )
 }
 
-function OrbitDirectionLabels({
-  layout,
-}: {
-  layout: ReturnType<typeof orbitLayout>
-}) {
+function OrbitDirectionLabels({ layout }: { layout: MoonPhasesOrbitLayout }) {
   const inset = Math.max(18, layout.moonSize * 0.7)
-  const labelClass =
-    "pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 text-xs font-medium tracking-wide text-white/75"
   return (
     <>
       <span
-        className={labelClass}
+        className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 font-medium tracking-wide text-white/75"
         style={{
           left: layout.cx,
           top: layout.cy + layout.ry - inset,
+          fontSize: layout.type.directionLabelPx,
         }}
       >
         Waxing
       </span>
       <span
-        className={labelClass}
+        className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 font-medium tracking-wide text-white/75"
         style={{
           left: layout.cx,
           top: layout.cy - layout.ry + inset,
+          fontSize: layout.type.directionLabelPx,
         }}
       >
         Waning
@@ -941,7 +923,7 @@ function OrbitRings({
   layout,
   reactId,
 }: {
-  layout: ReturnType<typeof orbitLayout>
+  layout: MoonPhasesOrbitLayout
   reactId: string
 }) {
   return (
@@ -953,18 +935,14 @@ function OrbitRings({
         ry={layout.ry}
         fill="none"
         stroke="rgba(255,255,255,0.28)"
-        strokeWidth="2"
+        strokeWidth={Math.max(2, Math.round(layout.scale * 2))}
       />
       <title>{reactId}</title>
     </svg>
   )
 }
 
-function SunAndEarth({ layout }: { layout: ReturnType<typeof orbitLayout> }) {
-  const sunX = Math.max(
-    layout.sunSize / 2 + 12,
-    layout.cx - layout.rx - layout.sunSize * 0.85
-  )
+function SunAndEarth({ layout }: { layout: MoonPhasesOrbitLayout }) {
   return (
     <>
       <img
@@ -972,7 +950,7 @@ function SunAndEarth({ layout }: { layout: ReturnType<typeof orbitLayout> }) {
         alt=""
         className="pointer-events-none absolute z-10 max-w-none"
         style={{
-          left: sunX,
+          left: layout.sunX,
           top: layout.cy,
           width: layout.sunSize,
           height: layout.sunSize,
@@ -992,22 +970,42 @@ function SunAndEarth({ layout }: { layout: ReturnType<typeof orbitLayout> }) {
         }}
       />
       <span
-        className="pointer-events-none absolute z-10 text-xs font-medium text-white/80"
-        style={{
-          left: sunX,
-          top: layout.cy + layout.sunSize / 2 + 6,
-          transform: "translateX(-50%)",
-        }}
+        className="pointer-events-none absolute z-10 font-medium text-white/80"
+        style={
+          layout.compact && layout.ry < 48
+            ? {
+                left: layout.sunX + layout.sunSize / 2 + 6,
+                top: layout.cy,
+                transform: "translateY(-50%)",
+                fontSize: layout.type.bodyLabelPx,
+              }
+            : {
+                left: layout.sunX,
+                top: layout.cy + layout.sunSize / 2 + 6,
+                transform: "translateX(-50%)",
+                fontSize: layout.type.bodyLabelPx,
+              }
+        }
       >
         Sun
       </span>
       <span
-        className="pointer-events-none absolute z-10 text-xs font-medium text-white/80"
-        style={{
-          left: layout.cx,
-          top: layout.cy + layout.earthSize / 2 + 6,
-          transform: "translateX(-50%)",
-        }}
+        className="pointer-events-none absolute z-10 font-medium text-white/80"
+        style={
+          layout.compact && layout.ry < 48
+            ? {
+                left: layout.cx + layout.earthSize / 2 + 6,
+                top: layout.cy,
+                transform: "translateY(-50%)",
+                fontSize: layout.type.bodyLabelPx,
+              }
+            : {
+                left: layout.cx,
+                top: layout.cy + layout.earthSize / 2 + 6,
+                transform: "translateX(-50%)",
+                fontSize: layout.type.bodyLabelPx,
+              }
+        }
       >
         Earth
       </span>
@@ -1023,6 +1021,27 @@ function moonPhaseIdFromSlot(slot: Element | null): MoonPhaseId | null {
     : null
 }
 
+const MOON_SLOT_HIT_PAD = 12
+
+function rectsOverlap(
+  a: DOMRectReadOnly,
+  b: DOMRectReadOnly,
+  pad: number
+): boolean {
+  return !(
+    a.right < b.left - pad ||
+    a.left > b.right + pad ||
+    a.bottom < b.top - pad ||
+    a.top > b.bottom + pad
+  )
+}
+
+function overlapArea(a: DOMRectReadOnly, b: DOMRectReadOnly): number {
+  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+  return Math.max(0, width) * Math.max(0, height)
+}
+
 export function moonPhaseSlotFromPoint(
   clientX: number,
   clientY: number
@@ -1032,15 +1051,14 @@ export function moonPhaseSlotFromPoint(
     node?.closest("[data-moon-slot]") ?? null
   )
   if (fromPoint) return fromPoint
-  const pad = 12
   let nearest: { id: MoonPhaseId; dist: number } | null = null
   for (const slot of document.querySelectorAll("[data-moon-slot]")) {
     const rect = slot.getBoundingClientRect()
     if (
-      clientX >= rect.left - pad &&
-      clientX <= rect.right + pad &&
-      clientY >= rect.top - pad &&
-      clientY <= rect.bottom + pad
+      clientX >= rect.left - MOON_SLOT_HIT_PAD &&
+      clientX <= rect.right + MOON_SLOT_HIT_PAD &&
+      clientY >= rect.top - MOON_SLOT_HIT_PAD &&
+      clientY <= rect.bottom + MOON_SLOT_HIT_PAD
     ) {
       const dx = clientX - (rect.left + rect.width / 2)
       const dy = clientY - (rect.top + rect.height / 2)
@@ -1050,4 +1068,51 @@ export function moonPhaseSlotFromPoint(
     }
   }
   return nearest?.id ?? null
+}
+
+function moonPhaseSlotsFromRect(imageRect: DOMRectReadOnly): MoonPhaseId[] {
+  const hits: { id: MoonPhaseId; area: number; dist: number }[] = []
+  const imageCx = imageRect.left + imageRect.width / 2
+  const imageCy = imageRect.top + imageRect.height / 2
+  for (const slot of document.querySelectorAll("[data-moon-slot]")) {
+    const rect = slot.getBoundingClientRect()
+    if (!rectsOverlap(imageRect, rect, MOON_SLOT_HIT_PAD)) continue
+    const id = moonPhaseIdFromSlot(slot)
+    if (!id) continue
+    const area = overlapArea(imageRect, rect)
+    const dx = imageCx - (rect.left + rect.width / 2)
+    const dy = imageCy - (rect.top + rect.height / 2)
+    hits.push({ id, area, dist: dx * dx + dy * dy })
+  }
+  hits.sort((a, b) => b.area - a.area || a.dist - b.dist)
+  return hits.map((hit) => hit.id)
+}
+
+function shiftRect(rect: DOMRectReadOnly, dx: number, dy: number): DOMRect {
+  return new DOMRect(rect.x + dx, rect.y + dy, rect.width, rect.height)
+}
+
+/** Slots overlapped by the pointer or by a dragged moon disk. */
+export function moonPhaseSlotsFromDrag(
+  clientX: number,
+  clientY: number,
+  lastGhostPointer?: { x: number; y: number } | null,
+  fallbackDisks: readonly DOMRectReadOnly[] = []
+): MoonPhaseId[] {
+  const overlapped: MoonPhaseId[] = []
+  const add = (id: MoonPhaseId | null) => {
+    if (id && !overlapped.includes(id)) overlapped.push(id)
+  }
+  add(moonPhaseSlotFromPoint(clientX, clientY))
+  const disks = [...document.querySelectorAll("[data-moon-drag-disk]")]
+  const dx = lastGhostPointer ? clientX - lastGhostPointer.x : 0
+  const dy = lastGhostPointer ? clientY - lastGhostPointer.y : 0
+  const rects =
+    disks.length > 0
+      ? disks.map((disk) => shiftRect(disk.getBoundingClientRect(), dx, dy))
+      : fallbackDisks
+  for (const rect of rects) {
+    for (const id of moonPhaseSlotsFromRect(rect)) add(id)
+  }
+  return overlapped
 }

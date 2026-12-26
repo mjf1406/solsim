@@ -6,6 +6,7 @@ import {
   MOON_PHASE_WIZARD_STEP_COUNT,
   moonDirectionTeachCaptions,
   moonLessonBeats,
+  moonPhaseDropSlot,
   moonPhasePlaceMatches,
   moonPhasePlacementDone,
   moonPhaseQuizAnswer,
@@ -213,6 +214,9 @@ describe("moon phase lesson checks", () => {
     expect(MOON_PHASE_PLACE_CHOICES[0]).not.toBe("new")
     expect(moonPhasePlaceMatches("full", "full")).toBe(true)
     expect(moonPhasePlaceMatches("full", "new")).toBe(false)
+    expect(moonPhaseDropSlot("full", ["new", "full"])).toBe("full")
+    expect(moonPhaseDropSlot("full", ["new"])).toBe("new")
+    expect(moonPhaseDropSlot("full", [])).toBe(null)
     expect(moonPhasePlacementDone(["new", "full"])).toBe(false)
     expect(
       moonPhasePlacementDone([

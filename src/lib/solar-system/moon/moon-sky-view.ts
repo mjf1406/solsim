@@ -27,8 +27,25 @@ export function moonHemisphereLongLabel(hemisphere: MoonHemisphere): string {
   return hemisphere === "north" ? "Northern Hemisphere" : "Southern Hemisphere"
 }
 
-export function moonSkyViewButtonLabel(view: MoonSkyView): string {
+export function moonHemisphereShortLabel(hemisphere: MoonHemisphere): string {
+  return hemisphere === "north" ? "North" : "South"
+}
+
+export function moonHemisphereCaption(
+  hemisphere: MoonHemisphere,
+  short = false
+): string {
+  return short
+    ? moonHemisphereShortLabel(hemisphere)
+    : moonHemisphereLongLabel(hemisphere)
+}
+
+export function moonSkyViewButtonLabel(
+  view: MoonSkyView,
+  short = false
+): string {
   if (view === "both") return "Both"
+  if (short) return view === "north" ? "North" : "South"
   if (view === "north") return "Northern Hemisphere"
   return "Southern Hemisphere"
 }

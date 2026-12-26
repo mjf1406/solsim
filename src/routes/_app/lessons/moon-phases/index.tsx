@@ -23,12 +23,13 @@ import {
 } from "@/lib/solar-system/moon/moon-phase-model"
 import {
   moonLessonBeats,
+  moonPhaseDropSlot,
   moonPhasePlaceMatches,
   moonPhaseQuizAnswer,
 } from "@/lib/solar-system/moon/moon-phases-wizard"
 import {
   MoonPhasesCanvas,
-  moonPhaseSlotFromPoint,
+  moonPhaseSlotsFromDrag,
 } from "../../solar-system/moon-phases/-components/moon-phases-canvas"
 import { EarthViewMoons } from "../../solar-system/moon-phases/-components/earth-view-moons"
 import { MoonPhasesWizardCard } from "../../solar-system/moon-phases/-components/moon-phases-wizard-sidebar"
@@ -44,8 +45,26 @@ import {
 const WIZARD_CARD_INSET_FALLBACK = 220
 const MONTH_PLAY_DAYS_PER_SECOND = 2.4
 const DRAG_MOVE_PX = 6
-const DRAG_GHOST_SIZE = 80
 const DRAG_GHOST_GAP = 12
+
+function fallbackMoonDragDisks(
+  clientX: number,
+  clientY: number,
+  sizePx: number,
+  skyView: MoonSkyView
+): DOMRect[] {
+  const labelPx = Math.max(11, Math.min(16, Math.round(sizePx * 0.22)))
+  const stackHeight = sizePx + 2 + labelPx * 2.2
+  const pair = skyView === "both"
+  const height = pair ? stackHeight * 2 + 6 : stackHeight
+  const top = clientY - DRAG_GHOST_GAP - height
+  const left = clientX - sizePx / 2
+  if (!pair) return [new DOMRect(left, top, sizePx, sizePx)]
+  return [
+    new DOMRect(left, top, sizePx, sizePx),
+    new DOMRect(left, top + stackHeight + 6, sizePx, sizePx),
+  ]
+}
 
 export const Route = createFileRoute("/_app/lessons/moon-phases/")({
   validateSearch: (
@@ -105,6 +124,7 @@ function MoonPhasesLessonPage() {
     x: number
     y: number
   } | null>(null)
+  const [hoveredSlots, setHoveredSlots] = useState<MoonPhaseId[]>([])
   const remindTimer = useRef(0)
   const shakeGen = useRef(0)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -119,6 +139,10 @@ function MoonPhasesLessonPage() {
   const placedPhasesRef = useRef(placedPhases)
   placedPhasesRef.current = placedPhases
   const [overlayInset, setOverlayInset] = useState(WIZARD_CARD_INSET_FALLBACK)
+  const [pickerMoonSize, setPickerMoonSize] = useState(56)
+  const pickerMoonSizeRef = useRef(pickerMoonSize)
+  pickerMoonSizeRef.current = pickerMoonSize
+  const ghostPointerRef = useRef<{ x: number; y: number } | null>(null)
 
   const viewRef = useRef<MoonSkyView>("both")
   const stepRef = useRef(step)
@@ -182,7 +206,9 @@ function MoonPhasesLessonPage() {
     setBeat(0)
     setSelectedPhase(null)
     setDragGhost(null)
+    setHoveredSlots([])
     dragRef.current = null
+    ghostPointerRef.current = null
     ignoreSelectRef.current = false
     if (step === 1) setDay(11.25)
     if (step === 5) setDay(0)
@@ -269,6 +295,18 @@ function MoonPhasesLessonPage() {
 
   useEffect(() => {
     if (step !== 11) return
+    const slotsFromDrag = (clientX: number, clientY: number) =>
+      moonPhaseSlotsFromDrag(
+        clientX,
+        clientY,
+        ghostPointerRef.current,
+        fallbackMoonDragDisks(
+          clientX,
+          clientY,
+          pickerMoonSizeRef.current,
+          viewRef.current
+        )
+      )
     const onMove = (event: globalThis.PointerEvent) => {
       const drag = dragRef.current
       if (!drag || event.pointerId !== drag.pointerId) return
@@ -279,18 +317,30 @@ function MoonPhasesLessonPage() {
       }
       drag.moved = true
       setDragGhost({ id: drag.id, x: event.clientX, y: event.clientY })
+      const overlapped = slotsFromDrag(event.clientX, event.clientY)
+      ghostPointerRef.current = { x: event.clientX, y: event.clientY }
+      setHoveredSlots((current) =>
+        current.length === overlapped.length &&
+        current.every((id, index) => id === overlapped[index])
+          ? current
+          : overlapped
+      )
     }
     const onUp = (event: globalThis.PointerEvent) => {
       const drag = dragRef.current
       if (!drag || event.pointerId !== drag.pointerId) return
+      const slotId = drag.moved
+        ? moonPhaseDropSlot(
+            drag.id,
+            slotsFromDrag(event.clientX, event.clientY)
+          )
+        : null
       dragRef.current = null
+      ghostPointerRef.current = null
       setDragGhost(null)
+      setHoveredSlots([])
       if (!drag.moved) return
       ignoreSelectRef.current = true
-      const slotId = moonPhaseSlotFromPoint(
-        event.clientX,
-        event.clientY - DRAG_GHOST_GAP - DRAG_GHOST_SIZE / 2
-      )
       if (!slotId) return
       tryPlace(drag.id, slotId)
     }
@@ -331,10 +381,10 @@ function MoonPhasesLessonPage() {
 
   return (
     <div
-      className={`flex h-[calc(100svh-var(--app-header-h))] w-full flex-col px-4 pt-4 pb-4${shaking ? " seasons-page-shake" : ""}`}
+      className={`flex h-[calc(100svh-var(--app-header-h))] w-full flex-col px-2 pt-2 pb-2 sm:px-4 sm:pt-4 sm:pb-4${shaking ? " seasons-page-shake" : ""}`}
     >
       <h1 className="sr-only">Moon phases lesson</h1>
-      <div className="mb-2 flex shrink-0 justify-end">
+      <div className="mb-2 flex shrink-0 flex-wrap justify-end">
         <MoonSkyViewToggle view={view} onViewChange={setView} />
       </div>
       <div className="relative min-h-0 flex-1">
@@ -397,7 +447,7 @@ function MoonPhasesLessonPage() {
             bottomInset={overlayInset}
             showEarthView={false}
             placedPhases={placedPhases}
-            selectedPhase={selectedPhase}
+            hoveredSlots={hoveredSlots}
             skyView={view}
             onPickSlot={(slotId) => {
               if (!selectedPhase) return
@@ -440,6 +490,7 @@ function MoonPhasesLessonPage() {
             placeWrong={placeWrong}
             skyView={view}
             onRevealAnswer={() => setAnswerRevealed(true)}
+            onPickerMoonSize={setPickerMoonSize}
             onStep={handleStep}
             onPickPhase={
               step === 10 && !quizFound
@@ -488,15 +539,17 @@ function MoonPhasesLessonPage() {
       </div>
       {dragGhost && ghostPhase ? (
         <div
+          data-moon-drag-ghost=""
           className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+12px)]"
           style={{ left: dragGhost.x, top: dragGhost.y }}
         >
           <EarthViewMoons
-            sizePx={DRAG_GHOST_SIZE}
+            sizePx={pickerMoonSize}
             phaseAngleDeg={ghostPhase.angleDeg}
             skyView={view}
             layout="column"
             title={ghostPhase.name}
+            markDragDisks
           />
         </div>
       ) : null}

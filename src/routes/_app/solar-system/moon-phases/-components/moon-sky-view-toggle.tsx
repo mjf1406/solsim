@@ -18,18 +18,28 @@ export function MoonSkyViewToggle({
       role="group"
       aria-label="Sky view"
     >
-      {MOON_SKY_VIEWS.map((item) => (
-        <Button
-          key={item}
-          type="button"
-          size="sm"
-          variant={view === item ? "default" : "outline"}
-          aria-pressed={view === item}
-          onClick={() => onViewChange(item)}
-        >
-          {moonSkyViewButtonLabel(item)}
-        </Button>
-      ))}
+      {MOON_SKY_VIEWS.map((item) => {
+        const longLabel = moonSkyViewButtonLabel(item)
+        const shortLabel = moonSkyViewButtonLabel(item, true)
+        return (
+          <Button
+            key={item}
+            type="button"
+            size="sm"
+            variant={view === item ? "default" : "outline"}
+            aria-pressed={view === item}
+            aria-label={longLabel}
+            onClick={() => onViewChange(item)}
+          >
+            <span className="inline [@media(min-width:640px)_and_(min-height:521px)]:hidden">
+              {shortLabel}
+            </span>
+            <span className="hidden [@media(min-width:640px)_and_(min-height:521px)]:inline">
+              {longLabel}
+            </span>
+          </Button>
+        )
+      })}
     </div>
   )
 }

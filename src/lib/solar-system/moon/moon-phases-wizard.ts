@@ -468,6 +468,15 @@ export function moonPhasePlaceMatches(
   return phaseId === slotId
 }
 
+/** Prefer the matching slot when the pointer or a moon disk overlaps it. */
+export function moonPhaseDropSlot(
+  draggedId: MoonPhaseId,
+  overlapped: readonly MoonPhaseId[]
+): MoonPhaseId | null {
+  if (overlapped.includes(draggedId)) return draggedId
+  return overlapped[0] ?? null
+}
+
 export function moonPhasePlacementDone(
   placed: readonly MoonPhaseId[]
 ): boolean {

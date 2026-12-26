@@ -1,4 +1,11 @@
-import { useEffect, useState, type PointerEvent, type ReactNode } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react"
 import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
@@ -19,6 +26,7 @@ import {
   moonWizardStep,
   type MoonWizardParagraph,
 } from "@/lib/solar-system/moon/moon-phases-wizard"
+import { moonPhasesPickerMoonSize } from "@/lib/solar-system/moon/moon-phases-layout"
 import { serializeMoonPhasesPageSearch } from "@/routes/_app/solar-system/moon-phases/-url-search"
 
 import { EarthViewMoons } from "./earth-view-moons"
@@ -59,6 +67,7 @@ export function MoonPhasesWizardCard({
   onSelectPhase,
   onPhasePointerDown,
   onRevealAnswer,
+  onPickerMoonSize,
 }: {
   step: number
   beat?: number
@@ -81,9 +90,13 @@ export function MoonPhasesWizardCard({
     event: PointerEvent<HTMLButtonElement>
   ) => void
   onRevealAnswer?: () => void
+  onPickerMoonSize?: (sizePx: number) => void
 }) {
   const [hintsShown, setHintsShown] = useState(0)
   const [answerRevealed, setAnswerRevealed] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [cardWidth, setCardWidth] = useState(640)
+  const pickerMoonSize = moonPhasesPickerMoonSize(cardWidth, skyView)
   const lesson = moonWizardStep(step, skyView)
   const beatText = moonLessonBeats(step, skyView)[beat]?.text
   const hints = lesson.hints ?? []
@@ -102,134 +115,168 @@ export function MoonPhasesWizardCard({
     setAnswerRevealed(false)
   }, [step])
 
+  useLayoutEffect(() => {
+    const el = cardRef.current
+    if (!el) return
+    const update = () => {
+      setCardWidth(el.clientWidth)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    onPickerMoonSize?.(pickerMoonSize)
+  }, [onPickerMoonSize, pickerMoonSize])
+
   return (
     <div
-      className={`pointer-events-auto mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/92 px-3 py-2.5 text-white shadow-xl backdrop-blur-md md:gap-3 md:px-4 md:py-3${shaking ? " seasons-page-shake" : ""}`}
+      ref={cardRef}
+      className={`pointer-events-auto mx-auto flex max-h-[min(48svh,28rem)] w-full max-w-3xl shrink-0 flex-col gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/92 px-3 py-2.5 text-white shadow-xl backdrop-blur-md md:max-h-[min(52svh,36rem)] md:gap-3 md:px-4 md:py-3 lg:max-h-none lg:max-w-4xl${shaking ? " seasons-page-shake" : ""}`}
     >
-      <p className="text-xs font-medium text-white/65">
-        Step {lesson.id} of {MOON_PHASE_WIZARD_STEP_COUNT}
-      </p>
-      <h2 className="font-heading text-xl text-white">{lesson.title}</h2>
-      <div className="space-y-2">
-        {beatText ? (
-          <p className="text-base leading-relaxed text-white/85">{beatText}</p>
-        ) : (
-          lesson.paragraphs.map((paragraph, index) => {
-            if (
-              !paragraphVisible(
-                paragraph,
-                answerRevealed,
-                compareFound,
-                quizFound,
-                orderDone
-              )
-            )
-              return null
-            return (
-              <p
-                key={index}
-                className="text-base leading-relaxed text-white/85"
-              >
-                {paragraph.pieces.map((piece) => piece.text).join("")}
-              </p>
-            )
-          })
-        )}
-      </div>
-      {lesson.id === 10 && hintsShown > 0
-        ? hints.slice(0, hintsShown).map((hint) => (
-            <p
-              key={hint}
-              role="status"
-              className="text-base leading-relaxed text-white/85"
-            >
-              {hint}
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+        <p className="text-xs font-medium text-white/65 lg:text-sm">
+          Step {lesson.id} of {MOON_PHASE_WIZARD_STEP_COUNT}
+        </p>
+        <h2 className="font-heading text-xl text-white lg:text-2xl">
+          {lesson.title}
+        </h2>
+        <div className="space-y-2">
+          {beatText ? (
+            <p className="text-base leading-relaxed text-white/85 lg:text-lg">
+              {beatText}
             </p>
-          ))
-        : null}
-      {lesson.id === 10 && !quizFound && hintsShown < hints.length ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="self-start border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          onClick={() => setHintsShown((shown) => shown + 1)}
-        >
-          {hintButtonLabel}
-        </Button>
-      ) : null}
-      {lesson.id === 10 && quizFound && quizId ? (
-        <p
-          role="status"
-          className="text-base leading-relaxed font-medium text-white"
-        >
-          {moonPhaseQuizConfirm(quizId)}
-        </p>
-      ) : null}
-      {lesson.id === 10 && onPickPhase && !quizFound ? (
-        <div className="flex flex-wrap gap-1.5">
-          {MOON_PHASES.map((phase) => (
-            <Button
-              key={phase.id}
-              type="button"
-              size="xs"
-              variant="outline"
-              className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              onClick={() => onPickPhase(phase.id)}
-            >
-              {phase.name}
-            </Button>
-          ))}
+          ) : (
+            lesson.paragraphs.map((paragraph, index) => {
+              if (
+                !paragraphVisible(
+                  paragraph,
+                  answerRevealed,
+                  compareFound,
+                  quizFound,
+                  orderDone
+                )
+              )
+                return null
+              return (
+                <p
+                  key={index}
+                  className="text-base leading-relaxed text-white/85 lg:text-lg"
+                >
+                  {paragraph.pieces.map((piece) => piece.text).join("")}
+                </p>
+              )
+            })
+          )}
         </div>
-      ) : null}
-      {lesson.id === 11 && !orderDone ? (
-        <div className="flex flex-nowrap justify-start gap-2 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:overflow-visible">
-          {MOON_PHASE_PLACE_CHOICES.map((id) => {
-            const phase = moonPhaseById(id)
-            const taken = placedPhases.includes(id)
-            if (taken) return null
-            const selected = selectedPhase === id
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected}
-                aria-label={phase.name}
-                className={`flex ${skyView === "both" ? "w-[7.5rem]" : "w-[6.5rem]"} touch-none flex-col items-center gap-1.5 rounded-xl border px-2 py-2 ${
-                  selected
-                    ? "border-white bg-white/15"
-                    : "border-white/20 bg-transparent hover:bg-white/10"
-                }`}
-                onPointerDown={(event) => onPhasePointerDown?.(id, event)}
-                onClick={() => onSelectPhase?.(id)}
+        {lesson.id === 10 && hintsShown > 0
+          ? hints.slice(0, hintsShown).map((hint) => (
+              <p
+                key={hint}
+                role="status"
+                className="text-base leading-relaxed text-white/85 lg:text-lg"
               >
-                <EarthViewMoons
-                  sizePx={skyView === "both" ? 48 : 72}
-                  phaseAngleDeg={phase.angleDeg}
-                  skyView={skyView}
-                  layout="column"
-                  title={phase.name}
-                />
-                <span className="text-center text-xs leading-tight font-medium text-white">
-                  {phase.name}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-      {(lesson.id === 2 && compareWrong) ||
-      (lesson.id === 10 && quizWrong) ||
-      (lesson.id === 11 && placeWrong) ? (
-        <p
-          role="status"
-          className="text-base leading-relaxed font-medium text-white"
-        >
-          {lesson.id === 11 ? MOON_PHASE_PLACE_TRY_AGAIN : MOON_PHASE_TRY_AGAIN}
-        </p>
-      ) : null}
-      {extra}
-      <div className="flex gap-2 pt-1">
+                {hint}
+              </p>
+            ))
+          : null}
+        {lesson.id === 10 && !quizFound && hintsShown < hints.length ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="self-start border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+            onClick={() => setHintsShown((shown) => shown + 1)}
+          >
+            {hintButtonLabel}
+          </Button>
+        ) : null}
+        {lesson.id === 10 && quizFound && quizId ? (
+          <p
+            role="status"
+            className="text-base leading-relaxed font-medium text-white lg:text-lg"
+          >
+            {moonPhaseQuizConfirm(quizId)}
+          </p>
+        ) : null}
+        {lesson.id === 10 && onPickPhase && !quizFound ? (
+          <div className="flex flex-wrap gap-1.5">
+            {MOON_PHASES.map((phase) => (
+              <Button
+                key={phase.id}
+                type="button"
+                size="xs"
+                variant="outline"
+                className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                onClick={() => onPickPhase(phase.id)}
+              >
+                {phase.name}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {lesson.id === 11 && !orderDone ? (
+          <div className="flex flex-nowrap justify-start gap-2 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:overflow-visible">
+            {MOON_PHASE_PLACE_CHOICES.map((id) => {
+              const phase = moonPhaseById(id)
+              const taken = placedPhases.includes(id)
+              if (taken) return null
+              const selected = selectedPhase === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={phase.name}
+                  className={`flex touch-none flex-col items-center gap-1.5 rounded-xl border px-2 py-2 ${
+                    selected
+                      ? "border-white bg-white/15"
+                      : "border-white/20 bg-transparent hover:bg-white/10"
+                  }`}
+                  style={{
+                    width:
+                      skyView === "both" && cardWidth >= 640
+                        ? pickerMoonSize * 2 + 28
+                        : skyView === "both"
+                          ? pickerMoonSize + 36
+                          : pickerMoonSize + 28,
+                  }}
+                  onPointerDown={(event) => onPhasePointerDown?.(id, event)}
+                  onClick={() => onSelectPhase?.(id)}
+                >
+                  <EarthViewMoons
+                    sizePx={pickerMoonSize}
+                    phaseAngleDeg={phase.angleDeg}
+                    skyView={skyView}
+                    layout={cardWidth >= 640 ? "row" : "column"}
+                    title={phase.name}
+                    shortLabels={cardWidth < 700}
+                  />
+                  <span className="text-center text-xs leading-tight font-medium text-white lg:text-sm">
+                    {phase.name}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+        {(lesson.id === 2 && compareWrong) ||
+        (lesson.id === 10 && quizWrong) ||
+        (lesson.id === 11 && placeWrong) ? (
+          <p
+            role="status"
+            className="text-base leading-relaxed font-medium text-white lg:text-lg"
+          >
+            {lesson.id === 11
+              ? MOON_PHASE_PLACE_TRY_AGAIN
+              : MOON_PHASE_TRY_AGAIN}
+          </p>
+        ) : null}
+        {extra}
+      </div>
+      <div className="flex shrink-0 gap-2 pt-1">
         <Button
           type="button"
           variant="outline"

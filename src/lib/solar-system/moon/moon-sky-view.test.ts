@@ -39,6 +39,9 @@ describe("moonSkyViewButtonLabel", () => {
     expect(moonSkyViewButtonLabel("both")).toBe("Both")
     expect(moonSkyViewButtonLabel("north")).toBe("Northern Hemisphere")
     expect(moonSkyViewButtonLabel("south")).toBe("Southern Hemisphere")
+    expect(moonSkyViewButtonLabel("north", true)).toBe("North")
+    expect(moonSkyViewButtonLabel("south", true)).toBe("South")
+    expect(moonSkyViewButtonLabel("both", true)).toBe("Both")
   })
 })
 

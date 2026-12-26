@@ -1,6 +1,7 @@
 import type { MoonSkyView } from "@/lib/solar-system/moon/moon-phase-model"
 import {
   hemispheresForSkyView,
+  moonHemisphereCaption,
   moonHemisphereLongLabel,
 } from "@/lib/solar-system/moon/moon-sky-view"
 
@@ -13,6 +14,9 @@ export function EarthViewMoons({
   showLabel = true,
   layout = "row",
   title,
+  labelPx,
+  shortLabels = false,
+  markDragDisks = false,
 }: {
   sizePx: number
   phaseAngleDeg: number
@@ -20,11 +24,14 @@ export function EarthViewMoons({
   showLabel?: boolean
   layout?: "row" | "column"
   title?: string
+  labelPx?: number
+  shortLabels?: boolean
+  markDragDisks?: boolean
 }) {
   const hemispheres = hemispheresForSkyView(skyView)
   const pair = hemispheres.length > 1
-  const diskSize = pair ? Math.max(16, Math.round(sizePx * 0.72)) : sizePx
-  const compactLabel = diskSize < 40
+  const labelSize =
+    labelPx ?? Math.max(11, Math.min(16, Math.round(sizePx * 0.22)))
 
   return (
     <div
@@ -39,10 +46,11 @@ export function EarthViewMoons({
       {hemispheres.map((hemisphere) => (
         <div key={hemisphere} className="flex flex-col items-center gap-0.5">
           <MoonDisk
-            sizePx={diskSize}
+            sizePx={sizePx}
             phaseAngleDeg={phaseAngleDeg}
             lighting="earth-view"
             hemisphere={hemisphere}
+            dragDisk={markDragDisks}
             title={
               title
                 ? `${title}, ${moonHemisphereLongLabel(hemisphere)}`
@@ -51,13 +59,13 @@ export function EarthViewMoons({
           />
           {showLabel ? (
             <span
-              className={
-                compactLabel
-                  ? "text-center text-[8px] leading-tight font-medium whitespace-nowrap text-white/75"
-                  : "text-center text-[10px] leading-tight font-medium whitespace-nowrap text-white/75"
-              }
+              className="text-center leading-tight font-medium text-white/75"
+              style={{
+                fontSize: labelSize,
+                maxWidth: shortLabels ? undefined : sizePx + 8,
+              }}
             >
-              {moonHemisphereLongLabel(hemisphere)}
+              {moonHemisphereCaption(hemisphere, shortLabels)}
             </span>
           ) : null}
         </div>

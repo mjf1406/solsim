@@ -5,6 +5,7 @@ import {
   phaseAngleFromDay,
   type MoonSkyView,
 } from "@/lib/solar-system/moon/moon-phase-model"
+import type { MoonPhasesTypeScale } from "@/lib/solar-system/moon/moon-phases-layout"
 
 import { EarthViewMoons } from "./earth-view-moons"
 
@@ -16,6 +17,8 @@ export function EarthViewInset({
   showLitPercent = true,
   showWaxingWaning = true,
   skyView = "both",
+  shortLabels = false,
+  type,
 }: {
   day: number
   sizePx?: number
@@ -24,12 +27,20 @@ export function EarthViewInset({
   showLitPercent?: boolean
   showWaxingWaning?: boolean
   skyView?: MoonSkyView
+  shortLabels?: boolean
+  type?: Pick<
+    MoonPhasesTypeScale,
+    "hemispherePx" | "insetKickerPx" | "insetTitlePx" | "insetBodyPx"
+  >
 }) {
   const phase = moonPhaseFromDay(day)
   const angleDeg = phaseAngleFromDay(day)
   const lit = Math.round(illuminatedFraction(angleDeg) * 100)
   const waxingWaning = showWaxingWaning ? moonWaxingWaningLabel(angleDeg) : null
-  const large = sizePx >= 140
+  const large = sizePx >= 120
+  const kicker = type?.insetKickerPx ?? (large ? 14 : 11)
+  const title = type?.insetTitlePx ?? (large ? 20 : 14)
+  const body = type?.insetBodyPx ?? (large ? 15 : 12)
 
   return (
     <div
@@ -47,43 +58,42 @@ export function EarthViewInset({
         skyView={skyView}
         showLabel
         title={showPhaseName ? phase.name : undefined}
+        labelPx={type?.hemispherePx}
+        shortLabels={shortLabels}
       />
       <div className={compact ? "min-w-0" : "text-center"}>
         <p
-          className={
-            large
-              ? "text-sm font-medium tracking-wide text-white/70 uppercase"
-              : "text-[10px] font-medium tracking-wide text-white/60 uppercase"
-          }
+          className="font-medium tracking-wide text-white/70 uppercase"
+          style={{ fontSize: kicker }}
         >
           From Earth
         </p>
         {showPhaseName ? (
           <p
-            className={
-              large ? "text-lg font-semibold" : "text-sm font-semibold"
-            }
+            className="font-semibold whitespace-nowrap"
+            style={{ fontSize: title }}
           >
-            {phase.name}
+            <span className="inline-grid">
+              <span className="invisible col-start-1 row-start-1" aria-hidden>
+                Waning Crescent
+              </span>
+              <span className="col-start-1 row-start-1 justify-self-center">
+                {phase.name}
+              </span>
+            </span>
           </p>
         ) : null}
-        {waxingWaning ? (
+        {showWaxingWaning ? (
           <p
-            className={
-              large
-                ? "text-sm font-medium text-white/80"
-                : "text-xs font-medium text-white/80"
-            }
+            className="font-medium whitespace-nowrap text-white/80"
+            style={{ fontSize: body }}
+            aria-hidden={waxingWaning ? undefined : true}
           >
-            {waxingWaning}
+            {waxingWaning ?? "\u00a0"}
           </p>
         ) : null}
         {compact || !showLitPercent ? null : (
-          <p
-            className={
-              large ? "text-sm text-white/70" : "text-xs text-white/70"
-            }
-          >
+          <p className="text-white/70" style={{ fontSize: body }}>
             {lit}% lit
           </p>
         )}

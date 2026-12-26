@@ -36,6 +36,26 @@ import {
 } from "./-url-search"
 
 const MONTH_PLAY_DAYS_PER_SECOND = 2.4
+const LONGEST_MOON_PHASE_NAME = "Waning Crescent"
+
+function MoonPhaseNameLabel({
+  name,
+  className,
+}: {
+  name: string
+  className: string
+}) {
+  return (
+    <p className={`whitespace-nowrap ${className}`}>
+      <span className="inline-grid">
+        <span className="invisible col-start-1 row-start-1" aria-hidden>
+          {LONGEST_MOON_PHASE_NAME}
+        </span>
+        <span className="col-start-1 row-start-1">{name}</span>
+      </span>
+    </p>
+  )
+}
 
 export const Route = createFileRoute("/_app/solar-system/moon-phases/")({
   validateSearch: (search: Record<string, unknown>): MoonPhasesRouteSearch =>
@@ -156,7 +176,7 @@ function MoonPhasesPage() {
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         <MoonSkyViewToggle view={view} onViewChange={setView} />
         {orbiting ? (
-          <div className="flex min-w-56 flex-1 items-center gap-2">
+          <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 sm:basis-56">
             <Button
               type="button"
               size="sm"
@@ -178,9 +198,10 @@ function MoonPhasesPage() {
                 setDay(next)
               }}
             />
-            <p className="hidden min-w-32 text-sm text-muted-foreground sm:block">
-              {phase.name}
-            </p>
+            <MoonPhaseNameLabel
+              name={phase.name}
+              className="hidden shrink-0 text-sm text-muted-foreground sm:block lg:text-base"
+            />
           </div>
         ) : null}
         <Button
@@ -203,23 +224,30 @@ function MoonPhasesPage() {
         </Button>
       </div>
       {orbiting ? (
-        <div className="flex shrink-0 flex-wrap gap-1.5">
-          {MOON_PHASES.map((item) => (
-            <Button
-              key={item.id}
-              type="button"
-              size="xs"
-              variant={phase.id === item.id ? "default" : "outline"}
-              onClick={() => {
-                setPlaying(false)
-                setDay(item.day)
-                publish({ day: item.day })
-              }}
-            >
-              {item.name}
-            </Button>
-          ))}
-        </div>
+        <>
+          <MoonPhaseNameLabel
+            name={phase.name}
+            className="text-sm text-muted-foreground sm:hidden"
+          />
+          <div className="flex min-h-6 shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [@media(min-height:521px)]:flex-wrap [@media(min-height:521px)]:overflow-visible [@media(min-height:521px)]:pb-0">
+            {MOON_PHASES.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                size="xs"
+                variant={phase.id === item.id ? "default" : "outline"}
+                aria-pressed={phase.id === item.id}
+                onClick={() => {
+                  setPlaying(false)
+                  setDay(item.day)
+                  publish({ day: item.day })
+                }}
+              >
+                {item.name}
+              </Button>
+            ))}
+          </div>
+        </>
       ) : null}
       <div className="min-h-0 flex-1">
         <MoonPhasesCanvas

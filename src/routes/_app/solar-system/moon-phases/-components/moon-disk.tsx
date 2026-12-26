@@ -18,6 +18,7 @@ export function MoonDisk({
   hemisphere = "north",
   className,
   title,
+  dragDisk = false,
 }: {
   sizePx: number
   phaseAngleDeg?: number
@@ -25,6 +26,7 @@ export function MoonDisk({
   hemisphere?: MoonHemisphere
   className?: string
   title?: string
+  dragDisk?: boolean
 }) {
   const reactId = useId().replace(/:/g, "")
   const clipId = `moon-disk-clip-${reactId}`
@@ -42,6 +44,7 @@ export function MoonDisk({
   return (
     <div
       className={cn("relative shrink-0", className)}
+      data-moon-drag-disk={dragDisk ? "" : undefined}
       style={{
         width: sizePx,
         height: sizePx,
