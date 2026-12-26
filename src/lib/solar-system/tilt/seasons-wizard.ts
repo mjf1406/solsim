@@ -66,13 +66,13 @@ export type SeasonWizardStep = {
 const STEPS: SeasonWizardStep[] = [
   {
     id: 1,
-    title: "Something is wrong",
+    title: "There's something not right about the Earth above",
     paragraphs: [
       {
         pieces: [
           {
             kind: "text",
-            text: "This is Earth, but something is wrong. What do you think is wrong?",
+            text: "This is Earth, but something is wrong. Look at Earth and think about what is wrong. Then click Show the answer.",
           },
         ],
       },
@@ -137,6 +137,14 @@ const STEPS: SeasonWizardStep[] = [
         ],
       },
       {
+        pieces: [
+          {
+            kind: "text",
+            text: "Think first, then click Show the answer.",
+          },
+        ],
+      },
+      {
         reveal: "on-answer",
         pieces: [
           {
@@ -156,6 +164,14 @@ const STEPS: SeasonWizardStep[] = [
           {
             kind: "text",
             text: "Earth gets two types of sunlight: direct and indirect. What do you notice about the numbers between direct and indirect sunlight?",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "Think first, then click Show the answer.",
           },
         ],
       },
@@ -187,7 +203,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "You are the sun now! Move the slider to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger?",
+            text: "You are the sun now! Drag the light to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger?",
           },
         ],
       },

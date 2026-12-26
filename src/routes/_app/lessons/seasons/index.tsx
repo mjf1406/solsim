@@ -93,7 +93,7 @@ function SeasonsLessonPage() {
   const [partPhase, setPartPhase] = useState<SeasonPartPhase>("june")
   const [partWrong, setPartWrong] = useState(false)
   const [shaking, setShaking] = useState(false)
-  /** Step 4. True after Show answer, so 100 and 174 pulse. */
+  /** Step 4. True after Show the answer, so 100 and 174 pulse. */
   const [pulseLitGround, setPulseLitGround] = useState(false)
   /** Step 6. True after the indirect ray is clicked. */
   const [rayFound, setRayFound] = useState(false)
@@ -129,12 +129,8 @@ function SeasonsLessonPage() {
     const el = overlayRef.current
     if (!el) return
     const update = () => {
-      const frame = el.parentElement
-      const frameH = frame?.getBoundingClientRect().height ?? window.innerHeight
-      /** Leave at least half the diagram for Earth on short phones. */
-      const cap = Math.floor(frameH * 0.48)
       const measured = Math.ceil(el.getBoundingClientRect().height + 16)
-      const next = Math.min(cap, Math.max(WIZARD_CARD_INSET_FALLBACK, measured))
+      const next = Math.max(WIZARD_CARD_INSET_FALLBACK, measured)
       setOverlayInset((prev) => (prev === next ? prev : next))
     }
     update()
@@ -462,11 +458,11 @@ function SeasonsLessonPage() {
             })}
           </div>
         ) : step === 4 ? (
-          <div className="pb-[min(42vh,22rem)]">
+          <div style={{ paddingBottom: overlayInset }}>
             <SunlightCompare pulseSizes={pulseLitGround} />
           </div>
         ) : step === 5 ? (
-          <div className="pb-[min(42vh,22rem)]">
+          <div style={{ paddingBottom: overlayInset }}>
             <SunlightAngleVisual />
           </div>
         ) : selected ? (
@@ -507,7 +503,7 @@ function SeasonsLessonPage() {
         ) : null}
         <div
           ref={overlayRef}
-          className="pointer-events-none absolute inset-x-2 bottom-2 z-40 flex max-h-[min(48svh,22rem)] flex-col gap-1.5 overflow-y-auto md:inset-x-6 md:bottom-3 md:max-h-[min(42vh,24rem)] md:gap-2"
+          className="pointer-events-none absolute inset-x-2 bottom-2 z-40 flex flex-col gap-1.5 md:inset-x-6 md:bottom-3 md:gap-2"
         >
           {showSunlightCompareInOverlay ? (
             <div data-layout="bottom" className="pointer-events-auto shrink-0">

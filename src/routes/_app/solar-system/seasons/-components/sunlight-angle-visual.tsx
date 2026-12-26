@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState, type PointerEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
@@ -8,6 +8,7 @@ import {
   INDIRECT_SUNLIGHT_FROM_DEG,
   SUNLIGHT_ANGLE_MAX_DEG,
   litGroundSize,
+  sunlightAngleFromOffset,
 } from "@/lib/solar-system/tilt/sunlight-spread"
 
 const GROUND_Y = 248
@@ -43,13 +44,18 @@ function SunlightBeamFigure({
   compact = false,
   floating = false,
   pulseSize = false,
+  onAngleChange,
 }: {
   angleDeg: number
   compact?: boolean
   floating?: boolean
-  /** Step 4. Grow and glow the lit-ground number after Show answer. */
+  /** Step 4. Grow and glow the lit-ground number after Show the answer. */
   pulseSize?: boolean
+  /** Step 5. Drag on the diagram to set the angle from straight down. */
+  onAngleChange?: (angleDeg: number) => void
 }) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const dragging = useRef(false)
   const size = litGroundSize(angleDeg)
   const { rays, left, right } = beam(angleDeg)
   const width = Math.max(right - left, 1)
@@ -71,20 +77,75 @@ function SunlightBeamFigure({
   const arcEndY = GROUND_Y - Math.cos(theta) * arcR
   const showArc = angleDeg >= 1
   const angleLabel = `${Math.round(angleDeg)}°`
+  const canDrag = Boolean(onAngleChange)
+
+  const angleFromPointer = (event: PointerEvent<SVGSVGElement>) => {
+    const svg = svgRef.current
+    if (!svg) return null
+    const ctm = svg.getScreenCTM()
+    if (!ctm) return null
+    const local = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      ctm.inverse()
+    )
+    return sunlightAngleFromOffset(HIT_X - local.x, GROUND_Y - local.y)
+  }
+
+  const startDrag = (event: PointerEvent<SVGSVGElement>) => {
+    if (!onAngleChange || event.button !== 0) return
+    event.preventDefault()
+    dragging.current = true
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      /* already captured or unsupported */
+    }
+    const next = angleFromPointer(event)
+    if (next != null) onAngleChange(next)
+  }
+
+  const moveDrag = (event: PointerEvent<SVGSVGElement>) => {
+    if (!onAngleChange || !dragging.current) return
+    const next = angleFromPointer(event)
+    if (next != null) onAngleChange(next)
+  }
+
+  const endDrag = (event: PointerEvent<SVGSVGElement>) => {
+    if (!dragging.current) return
+    dragging.current = false
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+    } catch {
+      /* not captured */
+    }
+  }
 
   const stroke = floating ? 8 : 3
   return (
     <svg
+      ref={svgRef}
       viewBox={floating ? "100 24 400 336" : "0 0 640 360"}
       className={
         floating
           ? "h-full w-full in-data-[layout=bottom]:h-16"
           : compact
             ? "h-36 w-full"
-            : "h-72 w-full"
+            : canDrag
+              ? "h-72 w-full cursor-grab touch-none select-none active:cursor-grabbing"
+              : "h-72 w-full"
       }
       role="img"
-      aria-label={`Lit ground ${size}. The light is ${angleDeg} degrees from straight down.`}
+      tabIndex={canDrag ? 0 : undefined}
+      aria-label={
+        canDrag
+          ? `Drag the light to change the angle. Lit ground ${size}. The light is ${angleDeg} degrees from straight down.`
+          : `Lit ground ${size}. The light is ${angleDeg} degrees from straight down.`
+      }
+      onPointerDown={canDrag ? startDrag : undefined}
+      onPointerMove={canDrag ? moveDrag : undefined}
+      onPointerUp={canDrag ? endDrag : undefined}
+      onPointerCancel={canDrag ? endDrag : undefined}
     >
       <line
         x1="28"
@@ -238,7 +299,7 @@ export function SunlightCompare({
   compact?: boolean
   /** Step 6–7. Small cards over the seasons canvas. */
   floating?: boolean
-  /** Step 4. Pulse 100 and 174 after Show answer. */
+  /** Step 4. Pulse 100 and 174 after Show the answer. */
   pulseSizes?: boolean
 }) {
   const heading = floating
@@ -373,7 +434,7 @@ export function SunlightAngleVisual() {
         </p>
       </div>
       <div className="overflow-hidden rounded-xl border bg-card text-card-foreground">
-        <SunlightBeamFigure angleDeg={angleDeg} />
+        <SunlightBeamFigure angleDeg={angleDeg} onAngleChange={setAngleDeg} />
       </div>
     </div>
   )

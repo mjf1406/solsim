@@ -26,7 +26,9 @@ import {
 describe("seasonWizardStep", () => {
   it("walks eleven steps from the zero-tilt puzzle to spring and fall", () => {
     expect(SEASON_WIZARD_STEP_COUNT).toBe(11)
-    expect(seasonWizardStep(1).title).toBe("Something is wrong")
+    expect(seasonWizardStep(1).title).toBe(
+      "There's something not right about the Earth above"
+    )
     expect(seasonWizardStep(2).title).toBe("Axial tilt")
     expect(seasonWizardStep(3).title).toBe("Different colors")
     expect(seasonWizardStep(4).title).toBe("Direct and indirect sunlight")
@@ -44,7 +46,7 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(1)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "This is Earth, but something is wrong. What do you think is wrong?"
+      "This is Earth, but something is wrong. Look at Earth and think about what is wrong. Then click Show the answer."
     )
     expect(text).toContain(
       "In this diagram, Earth has no tilt, but Earth actually does have some tilt! Click next to see what that means."
@@ -80,10 +82,12 @@ describe("seasonWizardStep", () => {
     expect(text).toContain(
       "Why do you think there are different colors in the ray of light that hits Earth?"
     )
+    expect(text).toContain("Think first, then click Show the answer.")
     expect(text).toContain(
       "It's because there are two different types of sunlight that Earth gets! Click next to learn about that!"
     )
-    expect(step.paragraphs[1]?.reveal).toBe("on-answer")
+    expect(step.paragraphs[1]?.reveal).toBeUndefined()
+    expect(step.paragraphs[2]?.reveal).toBe("on-answer")
   })
 
   it("asks about the sunlight numbers, then the angle slider", () => {
@@ -92,13 +96,15 @@ describe("seasonWizardStep", () => {
     expect(pictures).toContain(
       "Earth gets two types of sunlight: direct and indirect. What do you notice about the numbers between direct and indirect sunlight?"
     )
+    expect(pictures).toContain("Think first, then click Show the answer.")
     expect(pictures).toContain(
       "The numbers are bigger in the indirect sunlight diagram! The 174 for indirect sunlight means that the same amount of light is hitting a bigger area in contrast to the 100 for direct sunlight. The reason the area is bigger for indirect sunlight is because the light is hitting the ground at a slant."
     )
     expect(step.paragraphs[0]?.reveal).toBeUndefined()
-    expect(step.paragraphs[1]?.reveal).toBe("on-answer")
+    expect(step.paragraphs[1]?.reveal).toBeUndefined()
     expect(step.paragraphs[2]?.reveal).toBe("on-answer")
-    expect(step.paragraphs).toHaveLength(3)
+    expect(step.paragraphs[3]?.reveal).toBe("on-answer")
+    expect(step.paragraphs).toHaveLength(4)
     expect(pictures).toContain(
       "On the next page, you can play with the angle to see how it affects the area the light hits! Click next to become the SUUUUUUUUN!"
     )
@@ -106,7 +112,7 @@ describe("seasonWizardStep", () => {
 
     const play = seasonWizardText(seasonWizardStep(5))
     expect(play).toBe(
-      "You are the sun now! Move the slider to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger? Do you think you can make direct sunlight with a flashlight? What about indirect sunlight? Grab a flashlight and give it a try!"
+      "You are the sun now! Drag the light to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger? Do you think you can make direct sunlight with a flashlight? What about indirect sunlight? Grab a flashlight and give it a try!"
     )
   })
 

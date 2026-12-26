@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
 
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { Button } from "@/components/ui/button"
@@ -11,6 +12,7 @@ import {
   type SeasonWizardParagraph,
   type SeasonWizardPiece,
 } from "@/lib/solar-system/tilt/seasons-wizard"
+import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
 
 const POPOVER_CLASS =
   "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
@@ -139,20 +141,6 @@ export function SeasonsWizardCard({
           )
         })}
       </div>
-      {asksForAnswer && !answerRevealed ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="self-start border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          onClick={() => {
-            setAnswerRevealed(true)
-            onRevealAnswer?.()
-          }}
-        >
-          {lesson.id === 1 ? "Reveal the answer" : "Show answer"}
-        </Button>
-      ) : null}
       {lesson.id === 6 && hintsShown > 0
         ? hints.slice(0, hintsShown).map((hint) => (
             <p
@@ -212,7 +200,18 @@ export function SeasonsWizardCard({
             Watch again
           </Button>
         ) : null}
-        {lesson.id < SEASON_WIZARD_STEP_COUNT ? (
+        {asksForAnswer && !answerRevealed ? (
+          <Button
+            type="button"
+            className="flex-1"
+            onClick={() => {
+              setAnswerRevealed(true)
+              onRevealAnswer?.()
+            }}
+          >
+            Show the answer
+          </Button>
+        ) : lesson.id < SEASON_WIZARD_STEP_COUNT ? (
           <Button
             type="button"
             className="flex-1"
@@ -221,7 +220,16 @@ export function SeasonsWizardCard({
           >
             Next
           </Button>
-        ) : null}
+        ) : (
+          <Button asChild className="flex-1">
+            <Link
+              to="/solar-system/seasons"
+              search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
+            >
+              Finish
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   )
