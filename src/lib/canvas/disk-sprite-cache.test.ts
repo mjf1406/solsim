@@ -4,6 +4,7 @@ import {
   centeredSquareSourceCrop,
   computeOversizedDiskSlice,
   computeVisibleDiskBlit,
+  diskPaintSourceRect,
   diskSlicePixelSize,
   MAX_DISK_SLICE_PX,
   MAX_DISK_SPRITE_PX,
@@ -65,6 +66,61 @@ describe("centeredSquareSourceCrop", () => {
   it("maps a non-square raster to the centered square", () => {
     expect(centeredSquareSourceCrop(300, 150)?.sSize).toBe(150)
     expect(centeredSquareSourceCrop(150, 300)?.sSize).toBe(150)
+  })
+})
+
+describe("diskPaintSourceRect", () => {
+  it("keeps a full square disk on the full bitmap", () => {
+    expect(
+      diskPaintSourceRect(512, 512, {
+        minX: 0,
+        minY: 0,
+        maxX: 511,
+        maxY: 511,
+      })
+    ).toEqual({ sx: 0, sy: 0, sw: 512, sh: 512 })
+  })
+
+  it("crops a letterboxed circle out of a 300 by 150 raster", () => {
+    expect(
+      diskPaintSourceRect(300, 150, {
+        minX: 75,
+        minY: 0,
+        maxX: 224,
+        maxY: 149,
+      })
+    ).toEqual({ sx: 75, sy: 0, sw: 150, sh: 150 })
+  })
+
+  it("uses the painted oval so a later square blit can restore the circle", () => {
+    expect(
+      diskPaintSourceRect(400, 400, {
+        minX: 100,
+        minY: 0,
+        maxX: 299,
+        maxY: 399,
+      })
+    ).toEqual({ sx: 100, sy: 0, sw: 200, sh: 400 })
+  })
+
+  it("keeps a wide ringed disk on the full square bitmap", () => {
+    expect(
+      diskPaintSourceRect(120, 120, {
+        minX: 0,
+        minY: 28,
+        maxX: 119,
+        maxY: 91,
+      })
+    ).toEqual({ sx: 0, sy: 0, sw: 120, sh: 120 })
+  })
+
+  it("falls back to the centered square when paint bounds are missing", () => {
+    expect(diskPaintSourceRect(300, 150, null)).toEqual({
+      sx: 75,
+      sy: 0,
+      sw: 150,
+      sh: 150,
+    })
   })
 })
 

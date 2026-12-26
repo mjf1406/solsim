@@ -299,10 +299,119 @@ function spriteCanvasContext(
   return canvas.getContext("2d")
 }
 
+/** Opaque pixel bounds of a rasterized disk. */
+export type DiskPaintBounds = {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+/**
+ * Source rect of the painted disk inside a raster.
+ * Letterboxed or stretched disks use the opaque bounds so a later square
+ * blit restores a circle. A disk that already fills a square canvas keeps
+ * the full bitmap.
+ */
+export function diskPaintSourceRect(
+  canvasW: number,
+  canvasH: number,
+  bounds: DiskPaintBounds | null
+): { sx: number; sy: number; sw: number; sh: number } | null {
+  if (!(canvasW > 0) || !(canvasH > 0)) return null
+  if (bounds) {
+    const sw = bounds.maxX - bounds.minX + 1
+    const sh = bounds.maxY - bounds.minY + 1
+    if (sw > 0 && sh > 0) {
+      const aspect = sw / sh
+      const squarePaint = Math.abs(aspect - 1) <= 0.05
+      const fillsCanvas = sw >= canvasW * 0.9 && sh >= canvasH * 0.9
+      if (squarePaint && !fillsCanvas) {
+        return { sx: bounds.minX, sy: bounds.minY, sw, sh }
+      }
+      const tallOval = aspect < 0.95
+      const insetX = bounds.minX > 1 && bounds.maxX < canvasW - 2
+      if (canvasW === canvasH && tallOval && insetX) {
+        return { sx: bounds.minX, sy: bounds.minY, sw, sh }
+      }
+    }
+  }
+  const crop = centeredSquareSourceCrop(canvasW, canvasH)
+  if (!crop) return null
+  return { sx: crop.sx, sy: crop.sy, sw: crop.sSize, sh: crop.sSize }
+}
+
+function diskPaintBounds(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  width: number,
+  height: number
+): DiskPaintBounds | null {
+  let data: ImageData
+  try {
+    data = ctx.getImageData(0, 0, width, height)
+  } catch {
+    return null
+  }
+  const pixels = data.data
+  let minX = width
+  let minY = height
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] > 16) {
+        if (x < minX) minX = x
+        if (y < minY) minY = y
+        if (x > maxX) maxX = x
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  if (maxX < 0) return null
+  return { minX, minY, maxX, maxY }
+}
+
+function squareFromPaintedDisk(
+  raster: SpriteCanvas,
+  rasterCtx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+): SpriteCanvas | null {
+  const rect = diskPaintSourceRect(
+    raster.width,
+    raster.height,
+    diskPaintBounds(rasterCtx, raster.width, raster.height)
+  )
+  if (!rect) return null
+  const side = Math.max(rect.sw, rect.sh)
+  if (
+    rect.sx === 0 &&
+    rect.sy === 0 &&
+    rect.sw === raster.width &&
+    rect.sh === raster.height &&
+    raster.width === raster.height
+  ) {
+    return raster
+  }
+  const square = createSpriteCanvas(side, side)
+  const squareCtx = spriteCanvasContext(square)
+  if (!squareCtx) return null
+  squareCtx.drawImage(
+    raster,
+    rect.sx,
+    rect.sy,
+    rect.sw,
+    rect.sh,
+    0,
+    0,
+    side,
+    side
+  )
+  return square
+}
+
 /**
  * Rasterizes a disk source onto a square bitmap.
- * The SVG is drawn with 4-argument `drawImage` at its intrinsic size, then a
- * non-square raster is cropped to the centered square. Sprite baking then
+ * The SVG is painted at its intrinsic size with no destination scaling, then
+ * the painted disk is cropped or unsquashed into a square. Sprite baking
  * draws from that bitmap instead of the live SVG.
  */
 export function rasterizeDiskSource(
@@ -314,27 +423,8 @@ export function rasterizeDiskSource(
   const raster = createSpriteCanvas(size.width, size.height)
   const rasterCtx = spriteCanvasContext(raster)
   if (!rasterCtx) return null
-  rasterCtx.drawImage(image, 0, 0, size.width, size.height)
-
-  if (size.width === size.height) return raster
-
-  const crop = centeredSquareSourceCrop(size.width, size.height)
-  if (!crop) return null
-  const square = createSpriteCanvas(crop.sSize, crop.sSize)
-  const squareCtx = spriteCanvasContext(square)
-  if (!squareCtx) return null
-  squareCtx.drawImage(
-    raster,
-    crop.sx,
-    crop.sy,
-    crop.sSize,
-    crop.sSize,
-    0,
-    0,
-    crop.sSize,
-    crop.sSize
-  )
-  return square
+  rasterCtx.drawImage(image, 0, 0)
+  return squareFromPaintedDisk(raster, rasterCtx)
 }
 
 /**
