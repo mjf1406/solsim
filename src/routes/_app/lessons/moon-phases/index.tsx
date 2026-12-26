@@ -13,7 +13,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { moonLessonExportTarget } from "@/lib/export/page-export-target"
 import { useMoonSkyView } from "@/hooks/use-moon-sky-view"
 import {
   moonPhaseById,
@@ -384,6 +386,12 @@ function MoonPhasesLessonPage() {
       className={`flex h-[calc(100svh-var(--app-header-h))] w-full flex-col px-2 pt-2 pb-2 sm:px-4 sm:pt-4 sm:pb-4${shaking ? " seasons-page-shake" : ""}`}
     >
       <h1 className="sr-only">Moon phases lesson</h1>
+      <PageExportHeaderButton
+        target={moonLessonExportTarget(
+          step,
+          view === "both" ? undefined : view
+        )}
+      />
       <div className="mb-2 flex shrink-0 flex-wrap justify-end">
         <MoonSkyViewToggle view={view} onViewChange={setView} />
       </div>

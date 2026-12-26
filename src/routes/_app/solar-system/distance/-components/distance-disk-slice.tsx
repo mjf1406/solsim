@@ -7,6 +7,7 @@ import {
   MAX_DISK_SPRITE_PX,
   sliceBlitRect,
 } from "@/lib/canvas"
+import { canvasBackingDpr } from "@/lib/export/export-dpr"
 
 /** Caps backing-store pixels the same way the size canvas does. */
 const DISTANCE_DISK_MAX_DPR = 2
@@ -28,10 +29,7 @@ export type DistanceDiskPaintRect = {
 
 /** Device pixel ratio used for the oversized-disk cutoff and the slice bitmap. */
 export function distanceDiskDpr(): number {
-  if (typeof window === "undefined") return 1
-  const dpr = window.devicePixelRatio ?? 1
-  if (!(dpr > 0) || !Number.isFinite(dpr)) return 1
-  return Math.min(dpr, DISTANCE_DISK_MAX_DPR)
+  return canvasBackingDpr(DISTANCE_DISK_MAX_DPR)
 }
 
 /**

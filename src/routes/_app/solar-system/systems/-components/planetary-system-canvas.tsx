@@ -9,6 +9,7 @@ import {
 } from "react"
 
 import { usePinchZoom, type PinchZoomCenter } from "@/hooks/use-pinch-zoom"
+import { screenDeltaToLayoutCss } from "@/lib/pointer/canvas-client-xy"
 import { BODY_CLASS_STYLE } from "@/lib/constants"
 import {
   posesAtSimTime,
@@ -265,6 +266,7 @@ export function PlanetarySystemCanvas({
   revolutionEnabled,
   paused,
   simSpeedSecondsPerWallSecond,
+  simTimeSec: simTimeSecProp,
   selectedBodyId,
   highlightedBodyIds = [],
   exampleLocalIds = null,
@@ -276,6 +278,8 @@ export function PlanetarySystemCanvas({
   onPinchZoomStart,
   onPinchZoomTo,
   onPinchZoomEnd,
+  embedded = false,
+  transparentBackground = false,
 }: {
   systems: readonly SystemCanvasInstance[]
   filter: SatelliteDisplayFilter
@@ -287,6 +291,8 @@ export function PlanetarySystemCanvas({
   revolutionEnabled: boolean
   paused: boolean
   simSpeedSecondsPerWallSecond: number
+  /** When paused, freeze the figure at this simulated time. */
+  simTimeSec?: number
   selectedBodyId: string | null
   /** Bodies and orbits to emphasize together. Empty during ordinary browsing. */
   highlightedBodyIds?: readonly string[]
@@ -300,6 +306,8 @@ export function PlanetarySystemCanvas({
   onPinchZoomStart?: () => void
   onPinchZoomTo?: (factor: number) => void
   onPinchZoomEnd?: () => void
+  embedded?: boolean
+  transparentBackground?: boolean
 }) {
   const exampleIds = useMemo(() => {
     if (!exampleLocalIds || exampleLocalIds.length === 0) return null
@@ -309,7 +317,7 @@ export function PlanetarySystemCanvas({
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ w: 0, h: 0 })
   const [pan, setPan] = useState({ x: 0, y: 0 })
-  const [simTimeSec, setSimTimeSec] = useState(0)
+  const [simTimeSec, setSimTimeSec] = useState(simTimeSecProp ?? 0)
   const [followId, setFollowId] = useState<string | null>(null)
   const panDragRef = useRef<{
     kind: "pan" | "origin"
@@ -429,6 +437,10 @@ export function PlanetarySystemCanvas({
     if (centerOnBodyToken <= 0) return
     setFollowId(centerOnBodyId)
   }, [centerOnBodyId, centerOnBodyToken])
+
+  useLayoutEffect(() => {
+    if (paused && simTimeSecProp != null) setSimTimeSec(simTimeSecProp)
+  }, [paused, simTimeSecProp])
 
   useEffect(() => {
     const moving = !paused && (rotationEnabled || revolutionEnabled)
@@ -753,18 +765,23 @@ export function PlanetarySystemCanvas({
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current
     if (!drag) return
+    const delta = screenDeltaToLayoutCss(
+      event.currentTarget,
+      event.clientX - drag.startX,
+      event.clientY - drag.startY
+    )
     if (drag.kind === "origin" && drag.slug) {
       const px = pxRef.current
       if (!(px > 0)) return
       onOriginChange(drag.slug, {
-        xKm: drag.originX + (event.clientX - drag.startX) / px,
-        yKm: drag.originY + (event.clientY - drag.startY) / px,
+        xKm: drag.originX + delta.x / px,
+        yKm: drag.originY + delta.y / px,
       })
       return
     }
     setPan({
-      x: drag.originX + (event.clientX - drag.startX),
-      y: drag.originY + (event.clientY - drag.startY),
+      x: drag.originX + delta.x,
+      y: drag.originY + delta.y,
     })
   }
 
@@ -797,7 +814,13 @@ export function PlanetarySystemCanvas({
   return (
     <div
       ref={wrapperRef}
-      className="fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] touch-none overflow-hidden bg-[#020617] select-none"
+      className={cn(
+        "touch-none overflow-hidden select-none",
+        embedded
+          ? "relative h-full w-full"
+          : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
+        transparentBackground ? "bg-transparent" : "bg-[#020617]"
+      )}
       aria-label="Top-down view of a planetary system. Drag to pan. Pinch, or Ctrl-scroll, to zoom distance. Click a body or its orbit to select it."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

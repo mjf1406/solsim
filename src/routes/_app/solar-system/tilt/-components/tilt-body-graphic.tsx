@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from "react"
 
+import { getCanvasLocalCssPoint } from "@/lib/pointer/canvas-client-xy"
 import {
   diskRotationDeg,
   tiltDegFromPointer,
@@ -78,10 +79,10 @@ export function TiltBodyGraphic({
   const readTilt = (event: ReactPointerEvent<HTMLElement>) => {
     const root = rootRef.current
     if (!root) return shownTiltDeg
-    const rect = root.getBoundingClientRect()
+    const point = getCanvasLocalCssPoint(root, event.clientX, event.clientY)
     const next = tiltDegFromPointer(
-      event.clientX - (rect.left + rect.width / 2),
-      event.clientY - (rect.top + rect.height / 2)
+      point.x - root.clientWidth / 2,
+      point.y - root.clientHeight / 2
     )
     return Math.max(0, Math.min(axisTiltMax, next))
   }

@@ -11,6 +11,8 @@ import {
 } from "@/lib/solar-system/tilt/focus-sun-beams"
 import { sandboxRayColor } from "@/lib/solar-system/tilt/orbit-sun-beams"
 import { focusNightShade } from "@/lib/solar-system/tilt/tilt-model"
+import { getLayoutCssSize } from "@/lib/pointer/canvas-client-xy"
+
 import {
   TILT_AXIS_SCALE,
   TILT_DISK_SCALE,
@@ -64,11 +66,13 @@ export function SeasonsEquinoxGlobe({
   sunOnRight,
   hideSunDisk = false,
   showLabels = true,
+  transparentBackground = false,
 }: {
   tip: "toward" | "away"
   sunOnRight: boolean
   hideSunDisk?: boolean
   showLabels?: boolean
+  transparentBackground?: boolean
 }) {
   const reactId = useId().replace(/:/g, "")
   const wideRayGradientId = `seasons-equinox-ray-${reactId}`
@@ -81,8 +85,7 @@ export function SeasonsEquinoxGlobe({
     const el = frameRef.current
     if (!el) return
     const update = () => {
-      const rect = el.getBoundingClientRect()
-      setBox({ width: rect.width, height: rect.height })
+      setBox(getLayoutCssSize(el))
     }
     update()
     const observer = new ResizeObserver(update)
@@ -154,7 +157,11 @@ export function SeasonsEquinoxGlobe({
   return (
     <div
       ref={frameRef}
-      className="relative h-full min-h-0 w-full overflow-hidden bg-[#020617] text-white"
+      className={
+        transparentBackground
+          ? "relative h-full min-h-0 w-full overflow-hidden bg-transparent text-white"
+          : "relative h-full min-h-0 w-full overflow-hidden bg-[#020617] text-white"
+      }
     >
       {focus && wideRay && geom && disk > 0 ? (
         <>

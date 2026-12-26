@@ -23,6 +23,7 @@ import {
 import { DISTANCE_CANVAS_BASE_INSET_PX } from "@/hooks/use-distance-scale"
 import { useSidebarHorizontalInsetPx } from "@/hooks/use-sidebar-horizontal-inset-px"
 import { usePinchZoom, type PinchZoomCenter } from "@/hooks/use-pinch-zoom"
+import { screenDeltaToLayoutCss } from "@/lib/pointer/canvas-client-xy"
 import { BODY_CLASS_STYLE } from "@/lib/constants"
 import {
   DISTANCE_REGIONS,
@@ -1062,6 +1063,7 @@ export function DistanceCanvas({
   cameraKmStore,
   travelActive = false,
   travelPaused = false,
+  travelKm = null,
   travelKmPerSecond = 0,
   travelPresetId = DEFAULT_TRAVEL_PRESET_ID,
   travelEndKm = 0,
@@ -1080,6 +1082,8 @@ export function DistanceCanvas({
   measureArmed = false,
   onMeasurePick,
   measureBanner = null,
+  embedded = false,
+  transparentBackground = false,
 }: {
   model: SizePageModel
   json: SolarSystemJson
@@ -1093,6 +1097,8 @@ export function DistanceCanvas({
   cameraKmStore: DistanceCameraKmStore
   travelActive?: boolean
   travelPaused?: boolean
+  /** When set, freeze travel at this camera km. Used by teacher animation export. */
+  travelKm?: number | null
   travelKmPerSecond?: number
   /** Active travel speed. Picks the ship image and how far its nose sticks out. */
   travelPresetId?: string
@@ -1120,6 +1126,8 @@ export function DistanceCanvas({
     actionLabel: string
     onAction: () => void
   } | null
+  embedded?: boolean
+  transparentBackground?: boolean
 }) {
   const insets = useSidebarHorizontalInsetPx()
   const layoutSource = useMemo(
@@ -1165,6 +1173,7 @@ export function DistanceCanvas({
   >(() => {})
   const travelActiveRef = useRef(travelActive)
   const travelPausedRef = useRef(travelPaused)
+  const travelKmRef = useRef(travelKm)
   const travelKmPerSecondRef = useRef(travelKmPerSecond)
   const travelEndKmRef = useRef(travelEndKm)
   const onTravelReachedEndRef = useRef(onTravelReachedEnd)
@@ -1196,7 +1205,8 @@ export function DistanceCanvas({
   selectedBodyIdRef.current = selectedBodyId
   cameraKmStoreRef.current = cameraKmStore
   travelActiveRef.current = travelActive
-  travelPausedRef.current = travelPaused
+  travelPausedRef.current = travelPaused || travelKm != null
+  travelKmRef.current = travelKm
   travelKmPerSecondRef.current = travelKmPerSecond
   const travelPreset = findTravelSpeedPreset(travelPresetId)
   travelFrontInsetPxRef.current = travelPreset.craft.frontInsetPx
@@ -1402,7 +1412,13 @@ export function DistanceCanvas({
   }, [applyCameraCommand, cameraCommand])
 
   useLayoutEffect(() => {
-    if (!travelActive || travelPaused) return
+    if (travelKm == null) return
+    cameraRef.current = clampCamera(travelKm)
+    syncLayoutRef.current()
+  }, [clampCamera, travelKm])
+
+  useLayoutEffect(() => {
+    if (!travelActive || travelPaused || travelKm != null) return
     let raf = 0
     let last = performance.now()
     let ended = false
@@ -1478,7 +1494,7 @@ export function DistanceCanvas({
       ended = true
       cancelAnimationFrame(raf)
     }
-  }, [travelActive, travelPaused])
+  }, [travelActive, travelKm, travelPaused])
 
   useLayoutEffect(() => {
     if (!travelActive) {
@@ -2061,7 +2077,11 @@ export function DistanceCanvas({
   const onContentPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const pan = panRef.current
     if (!pan || pan.pointerId !== event.pointerId || travelLocksMap) return
-    const dx = event.clientX - pan.startX
+    const dx = screenDeltaToLayoutCss(
+      event.currentTarget,
+      event.clientX - pan.startX,
+      0
+    ).x
     if (!pan.moved && Math.abs(dx) < PAN_TAP_THRESHOLD_PX) return
     if (!pan.moved) {
       pan.moved = true
@@ -2097,7 +2117,10 @@ export function DistanceCanvas({
     <div
       ref={wrapperRef}
       className={cn(
-        "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-hidden bg-[#020617]",
+        embedded
+          ? "relative h-full w-full overflow-hidden"
+          : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-hidden",
+        transparentBackground ? "bg-transparent" : "bg-[#020617]",
         travelLocksMap ? "touch-none" : "touch-none",
         grabbing ? "cursor-grabbing" : interactive ? "cursor-grab" : undefined
       )}
@@ -2206,6 +2229,7 @@ export function DistanceCanvas({
         active={travelActive}
         paused={travelPaused}
         kmPerSecond={travelKmPerSecond}
+        embedded={embedded}
       />
     </div>
   )

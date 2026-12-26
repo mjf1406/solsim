@@ -10,6 +10,10 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
+import {
+  getCanvasLocalCssPoint,
+  getLayoutCssSize,
+} from "@/lib/pointer/canvas-client-xy"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   focusSunLayout,
@@ -115,14 +119,13 @@ function EquatorPartSplit({
   const labelSize = tiltDiagramLabelPx(disk)
 
   const pickFromPointer = (event: MouseEvent<HTMLButtonElement>) => {
-    const bounds = event.currentTarget
-      .closest("[data-equator-disk]")
-      ?.getBoundingClientRect()
-    if (!bounds) return
+    const disk = event.currentTarget.closest("[data-equator-disk]")
+    if (!(disk instanceof HTMLElement)) return
+    const point = getCanvasLocalCssPoint(disk, event.clientX, event.clientY)
     onPickPart(
       sunlightPartFromDiskOffset(
-        event.clientX - (bounds.left + bounds.width / 2),
-        event.clientY - (bounds.top + bounds.height / 2),
+        point.x - disk.clientWidth / 2,
+        point.y - disk.clientHeight / 2,
         tiltDeg
       )
     )
@@ -765,6 +768,7 @@ export function SeasonsCanvas({
   showSeasonLabels = false,
   onDayChange,
   onPlayingChange,
+  transparentBackground = false,
 }: {
   body: TiltBody
   shownTiltDeg: number
@@ -824,6 +828,7 @@ export function SeasonsCanvas({
   showSeasonLabels?: boolean
   onDayChange: (day: number) => void
   onPlayingChange: (playing: boolean) => void
+  transparentBackground?: boolean
 }) {
   const reactId = useId().replace(/:/g, "")
   const wideRayGradientId = `seasons-wide-ray-${reactId}`
@@ -840,8 +845,7 @@ export function SeasonsCanvas({
     const el = frameRef.current
     if (!el) return
     const update = () => {
-      const rect = el.getBoundingClientRect()
-      setBox({ width: rect.width, height: rect.height })
+      setBox(getLayoutCssSize(el))
     }
     update()
     const observer = new ResizeObserver(update)
@@ -859,9 +863,10 @@ export function SeasonsCanvas({
     const update = () => {
       const frameBox = frame.getBoundingClientRect()
       const cardBox = el.getBoundingClientRect()
+      const scaleX = frameBox.width > 0 ? frame.clientWidth / frameBox.width : 1
       const next = cardsOnRight
-        ? Math.max(0, Math.ceil(frameBox.right - cardBox.left + 12))
-        : Math.max(0, Math.ceil(cardBox.right - frameBox.left + 12))
+        ? Math.max(0, Math.ceil((frameBox.right - cardBox.left) * scaleX + 12))
+        : Math.max(0, Math.ceil((cardBox.right - frameBox.left) * scaleX + 12))
       setSideBand((prev) => (prev === next ? prev : next))
     }
     update()
@@ -932,11 +937,11 @@ export function SeasonsCanvas({
     const frame = frameRef.current
     const current = geomRef.current
     if (!frame || current.rx === 0) return
-    const rect = frame.getBoundingClientRect()
+    const point = getCanvasLocalCssPoint(frame, event.clientX, event.clientY)
     onDayChange(
       dayFromOrbitPointer(
-        event.clientX - rect.left,
-        event.clientY - rect.top,
+        point.x,
+        point.y,
         current.cx,
         current.cy,
         current.rx,
@@ -996,14 +1001,15 @@ export function SeasonsCanvas({
       : spreadRays
         ? focusNightShade(sunOnRight)
         : earthFacingNightShade(state.lambdaDeg)
+  const frameFill = transparentBackground ? "bg-transparent" : "bg-[#020617]"
   const frameClass =
     pair || fillParent
-      ? "relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+      ? `relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
       : fillFrame
-        ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+        ? `relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
         : spreadRays
-          ? "relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]"
-          : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+          ? `relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]`
+          : `relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
 
   return (
     <div
@@ -1214,7 +1220,7 @@ export function SeasonsCanvas({
                 </>
               )}
             </svg>
-            {!focus && !narrowStationary ? (
+            {!focus && !narrowStationary && !omitSun ? (
               <img
                 src={bodyDiskSrc("Sun", "star")}
                 alt=""

@@ -1,0 +1,33 @@
+---
+description: New diagrams, art, illustrations, and animations must be added to the teacher export catalog
+alwaysApply: true
+---
+
+# Exportable visuals
+
+Any new diagram, illustration, artwork, educational SVG, canvas figure, or animation must be added to the teacher export catalog in the same change.
+
+- Catalog: `src/lib/export/catalog.ts`
+- Teacher page: `/teachers/diagrams`
+- Each entry needs `id`, `title`, `topic`, still vs animation, preview/scene, and an export renderer path (scene or art `src`)
+
+```ts
+// ❌ BAD — new seasons figure ships with no catalog entry
+export function NewSunlightFigure() { /* ... */ }
+
+// ✅ GOOD — same change registers the figure
+export const EXPORT_CATALOG = [
+  // ...
+  {
+    id: "seasons-new-sunlight",
+    title: "New sunlight figure",
+    topic: "seasons",
+    kind: "still",
+    scene: "seasons-new-sunlight",
+    customizable: true,
+    license: "by-nc-4.0",
+  },
+]
+```
+
+Skip homepage marketing images, third-party brand buttons, and calibration props. Planet symbol SVGs keep their CC BY-SA 4.0 credit; original SolSim visuals use CC BY-NC 4.0.

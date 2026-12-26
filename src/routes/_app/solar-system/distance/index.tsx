@@ -7,7 +7,9 @@ import {
 } from "@tanstack/react-router"
 
 import { CanvasBottomHudStack } from "@/components/solar-system/body-symbol-bar-shell"
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { distancePageExportTarget } from "@/lib/export/page-export-target"
 import { ScaleControlSidebarPortal } from "@/components/scale/scale-control-sidebar-panel"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import {
@@ -1203,6 +1205,15 @@ function SolarSystemDistancePage() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="relative isolate min-h-[calc(100svh-var(--app-header-h))] w-full">
+        <PageExportHeaderButton
+          target={distancePageExportTarget({
+            travelOn,
+            travelPresetId,
+            storyOn,
+            orbitOn,
+            body: selectedBodyId ?? undefined,
+          })}
+        />
         <DistanceCanvas
           model={model}
           json={json}

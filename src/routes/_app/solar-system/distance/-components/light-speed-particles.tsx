@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from "react"
 
 import {
+  canvasBackingDpr,
+  subscribeExportPixelRatio,
+} from "@/lib/export/export-dpr"
+import {
   LIGHT_SPEED_PARTICLE_COUNT,
   travelParticleIntensity,
   travelParticleSpeedPxPerSec,
@@ -65,11 +69,13 @@ export function LightSpeedParticles({
   active,
   paused = false,
   kmPerSecond,
+  embedded = false,
 }: {
   wrapperRef: RefObject<HTMLDivElement | null>
   active: boolean
   paused?: boolean
   kmPerSecond: number
+  embedded?: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const kmPerSecondRef = useRef(kmPerSecond)
@@ -113,7 +119,7 @@ export function LightSpeedParticles({
       const w = wrapper.clientWidth
       const h = wrapper.clientHeight
       if (w <= 0 || h <= 0) return
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = canvasBackingDpr(2)
       width = w
       height = h
       canvas.width = Math.round(w * dpr)
@@ -186,6 +192,7 @@ export function LightSpeedParticles({
     resize()
     const ro = new ResizeObserver(resize)
     ro.observe(wrapper)
+    const unsubscribeDpr = subscribeExportPixelRatio(resize)
     loopRef.current = { start, stop, paint }
     if (!pausedRef.current) start()
 
@@ -193,6 +200,7 @@ export function LightSpeedParticles({
       loopRef.current = null
       stop()
       ro.disconnect()
+      unsubscribeDpr()
       particlesRef.current = []
     }
   }, [active, wrapperRef])
@@ -220,8 +228,10 @@ export function LightSpeedParticles({
     <canvas
       ref={canvasRef}
       className={cn(
-        "pointer-events-none fixed inset-x-0 top-(--app-header-h) z-[20]",
-        "h-[calc(100svh-var(--app-header-h))] w-full"
+        "pointer-events-none z-[20]",
+        embedded
+          ? "absolute inset-0 h-full w-full"
+          : "fixed inset-x-0 top-(--app-header-h) h-[calc(100svh-var(--app-header-h))] w-full"
       )}
       aria-hidden
     />

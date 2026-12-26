@@ -1,5 +1,9 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react"
 
+import {
+  getCanvasLocalCssPoint,
+  getLayoutCssSize,
+} from "@/lib/pointer/canvas-client-xy"
 import { formatTiltNumber } from "@/lib/solar-system/tilt/tilt-lesson"
 import {
   shownTiltDeg,
@@ -62,8 +66,7 @@ export function TiltCompareCanvas({
     const el = frameRef.current
     if (!el) return
     const update = () => {
-      const rect = el.getBoundingClientRect()
-      setBox({ width: rect.width, height: rect.height })
+      setBox(getLayoutCssSize(el))
     }
     update()
     const observer = new ResizeObserver(update)
@@ -75,15 +78,16 @@ export function TiltCompareCanvas({
   const extent = fit.sizePx * TILT_AXIS_SCALE
 
   const readTilt = (event: PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
+    const target = event.currentTarget
+    const point = getCanvasLocalCssPoint(target, event.clientX, event.clientY)
     return tiltDegFromPointer(
-      event.clientX - (rect.left + rect.width / 2),
-      event.clientY - (rect.top + rect.height / 2)
+      point.x - target.clientWidth / 2,
+      point.y - target.clientHeight / 2
     )
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       <p className="mb-3 shrink-0 text-sm text-muted-foreground">
         Gold is north. Blue is south. The dashed line is straight up from the
         orbit.

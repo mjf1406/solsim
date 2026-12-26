@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react"
 
+import { getCanvasLocalCssPoint } from "@/lib/pointer/canvas-client-xy"
+
 export type PinchZoomCenter = {
   /** Viewport CSS px */
   clientX: number
@@ -46,12 +48,12 @@ function centerFromPointers(
   const n = pointers.size
   const clientX = sumX / n
   const clientY = sumY / n
-  const rect = target.getBoundingClientRect()
+  const point = getCanvasLocalCssPoint(target, clientX, clientY)
   return {
     clientX,
     clientY,
-    offsetX: clientX - rect.left,
-    offsetY: clientY - rect.top,
+    offsetX: point.x,
+    offsetY: point.y,
   }
 }
 
@@ -221,12 +223,12 @@ export function usePinchZoom(
       e.preventDefault()
       e.stopPropagation()
 
-      const rect = target.getBoundingClientRect()
+      const point = getCanvasLocalCssPoint(target, e.clientX, e.clientY)
       const center: PinchZoomCenter = {
         clientX: e.clientX,
         clientY: e.clientY,
-        offsetX: e.clientX - rect.left,
-        offsetY: e.clientY - rect.top,
+        offsetX: point.x,
+        offsetY: point.y,
       }
 
       const delta = normalizeWheelDeltaY(e)

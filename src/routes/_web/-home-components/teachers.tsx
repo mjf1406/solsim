@@ -9,7 +9,10 @@ import { Link } from "@tanstack/react-router"
 interface TeacherResourceProps {
   title: string
   description: string
-  to: "/teachers/scale-prints" | "/teachers/classroom-demos"
+  to:
+    | "/teachers/scale-prints"
+    | "/teachers/classroom-demos"
+    | "/teachers/diagrams"
 }
 
 const resourceList: TeacherResourceProps[] = [
@@ -24,6 +27,12 @@ const resourceList: TeacherResourceProps[] = [
     description:
       "Flashlight and heater setups that show direct and indirect sunlight, with the distance kept the same.",
     to: "/teachers/classroom-demos",
+  },
+  {
+    title: "Diagrams",
+    description:
+      "Download lesson diagrams, planet art, and animations as images or video for slides and worksheets.",
+    to: "/teachers/diagrams",
   },
 ]
 
@@ -42,7 +51,7 @@ export const TeachersSection = () => {
         concepts, ready for off-screen learning.
       </h3>
 
-      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[70%]">
+      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[80%] lg:grid-cols-3">
         {resourceList.map(({ title, description, to }) => (
           <Card
             key={title}

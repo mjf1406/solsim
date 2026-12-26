@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from "react"
 
+import { canvasBackingDpr } from "@/lib/export/export-dpr"
 import {
   bodyCircleLabelRect,
   CanvasLabelSpriteCache,
@@ -37,6 +38,10 @@ import {
 import { Button } from "@/components/ui/button"
 import { usePinchZoom } from "@/hooks/use-pinch-zoom"
 import { usePointerDragDelta } from "@/hooks/use-pointer-drag-delta"
+import {
+  getCanvasLocalCssPoint,
+  screenDeltaToLayoutCss,
+} from "@/lib/pointer/canvas-client-xy"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   defaultSizeBodyDisplayFilter,
@@ -104,10 +109,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 function canvasDpr(): number {
-  if (typeof window === "undefined") return 1
-  const dpr = window.devicePixelRatio ?? 1
-  if (!(dpr > 0)) return 1
-  return Math.min(dpr, MAX_CANVAS_DPR)
+  return canvasBackingDpr(MAX_CANVAS_DPR)
 }
 
 function diskMeetsViewport(
@@ -695,6 +697,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
   onResetAvailableChange,
   onContentBoxChange,
   measureBanner = null,
+  embedded = false,
+  transparentBackground = false,
 }: {
   model: SizePageModel
   labelMode?: SizeCanvasLabelMode
@@ -736,9 +740,15 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     secondaryActionLabel?: string
     onSecondaryAction?: () => void
   } | null
+  /** Fill the parent instead of the viewport. Used by the teacher export page. */
+  embedded?: boolean
+  /** Skip the space fill so PNG/WEBP exports can be transparent. */
+  transparentBackground?: boolean
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const transparentBackgroundRef = useRef(transparentBackground)
+  transparentBackgroundRef.current = transparentBackground
   const layoutHitRef = useRef<HitLayoutSnapshot | null>(null)
   const redrawRef = useRef<(() => void) | null>(null)
   const paintPulseRef = useRef<(() => void) | null>(null)
@@ -850,6 +860,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
   }, [measureArmed, measureUnitCanvasId, bodyMeasureOverlay, onMeasurePick])
 
   const localCssPoint = useCallback((clientX: number, clientY: number) => {
+    const canvas = canvasRef.current
+    if (canvas) return getCanvasLocalCssPoint(canvas, clientX, clientY)
     const box = viewportBoxRef.current
     return { x: clientX - box.left, y: clientY - box.top }
   }, [])
@@ -900,16 +912,19 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
             ? DRAG_THRESHOLD_TOUCH_CSS_PX
             : DRAG_THRESHOLD_CSS_PX,
         onMove: (dx, dy) => {
+          const draggingCanvas = canvasRef.current
+          const delta = draggingCanvas
+            ? screenDeltaToLayoutCss(draggingCanvas, dx, dy)
+            : { x: dx, y: dy }
           const prev = bodyDragOffsetByIdRef.current.get(hit) ?? {
             x: 0,
             y: 0,
           }
           bodyDragOffsetByIdRef.current.set(hit, {
-            x: prev.x + dx,
-            y: prev.y + dy,
+            x: prev.x + delta.x,
+            y: prev.y + delta.y,
           })
           isDraggingRef.current = true
-          const draggingCanvas = canvasRef.current
           if (draggingCanvas) setCanvasCursor(draggingCanvas, "grabbing")
           redrawRef.current?.()
         },
@@ -1117,7 +1132,9 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     function contextFor(): CanvasRenderingContext2D | null {
       if (!canvas) return null
       if (!mainCtx) {
-        mainCtx = canvas.getContext("2d", { alpha: false })
+        mainCtx = canvas.getContext("2d", {
+          alpha: transparentBackgroundRef.current,
+        })
         if (mainCtx) mainCtx.imageSmoothingQuality = "high"
       }
       return mainCtx
@@ -1128,7 +1145,9 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       const backingH = Math.round(hCss * dpr)
       if (!staticCanvas) {
         staticCanvas = document.createElement("canvas")
-        staticCtx = staticCanvas.getContext("2d", { alpha: false })
+        staticCtx = staticCanvas.getContext("2d", {
+          alpha: transparentBackgroundRef.current,
+        })
         if (staticCtx) staticCtx.imageSmoothingQuality = "high"
       }
       if (staticCanvas.width !== backingW || staticCanvas.height !== backingH) {
@@ -1326,8 +1345,12 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       rebuildLabels: boolean
     ) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.fillStyle = SPACE_FLAT_FILL
-      ctx.fillRect(0, 0, wCss, hCss)
+      if (transparentBackgroundRef.current) {
+        ctx.clearRect(0, 0, wCss, hCss)
+      } else {
+        ctx.fillStyle = SPACE_FLAT_FILL
+        ctx.fillRect(0, 0, wCss, hCss)
+      }
 
       if (rebuildLabels) labelRectById.clear()
       const overlay = bodyMeasureOverlayRef.current
@@ -1798,7 +1821,13 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
   return (
     <div
       ref={wrapperRef}
-      className="pointer-events-none fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] bg-[#020617]"
+      className={cn(
+        "pointer-events-none overflow-hidden",
+        embedded
+          ? "relative h-full w-full"
+          : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
+        transparentBackground ? "bg-transparent" : "bg-[#020617]"
+      )}
     >
       <canvas
         ref={canvasRef}

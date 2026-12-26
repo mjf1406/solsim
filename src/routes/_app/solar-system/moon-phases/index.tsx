@@ -12,7 +12,9 @@ import {
 } from "@tanstack/react-router"
 import { Pause, Play } from "lucide-react"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { moonPhasesPageExportTarget } from "@/lib/export/page-export-target"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { useMoonSkyView } from "@/hooks/use-moon-sky-view"
@@ -173,6 +175,13 @@ function MoonPhasesPage() {
   return (
     <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col gap-2 px-2 pt-2 pb-2 sm:gap-3 sm:px-4 sm:pt-4 sm:pb-4">
       <h1 className="sr-only">Moon phases</h1>
+      <PageExportHeaderButton
+        target={moonPhasesPageExportTarget({
+          orbit: orbiting,
+          day,
+          sky: view === "both" ? undefined : view,
+        })}
+      />
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         <MoonSkyViewToggle view={view} onViewChange={setView} />
         {orbiting ? (

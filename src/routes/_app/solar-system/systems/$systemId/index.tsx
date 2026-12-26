@@ -5,7 +5,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { CanvasBottomHudStack } from "@/components/solar-system/body-symbol-bar-shell"
+import { systemPageExportTarget } from "@/lib/export/page-export-target"
 import { ScaleControlSidebarPortal } from "@/components/scale/scale-control-sidebar-panel"
 import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -579,6 +581,12 @@ function PlanetarySystemPage() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="relative isolate min-h-[calc(100svh-var(--app-header-h))] w-full">
+        <PageExportHeaderButton
+          target={systemPageExportTarget({
+            slug: model.slug,
+            playing: !paused,
+          })}
+        />
         <PlanetarySystemCanvas
           systems={canvasSystems}
           filter={filter}

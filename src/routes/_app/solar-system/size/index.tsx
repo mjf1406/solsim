@@ -6,7 +6,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { sizePageExportTarget } from "@/lib/export/page-export-target"
 import { ScaleControlSidebarPortal } from "@/components/scale/scale-control-sidebar-panel"
 import { CanvasBottomHudStack } from "@/components/solar-system/body-symbol-bar-shell"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -772,6 +774,14 @@ function SolarSystemSizePage() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="relative isolate min-h-[calc(100svh-var(--app-header-h))] w-full">
+        <PageExportHeaderButton
+          target={sizePageExportTarget({
+            layout: layoutMode,
+            labels: labelMode,
+            body: selectedBodyId ?? undefined,
+            zoom: scale.pxPerKm,
+          })}
+        />
         <SizePageEducationNoticesSidebarContent />
         <SizeComparisonCanvas
           model={model}

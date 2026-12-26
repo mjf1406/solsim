@@ -10,6 +10,7 @@ import {
 } from "react"
 
 import { BODY_CLASS_STYLE } from "@/lib/constants"
+import { screenDeltaToLayoutCss } from "@/lib/pointer/canvas-client-xy"
 import {
   applyBodyTypePreset,
   filterSizeCanvasBodiesForDisplay,
@@ -346,8 +347,11 @@ export function OrbitsCanvas({
   orbitModel = "kepler",
   paused = true,
   simSpeedSecondsPerWallSecond = 86_400,
+  simTimeSec,
   centerOnBodyId = null,
   centerOnBodyToken = 0,
+  embedded = false,
+  transparentBackground = false,
 }: {
   model: SizePageModel
   json: SolarSystemJson
@@ -360,8 +364,12 @@ export function OrbitsCanvas({
   orbitModel?: OrbitPathModel
   paused?: boolean
   simSpeedSecondsPerWallSecond?: number
+  /** When paused, freeze the figure at this simulated time. */
+  simTimeSec?: number
   centerOnBodyId?: string | null
   centerOnBodyToken?: number
+  embedded?: boolean
+  transparentBackground?: boolean
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
@@ -379,7 +387,7 @@ export function OrbitsCanvas({
   retrogradeMoonIdsRef.current = retrogradeMoonIds
 
   const staticEntriesRef = useRef<StaticBodyEntry[]>([])
-  const simTimeSecRef = useRef(0)
+  const simTimeSecRef = useRef(simTimeSec ?? 0)
   const lastFrameRef = useRef<number | null>(null)
   const followBodyIdRef = useRef<string | null>(null)
 
@@ -408,6 +416,12 @@ export function OrbitsCanvas({
   useLayoutEffect(() => {
     pausedRef.current = paused
   }, [paused])
+
+  useLayoutEffect(() => {
+    if (paused && simTimeSec != null) {
+      simTimeSecRef.current = simTimeSec
+    }
+  }, [paused, simTimeSec])
 
   useLayoutEffect(() => {
     simSpeedRef.current = simSpeedSecondsPerWallSecond
@@ -719,9 +733,14 @@ export function OrbitsCanvas({
   const onPointerMove = useCallback((e: PointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current
     if (!drag?.active) return
+    const delta = screenDeltaToLayoutCss(
+      e.currentTarget,
+      e.clientX - drag.startX,
+      e.clientY - drag.startY
+    )
     setPanOffset({
-      x: drag.startPanX + (e.clientX - drag.startX),
-      y: drag.startPanY + (e.clientY - drag.startY),
+      x: drag.startPanX + delta.x,
+      y: drag.startPanY + delta.y,
     })
   }, [])
 
@@ -761,7 +780,13 @@ export function OrbitsCanvas({
   return (
     <div
       ref={wrapperRef}
-      className="fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] touch-none overflow-hidden bg-[#020617]"
+      className={cn(
+        "touch-none overflow-hidden",
+        embedded
+          ? "relative h-full w-full"
+          : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
+        transparentBackground ? "bg-transparent" : "bg-[#020617]"
+      )}
       aria-label="Top-down polar view of orbits around the Sun. Drag to pan; click a body, its label, or its orbit to select."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

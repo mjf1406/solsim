@@ -1,0 +1,87 @@
+import { Link } from "@tanstack/react-router"
+
+import { Button } from "@/components/ui/button"
+import { EXPORT_TOPIC_LABEL, type ExportCatalogItem } from "@/lib/export/types"
+
+import { ExportDownloadButton } from "./export-download-button"
+
+export function ExportCard({
+  item,
+  busy,
+  progress,
+  actionsDisabled,
+  onDownload,
+  onCopy,
+}: {
+  item: ExportCatalogItem
+  busy: boolean
+  progress: number
+  actionsDisabled: boolean
+  onDownload: () => void
+  onCopy?: () => void
+}) {
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
+      <div className="relative aspect-video overflow-hidden bg-[#020617]">
+        {item.artSrc ? (
+          <img
+            src={item.artSrc}
+            alt=""
+            className="h-full w-full object-contain p-6"
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <p className="font-heading text-sm font-medium text-slate-100">
+              {item.title}
+            </p>
+            <p className="text-xs text-slate-400">
+              {EXPORT_TOPIC_LABEL[item.topic]}
+              {item.kind === "animation" ? " animation" : " diagram"}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div>
+          <h2 className="font-heading text-base font-semibold">{item.title}</h2>
+          <p className="text-xs text-muted-foreground">
+            {item.kind === "animation" ? "Animation" : "Still image"}
+            {item.license === "by-sa-4.0"
+              ? " · CC BY-SA 4.0"
+              : " · CC BY-NC 4.0"}
+          </p>
+        </div>
+        <div className="mt-auto flex flex-wrap gap-2">
+          <ExportDownloadButton
+            busy={busy}
+            progress={progress}
+            disabled={actionsDisabled}
+            busyLabel={item.kind === "animation" ? undefined : "Preparing…"}
+            onClick={onDownload}
+          />
+          {onCopy ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={actionsDisabled}
+              onClick={onCopy}
+            >
+              Copy image
+            </Button>
+          ) : null}
+          {item.customizable ? (
+            <Button type="button" size="sm" variant="outline" asChild>
+              <Link
+                to="/teachers/diagrams/$itemId"
+                params={{ itemId: item.id }}
+              >
+                Customize
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  )
+}

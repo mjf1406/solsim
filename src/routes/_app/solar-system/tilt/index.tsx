@@ -5,6 +5,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
+import { tiltPageExportTarget } from "@/lib/export/page-export-target"
 import {
   collectTiltBodies,
   overrideForSlider,
@@ -94,6 +96,13 @@ function TiltPage() {
 
   return (
     <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col overflow-hidden px-4 pt-4 pb-4">
+      <PageExportHeaderButton
+        target={tiltPageExportTarget({
+          body: selectedId ?? undefined,
+          sort,
+          tilts: search.tilts,
+        })}
+      />
       <h1 className="sr-only">Axial tilt</h1>
       <TiltLessonSidebar body={selected} overrides={overrides} view="compare" />
       <TiltControlsSidebar

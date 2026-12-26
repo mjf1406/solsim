@@ -13,7 +13,9 @@ import {
 } from "@tanstack/react-router"
 import { Pause, Play } from "lucide-react"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { seasonsPageExportTarget } from "@/lib/export/page-export-target"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { EARTH_REFERENCE_TILT_DEG } from "@/lib/solar-system/tilt/focus-sun-beams"
@@ -156,6 +158,9 @@ function SeasonsPage() {
   return (
     <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col gap-2 px-2 pt-2 pb-2 sm:gap-3 sm:px-4 sm:pt-4 sm:pb-4">
       <h1 className="sr-only">Seasons</h1>
+      <PageExportHeaderButton
+        target={seasonsPageExportTarget({ orbit: orbiting, day })}
+      />
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         {orbiting ? (
           <div className="flex min-w-56 flex-1 items-center gap-2">

@@ -28,6 +28,8 @@ import { Route as AppSolarSystemSizeIndexRouteImport } from './routes/_app/solar
 import { Route as AppSolarSystemTiltIndexRouteImport } from './routes/_app/solar-system/tilt/index'
 import { Route as WebSolarSystemScaleIndexRouteImport } from './routes/_web/solar-system/scale/index'
 import { Route as WebTeachersClassroomDemosIndexRouteImport } from './routes/_web/teachers/classroom-demos/index'
+import { Route as WebTeachersDiagramsIndexRouteImport } from './routes/_web/teachers/diagrams/index'
+import { Route as WebTeachersDiagramsItemIdRouteImport } from './routes/_web/teachers/diagrams/$itemId'
 import { Route as WebTeachersScalePrintsIndexRouteImport } from './routes/_web/teachers/scale-prints/index'
 import { Route as AppSolarSystemSystemsSystemIdIndexRouteImport } from './routes/_app/solar-system/systems/$systemId/index'
 
@@ -132,6 +134,18 @@ const WebTeachersClassroomDemosIndexRoute =
     path: '/teachers/classroom-demos/',
     getParentRoute: () => WebRouteRoute,
   } as any)
+const WebTeachersDiagramsIndexRoute =
+  WebTeachersDiagramsIndexRouteImport.update({
+    id: '/teachers/diagrams/',
+    path: '/teachers/diagrams/',
+    getParentRoute: () => WebRouteRoute,
+  } as any)
+const WebTeachersDiagramsItemIdRoute =
+  WebTeachersDiagramsItemIdRouteImport.update({
+    id: '/teachers/diagrams/$itemId',
+    path: '/teachers/diagrams/$itemId',
+    getParentRoute: () => WebRouteRoute,
+  } as any)
 const WebTeachersScalePrintsIndexRoute =
   WebTeachersScalePrintsIndexRouteImport.update({
     id: '/teachers/scale-prints/',
@@ -151,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/loading/': typeof WebLoadingIndexRoute
   '/teacher/': typeof WebTeacherIndexRoute
   '/teachers/': typeof WebTeachersIndexRoute
+  '/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
   '/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
   '/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
   '/solar-system/data/': typeof AppSolarSystemDataIndexRoute
@@ -163,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/solar-system/tilt/': typeof AppSolarSystemTiltIndexRoute
   '/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
   '/teachers/classroom-demos/': typeof WebTeachersClassroomDemosIndexRoute
+  '/teachers/diagrams/': typeof WebTeachersDiagramsIndexRoute
   '/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
   '/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
@@ -172,6 +188,7 @@ export interface FileRoutesByTo {
   '/loading': typeof WebLoadingIndexRoute
   '/teacher': typeof WebTeacherIndexRoute
   '/teachers': typeof WebTeachersIndexRoute
+  '/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
   '/lessons/moon-phases': typeof AppLessonsMoonPhasesIndexRoute
   '/lessons/seasons': typeof AppLessonsSeasonsIndexRoute
   '/solar-system/data': typeof AppSolarSystemDataIndexRoute
@@ -184,6 +201,7 @@ export interface FileRoutesByTo {
   '/solar-system/tilt': typeof AppSolarSystemTiltIndexRoute
   '/solar-system/scale': typeof WebSolarSystemScaleIndexRoute
   '/teachers/classroom-demos': typeof WebTeachersClassroomDemosIndexRoute
+  '/teachers/diagrams': typeof WebTeachersDiagramsIndexRoute
   '/teachers/scale-prints': typeof WebTeachersScalePrintsIndexRoute
   '/solar-system/systems/$systemId': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
@@ -196,6 +214,7 @@ export interface FileRoutesById {
   '/_web/loading/': typeof WebLoadingIndexRoute
   '/_web/teacher/': typeof WebTeacherIndexRoute
   '/_web/teachers/': typeof WebTeachersIndexRoute
+  '/_web/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
   '/_app/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
   '/_app/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
   '/_app/solar-system/data/': typeof AppSolarSystemDataIndexRoute
@@ -208,6 +227,7 @@ export interface FileRoutesById {
   '/_app/solar-system/tilt/': typeof AppSolarSystemTiltIndexRoute
   '/_web/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
   '/_web/teachers/classroom-demos/': typeof WebTeachersClassroomDemosIndexRoute
+  '/_web/teachers/diagrams/': typeof WebTeachersDiagramsIndexRoute
   '/_web/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
   '/_app/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
@@ -219,6 +239,7 @@ export interface FileRouteTypes {
     | '/loading/'
     | '/teacher/'
     | '/teachers/'
+    | '/teachers/diagrams/$itemId'
     | '/lessons/moon-phases/'
     | '/lessons/seasons/'
     | '/solar-system/data/'
@@ -231,6 +252,7 @@ export interface FileRouteTypes {
     | '/solar-system/tilt/'
     | '/solar-system/scale/'
     | '/teachers/classroom-demos/'
+    | '/teachers/diagrams/'
     | '/teachers/scale-prints/'
     | '/solar-system/systems/$systemId/'
   fileRoutesByTo: FileRoutesByTo
@@ -240,6 +262,7 @@ export interface FileRouteTypes {
     | '/loading'
     | '/teacher'
     | '/teachers'
+    | '/teachers/diagrams/$itemId'
     | '/lessons/moon-phases'
     | '/lessons/seasons'
     | '/solar-system/data'
@@ -252,6 +275,7 @@ export interface FileRouteTypes {
     | '/solar-system/tilt'
     | '/solar-system/scale'
     | '/teachers/classroom-demos'
+    | '/teachers/diagrams'
     | '/teachers/scale-prints'
     | '/solar-system/systems/$systemId'
   id:
@@ -263,6 +287,7 @@ export interface FileRouteTypes {
     | '/_web/loading/'
     | '/_web/teacher/'
     | '/_web/teachers/'
+    | '/_web/teachers/diagrams/$itemId'
     | '/_app/lessons/moon-phases/'
     | '/_app/lessons/seasons/'
     | '/_app/solar-system/data/'
@@ -275,6 +300,7 @@ export interface FileRouteTypes {
     | '/_app/solar-system/tilt/'
     | '/_web/solar-system/scale/'
     | '/_web/teachers/classroom-demos/'
+    | '/_web/teachers/diagrams/'
     | '/_web/teachers/scale-prints/'
     | '/_app/solar-system/systems/$systemId/'
   fileRoutesById: FileRoutesById
@@ -419,6 +445,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebTeachersClassroomDemosIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
+    '/_web/teachers/diagrams/': {
+      id: '/_web/teachers/diagrams/'
+      path: '/teachers/diagrams'
+      fullPath: '/teachers/diagrams/'
+      preLoaderRoute: typeof WebTeachersDiagramsIndexRouteImport
+      parentRoute: typeof WebRouteRoute
+    }
+    '/_web/teachers/diagrams/$itemId': {
+      id: '/_web/teachers/diagrams/$itemId'
+      path: '/teachers/diagrams/$itemId'
+      fullPath: '/teachers/diagrams/$itemId'
+      preLoaderRoute: typeof WebTeachersDiagramsItemIdRouteImport
+      parentRoute: typeof WebRouteRoute
+    }
     '/_web/teachers/scale-prints/': {
       id: '/_web/teachers/scale-prints/'
       path: '/teachers/scale-prints'
@@ -475,8 +515,10 @@ interface WebRouteRouteChildren {
   WebLoadingIndexRoute: typeof WebLoadingIndexRoute
   WebTeacherIndexRoute: typeof WebTeacherIndexRoute
   WebTeachersIndexRoute: typeof WebTeachersIndexRoute
+  WebTeachersDiagramsItemIdRoute: typeof WebTeachersDiagramsItemIdRoute
   WebSolarSystemScaleIndexRoute: typeof WebSolarSystemScaleIndexRoute
   WebTeachersClassroomDemosIndexRoute: typeof WebTeachersClassroomDemosIndexRoute
+  WebTeachersDiagramsIndexRoute: typeof WebTeachersDiagramsIndexRoute
   WebTeachersScalePrintsIndexRoute: typeof WebTeachersScalePrintsIndexRoute
 }
 
@@ -486,8 +528,10 @@ const WebRouteRouteChildren: WebRouteRouteChildren = {
   WebLoadingIndexRoute: WebLoadingIndexRoute,
   WebTeacherIndexRoute: WebTeacherIndexRoute,
   WebTeachersIndexRoute: WebTeachersIndexRoute,
+  WebTeachersDiagramsItemIdRoute: WebTeachersDiagramsItemIdRoute,
   WebSolarSystemScaleIndexRoute: WebSolarSystemScaleIndexRoute,
   WebTeachersClassroomDemosIndexRoute: WebTeachersClassroomDemosIndexRoute,
+  WebTeachersDiagramsIndexRoute: WebTeachersDiagramsIndexRoute,
   WebTeachersScalePrintsIndexRoute: WebTeachersScalePrintsIndexRoute,
 }
 

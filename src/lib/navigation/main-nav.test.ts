@@ -51,7 +51,11 @@ describe("mainNav", () => {
   })
 
   it("lists teacher pages", () => {
-    expect(groupLabels("Teachers")).toEqual(["Scale prints", "Classroom demos"])
+    expect(groupLabels("Teachers")).toEqual([
+      "Scale prints",
+      "Classroom demos",
+      "Diagrams",
+    ])
   })
 
   it("lists a Lessons group with the seasons and moon phases lessons", () => {

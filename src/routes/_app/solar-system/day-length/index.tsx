@@ -5,6 +5,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
+import { dayLengthPageExportTarget } from "@/lib/export/page-export-target"
 import {
   buildDayLengthModel,
   resolveDayLengthBodyId,
@@ -92,6 +94,9 @@ function DayLengthPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden px-4 pt-4 pb-4">
+      <PageExportHeaderButton
+        target={dayLengthPageExportTarget({ playing: !paused })}
+      />
       <h1 className="sr-only">Day length</h1>
       <DayLengthLessonSidebar
         body={selected}

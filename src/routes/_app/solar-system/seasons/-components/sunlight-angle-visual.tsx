@@ -44,6 +44,7 @@ function SunlightBeamFigure({
   compact = false,
   floating = false,
   pulseSize = false,
+  fillStage = false,
   onAngleChange,
 }: {
   angleDeg: number
@@ -51,6 +52,8 @@ function SunlightBeamFigure({
   floating?: boolean
   /** Step 4. Grow and glow the lit-ground number after Show the answer. */
   pulseSize?: boolean
+  /** Export stage. Let the beam figure grow with the frame. */
+  fillStage?: boolean
   /** Step 5. Drag on the diagram to set the angle from straight down. */
   onAngleChange?: (angleDeg: number) => void
 }) {
@@ -129,11 +132,15 @@ function SunlightBeamFigure({
       className={
         floating
           ? "h-full w-full in-data-[layout=bottom]:h-16"
-          : compact
-            ? "h-36 w-full"
-            : canDrag
-              ? "h-72 w-full cursor-grab touch-none select-none active:cursor-grabbing"
-              : "h-72 w-full"
+          : fillStage
+            ? canDrag
+              ? "h-full min-h-0 w-full flex-1 cursor-grab touch-none select-none active:cursor-grabbing"
+              : "h-full min-h-0 w-full flex-1"
+            : compact
+              ? "h-36 w-full"
+              : canDrag
+                ? "h-72 w-full cursor-grab touch-none select-none active:cursor-grabbing"
+                : "h-72 w-full"
       }
       role="img"
       tabIndex={canDrag ? 0 : undefined}
@@ -295,12 +302,15 @@ export function SunlightCompare({
   compact = false,
   floating = false,
   pulseSizes = false,
+  fillStage = false,
 }: {
   compact?: boolean
   /** Step 6–7. Small cards over the seasons canvas. */
   floating?: boolean
   /** Step 4. Pulse 100 and 174 after Show the answer. */
   pulseSizes?: boolean
+  /** Export stage. Stretch the cards and beam figures across the frame. */
+  fillStage?: boolean
 }) {
   const heading = floating
     ? "font-heading text-lg font-semibold tracking-tight in-data-[layout=bottom]:text-[11px] in-data-[layout=bottom]:leading-tight"
@@ -309,22 +319,28 @@ export function SunlightCompare({
       : "font-heading text-4xl font-semibold tracking-tight"
   const section = floating
     ? "flex min-h-0 flex-col gap-1 overflow-hidden rounded-xl border border-white/15 bg-[#0f172a]/90 p-3 text-white shadow-lg backdrop-blur-sm in-data-[layout=bottom]:min-w-0 in-data-[layout=bottom]:gap-0.5 in-data-[layout=bottom]:p-1.5"
-    : compact
-      ? "flex flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground"
-      : "flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground"
+    : fillStage
+      ? compact
+        ? "flex min-h-0 flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground"
+        : "flex min-h-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground"
+      : compact
+        ? "flex flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground"
+        : "flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground"
 
   return (
     <div
       className={
         floating
           ? "grid h-full min-h-0 grid-rows-2 gap-2 in-data-[layout=bottom]:h-auto in-data-[layout=bottom]:grid-cols-2 in-data-[layout=bottom]:grid-rows-1 in-data-[layout=bottom]:gap-1.5"
-          : compact
-            ? "grid grid-cols-2 gap-2"
-            : "grid gap-4 md:grid-cols-2"
+          : fillStage
+            ? "grid h-full min-h-0 w-full grid-cols-2 gap-4"
+            : compact
+              ? "grid grid-cols-2 gap-2"
+              : "grid gap-4 md:grid-cols-2"
       }
     >
       <section className={section}>
-        <div className={floating ? "min-w-0" : "min-w-0 flex-1"}>
+        <div className={floating || fillStage ? "min-w-0" : "min-w-0 flex-1"}>
           <h2 className={heading}>Direct sunlight</h2>
           <CardDetail
             compact={compact}
@@ -336,19 +352,22 @@ export function SunlightCompare({
           className={
             floating
               ? "min-h-0 flex-1 in-data-[layout=bottom]:flex-none"
-              : undefined
+              : fillStage
+                ? "flex min-h-0 flex-1"
+                : undefined
           }
         >
           <SunlightBeamFigure
             compact={compact}
             floating={floating}
+            fillStage={fillStage}
             pulseSize={pulseSizes}
             angleDeg={DIRECT_SUN_DEG}
           />
         </div>
       </section>
       <section className={section}>
-        <div className={floating ? "min-w-0" : "min-w-0 flex-1"}>
+        <div className={floating || fillStage ? "min-w-0" : "min-w-0 flex-1"}>
           <h2 className={heading}>Indirect sunlight</h2>
           <CardDetail
             compact={compact}
@@ -360,12 +379,15 @@ export function SunlightCompare({
           className={
             floating
               ? "min-h-0 flex-1 in-data-[layout=bottom]:flex-none"
-              : undefined
+              : fillStage
+                ? "flex min-h-0 flex-1"
+                : undefined
           }
         >
           <SunlightBeamFigure
             compact={compact}
             floating={floating}
+            fillStage={fillStage}
             pulseSize={pulseSizes}
             angleDeg={INDIRECT_SUN_DEG}
           />
@@ -376,14 +398,36 @@ export function SunlightCompare({
 }
 
 /** Step 5. Drag the angle and watch the lit-ground number grow. */
-export function SunlightAngleVisual() {
-  const [angleDeg, setAngleDeg] = useState(DIRECT_SUN_DEG)
+export function SunlightAngleVisual({
+  angleDeg: angleDegProp,
+  onAngleChange,
+  showChrome = true,
+  fillStage = false,
+}: {
+  angleDeg?: number
+  onAngleChange?: (angleDeg: number) => void
+  showChrome?: boolean
+  /** Export stage. Stretch the figure across the frame. */
+  fillStage?: boolean
+} = {}) {
+  const [internalAngleDeg, setInternalAngleDeg] = useState(DIRECT_SUN_DEG)
+  const angleDeg = angleDegProp ?? internalAngleDeg
+  const setAngleDeg = (next: number) => {
+    if (angleDegProp == null) setInternalAngleDeg(next)
+    onAngleChange?.(next)
+  }
   const size = litGroundSize(angleDeg)
   const direct = litGroundSize(DIRECT_SUN_DEG)
   const indirectActive = angleDeg >= INDIRECT_SUNLIGHT_FROM_DEG
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      className={
+        fillStage
+          ? "flex h-full min-h-0 w-full flex-col gap-4"
+          : "flex flex-col gap-4"
+      }
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">Lit ground right now</p>
@@ -396,45 +440,57 @@ export function SunlightAngleVisual() {
           light stays the same.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={indirectActive ? "outline" : "default"}
-          aria-pressed={!indirectActive}
-          onClick={() => setAngleDeg(DIRECT_SUN_DEG)}
-        >
-          Direct
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={indirectActive ? "default" : "outline"}
-          aria-pressed={indirectActive}
-          onClick={() => setAngleDeg(INDIRECT_SUN_DEG)}
-        >
-          Indirect
-        </Button>
-        <div className="min-w-40 flex-1">
-          <Slider
-            aria-label="Angle of the sunlight from straight down"
-            min={0}
-            max={SUNLIGHT_ANGLE_MAX_DEG}
-            step={1}
-            value={[angleDeg]}
-            onValueChange={(value) => {
-              const next = value[0]
-              if (next == null) return
-              setAngleDeg(next)
-            }}
-          />
+      {showChrome ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={indirectActive ? "outline" : "default"}
+            aria-pressed={!indirectActive}
+            onClick={() => setAngleDeg(DIRECT_SUN_DEG)}
+          >
+            Direct
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={indirectActive ? "default" : "outline"}
+            aria-pressed={indirectActive}
+            onClick={() => setAngleDeg(INDIRECT_SUN_DEG)}
+          >
+            Indirect
+          </Button>
+          <div className="min-w-40 flex-1">
+            <Slider
+              aria-label="Angle of the sunlight from straight down"
+              min={0}
+              max={SUNLIGHT_ANGLE_MAX_DEG}
+              step={1}
+              value={[angleDeg]}
+              onValueChange={(value) => {
+                const next = value[0]
+                if (next == null) return
+                setAngleDeg(next)
+              }}
+            />
+          </div>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {angleDeg}° from straight down
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {angleDeg}° from straight down
-        </p>
-      </div>
-      <div className="overflow-hidden rounded-xl border bg-card text-card-foreground">
-        <SunlightBeamFigure angleDeg={angleDeg} onAngleChange={setAngleDeg} />
+      ) : null}
+      <div
+        className={
+          fillStage
+            ? "flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card text-card-foreground"
+            : "overflow-hidden rounded-xl border bg-card text-card-foreground"
+        }
+      >
+        <SunlightBeamFigure
+          angleDeg={angleDeg}
+          fillStage={fillStage}
+          onAngleChange={showChrome ? setAngleDeg : undefined}
+        />
       </div>
     </div>
   )

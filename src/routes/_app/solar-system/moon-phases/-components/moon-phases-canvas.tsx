@@ -26,6 +26,10 @@ import {
 } from "@/lib/solar-system/moon/moon-phases-layout"
 import { moonSkyViewFooter } from "@/lib/solar-system/moon/moon-sky-view"
 import { moonDirectionTeachCaptions } from "@/lib/solar-system/moon/moon-phases-wizard"
+import {
+  getCanvasLocalCssPoint,
+  getLayoutCssSize,
+} from "@/lib/pointer/canvas-client-xy"
 
 import { EarthViewInset } from "./earth-view-inset"
 import { EarthViewMoons } from "./earth-view-moons"
@@ -64,6 +68,7 @@ export function MoonPhasesCanvas({
   hoveredSlots = [],
   onPickSlot,
   skyView = "both",
+  transparentBackground = false,
 }: {
   view: MoonPhasesCanvasView
   day: number
@@ -87,6 +92,7 @@ export function MoonPhasesCanvas({
   hoveredSlots?: readonly MoonPhaseId[]
   onPickSlot?: (slotId: MoonPhaseId) => void
   skyView?: MoonSkyView
+  transparentBackground?: boolean
 }) {
   const reactId = useId().replace(/:/g, "")
   const frameRef = useRef<HTMLDivElement>(null)
@@ -97,8 +103,7 @@ export function MoonPhasesCanvas({
     const el = frameRef.current
     if (!el) return
     const update = () => {
-      const rect = el.getBoundingClientRect()
-      setBox({ width: rect.width, height: rect.height })
+      setBox(getLayoutCssSize(el))
     }
     update()
     const observer = new ResizeObserver(update)
@@ -119,22 +124,23 @@ export function MoonPhasesCanvas({
           showOrbitLabels,
         })
       : null
+  const frameFill = transparentBackground ? "bg-transparent" : "bg-[#020617]"
   const frameClass = fillParent
-    ? "relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+    ? `relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
     : fillFrame
-      ? "relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
-      : "relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl bg-[#020617] text-white"
+      ? `relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
+      : `relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
 
   const seekFromPointer = (event: PointerEvent<HTMLDivElement>) => {
     if (!allowSeek || !onDayChange || view !== "orbit") return
     if (!layout || layout.kind !== "orbit") return
     const frame = frameRef.current
     if (!frame) return
-    const rect = frame.getBoundingClientRect()
+    const point = getCanvasLocalCssPoint(frame, event.clientX, event.clientY)
     onDayChange(
       dayFromMoonOrbitPointer(
-        event.clientX - rect.left,
-        event.clientY - rect.top,
+        point.x,
+        point.y,
         layout.cx,
         layout.cy,
         layout.rx,

@@ -157,6 +157,7 @@ export function DayLengthGrid({
   lineupToken,
   selectedId,
   onSelect,
+  simTimeSec,
 }: {
   bodies: DayLengthBody[]
   paused: boolean
@@ -164,10 +165,12 @@ export function DayLengthGrid({
   lineupToken: number
   selectedId: string | null
   onSelect: (id: string) => void
+  /** When paused, freeze the disks at this simulated time. */
+  simTimeSec?: number
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const nodesRef = useRef(new Map<string, DiskNodes>())
-  const timeRef = useRef(0)
+  const timeRef = useRef(simTimeSec ?? 0)
   const bodiesRef = useRef(bodies)
   bodiesRef.current = bodies
   const appliedLineup = useRef(lineupToken)
@@ -203,6 +206,8 @@ export function DayLengthGrid({
     if (appliedLineup.current !== lineupToken) {
       timeRef.current = 0
       appliedLineup.current = lineupToken
+    } else if (paused && simTimeSec != null) {
+      timeRef.current = simTimeSec
     }
 
     const paint = (timeSec: number) => {
@@ -227,7 +232,7 @@ export function DayLengthGrid({
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [bodies, lineupToken, paused, simSecondsPerWallSecond])
+  }, [bodies, lineupToken, paused, simSecondsPerWallSecond, simTimeSec])
 
   if (bodies.length === 0) {
     return (

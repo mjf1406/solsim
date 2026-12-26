@@ -6,7 +6,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 
+import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { seasonsLessonExportTarget } from "@/lib/export/page-export-target"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
@@ -339,6 +341,7 @@ function SeasonsLessonPage() {
       className={`min-h-[calc(100svh-var(--app-header-h))] w-full px-4 pt-4 pb-8${shaking ? " seasons-page-shake" : ""}`}
     >
       <h1 className="sr-only">Seasons lesson</h1>
+      <PageExportHeaderButton target={seasonsLessonExportTarget(step)} />
       <div className="relative">
         {(step === 9 || step === 10 || step === 11) && selected ? (
           <div
