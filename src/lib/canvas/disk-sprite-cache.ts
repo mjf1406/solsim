@@ -283,7 +283,64 @@ function diskSourceCrop(image: CanvasImageSource): DiskSourceCrop | null {
   return centeredSquareSourceCrop(size.width, size.height)
 }
 
-/** Draws a disk source into a square dest, cropping a non-square bitmap first. */
+function createSpriteCanvas(width: number, height: number): SpriteCanvas {
+  if (typeof OffscreenCanvas !== "undefined") {
+    return new OffscreenCanvas(width, height)
+  }
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  return canvas
+}
+
+function spriteCanvasContext(
+  canvas: SpriteCanvas
+): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null {
+  return canvas.getContext("2d")
+}
+
+/**
+ * Rasterizes a disk source onto a square bitmap.
+ * The SVG is drawn with 4-argument `drawImage` at its intrinsic size, then a
+ * non-square raster is cropped to the centered square. Sprite baking then
+ * draws from that bitmap instead of the live SVG.
+ */
+export function rasterizeDiskSource(
+  image: CanvasImageSource
+): SpriteCanvas | null {
+  const size = diskSourceSize(image)
+  if (!size) return null
+
+  const raster = createSpriteCanvas(size.width, size.height)
+  const rasterCtx = spriteCanvasContext(raster)
+  if (!rasterCtx) return null
+  rasterCtx.drawImage(image, 0, 0, size.width, size.height)
+
+  if (size.width === size.height) return raster
+
+  const crop = centeredSquareSourceCrop(size.width, size.height)
+  if (!crop) return null
+  const square = createSpriteCanvas(crop.sSize, crop.sSize)
+  const squareCtx = spriteCanvasContext(square)
+  if (!squareCtx) return null
+  squareCtx.drawImage(
+    raster,
+    crop.sx,
+    crop.sy,
+    crop.sSize,
+    crop.sSize,
+    0,
+    0,
+    crop.sSize,
+    crop.sSize
+  )
+  return square
+}
+
+/**
+ * Draws a square disk bitmap into a square dest.
+ * Falls back to cropping the live source when rasterizing is unavailable.
+ */
 function drawDiskSource(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   image: CanvasImageSource,
@@ -291,6 +348,11 @@ function drawDiskSource(
   dy: number,
   dSize: number
 ): void {
+  const size = diskSourceSize(image)
+  if (size && size.width === size.height) {
+    ctx.drawImage(image, dx, dy, dSize, dSize)
+    return
+  }
   const crop = diskSourceCrop(image)
   if (crop) {
     ctx.drawImage(
@@ -309,22 +371,13 @@ function drawDiskSource(
   ctx.drawImage(image, dx, dy, dSize, dSize)
 }
 
-function createSpriteCanvas(width: number, height: number): SpriteCanvas {
-  if (typeof OffscreenCanvas !== "undefined") {
-    return new OffscreenCanvas(width, height)
-  }
-  const canvas = document.createElement("canvas")
-  canvas.width = width
-  canvas.height = height
-  return canvas
-}
-
 /**
  * One circular bitmap per image URL and bucket size. Drawing the bitmap
  * skips clipping and re-rasterizing the source SVG on later frames.
  */
 export class DiskSpriteCache {
   private readonly sprites = new Map<string, SpriteCanvas>()
+  private readonly sources = new Map<string, SpriteCanvas>()
   private readonly order: string[] = []
   private bytes = 0
 
@@ -342,7 +395,7 @@ export class DiskSpriteCache {
       ctx.beginPath()
       ctx.arc(bucketSize / 2, bucketSize / 2, bucketSize / 2, 0, Math.PI * 2)
       ctx.clip()
-      drawDiskSource(ctx, image, 0, 0, bucketSize)
+      drawDiskSource(ctx, this.squareSource(src, image), 0, 0, bucketSize)
     }
 
     this.sprites.set(key, canvas)
@@ -398,7 +451,7 @@ export class DiskSpriteCache {
       ctx.clip()
       drawDiskSource(
         ctx,
-        image,
+        this.squareSource(src, image),
         -bakeL * pixelScale,
         -bakeT * pixelScale,
         diameterPx * pixelScale
@@ -414,8 +467,22 @@ export class DiskSpriteCache {
 
   clear(): void {
     this.sprites.clear()
+    this.sources.clear()
     this.order.length = 0
     this.bytes = 0
+  }
+
+  private squareSource(
+    src: string,
+    image: CanvasImageSource
+  ): CanvasImageSource {
+    const cached = this.sources.get(src)
+    if (cached) return cached
+    const square = rasterizeDiskSource(image)
+    if (!square) return image
+    this.sources.set(src, square)
+    this.bytes += square.width * square.height * 4
+    return square
   }
 
   private touch(key: string): void {

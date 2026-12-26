@@ -55,6 +55,17 @@ describe("centeredSquareSourceCrop", () => {
     expect(centeredSquareSourceCrop(0, 150)).toBeNull()
     expect(centeredSquareSourceCrop(300, Number.NaN)).toBeNull()
   })
+
+  it("leaves a square source unchanged for raster baking", () => {
+    const crop = centeredSquareSourceCrop(512, 512)
+    expect(crop).toEqual({ sx: 0, sy: 0, sSize: 512 })
+    expect(crop?.sSize).toBe(512)
+  })
+
+  it("maps a non-square raster to the centered square", () => {
+    expect(centeredSquareSourceCrop(300, 150)?.sSize).toBe(150)
+    expect(centeredSquareSourceCrop(150, 300)?.sSize).toBe(150)
+  })
 })
 
 describe("computeVisibleDiskBlit", () => {

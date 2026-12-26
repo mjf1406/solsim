@@ -41,6 +41,8 @@ describe("computeSizeLayout", () => {
     })
     expect(map.get("star:10")!.cx).toBeLessThan(map.get("planet:1")!.cx)
     expect(map.get("planet:1")!.cx).toBeLessThan(map.get("planet:2")!.cx)
+    expect(map.get("star:10")!.cy).toBeCloseTo(map.get("planet:1")!.cy)
+    expect(map.get("planet:1")!.cy).toBeCloseTo(map.get("planet:2")!.cy)
   })
 
   it("keeps a moon to the right of its planet without overlapping the disk", () => {
@@ -84,6 +86,7 @@ describe("computeSizeLayout", () => {
     expect(map.get("planet:1")!.cx).toBeGreaterThan(
       inset.left + OVERSIZED_DISK_VISIBLE_ARC_PX
     )
+    expect(sun.cy).toBeCloseTo(map.get("planet:1")!.cy)
   })
 
   it("orders orbit mode by distance from the Sun, not by size", () => {
