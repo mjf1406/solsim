@@ -5,7 +5,10 @@ export type OrbitPathModel = "circle" | "kepler"
 export type OrbitPathSampleKm = { xKm: number; yKm: number }
 
 export type OrbitPath = {
-  /** Closed loop of world-space samples in km (top-down: +x right, +y down). */
+  /**
+   * Closed loop of world-space samples in km (top-down: +x right, +y down).
+   * Increasing the path parameter moves counterclockwise.
+   */
   samplePathKm(steps: number): OrbitPathSampleKm[]
   /** Position at fractional path parameter f in [0, 1). */
   positionAtFractionKm(f: number): OrbitPathSampleKm
@@ -22,7 +25,7 @@ function sampleCircleKm(
     const t = (i / n) * Math.PI * 2 + phaseRad
     out.push({
       xKm: radiusKm * Math.cos(t),
-      yKm: radiusKm * Math.sin(t),
+      yKm: -radiusKm * Math.sin(t),
     })
   }
   return out
@@ -42,7 +45,7 @@ export function circularOrbitPath(opts: {
       const t = f * Math.PI * 2 + phaseRad
       return {
         xKm: radiusKm * Math.cos(t),
-        yKm: radiusKm * Math.sin(t),
+        yKm: -radiusKm * Math.sin(t),
       }
     },
   }
@@ -89,7 +92,8 @@ export function keplerOrbitPath(opts: {
       ? Math.min(0.999, Math.max(0, opts.eccentricity))
       : 0
   const phaseRad = opts.phaseRad ?? 0
-  const omega = opts.argOfPerihelionRad ?? 0
+  const omega =
+    (opts.argOfPerihelionRad ?? 0) + (opts.longitudeOfAscendingNodeRad ?? 0)
 
   if (e < 1e-6) {
     return circularOrbitPath({ radiusKm: a, phaseRad })
@@ -104,7 +108,7 @@ export function keplerOrbitPath(opts: {
     const y = semiMinor * Math.sin(anomaly)
     return {
       xKm: x * cosOmega - y * sinOmega,
-      yKm: x * sinOmega + y * cosOmega,
+      yKm: -(x * sinOmega + y * cosOmega),
     }
   }
 
@@ -124,8 +128,28 @@ export function keplerOrbitPath(opts: {
   }
 }
 
+function degToRad(value: number | null | undefined): number | null {
+  if (value == null || !Number.isFinite(value)) return null
+  return (value * Math.PI) / 180
+}
+
+/** Snapshot mean anomaly at epoch, in radians. */
+export function epochMeanAnomalyRad(body: DistanceBody): number | null {
+  return degToRad(body.raw?.elements?.mean_anomaly_deg)
+}
+
+/**
+ * Direction of periapsis in the top-down ecliptic view.
+ * Longitude of periapsis is the node plus the argument of periapsis.
+ */
+export function periapsisLongitudeRad(body: DistanceBody): number {
+  const peri = degToRad(body.raw?.elements?.peri_deg) ?? 0
+  const node = degToRad(body.raw?.elements?.node_deg) ?? 0
+  return peri + node
+}
+
 /** Stable phase per body so markers don't stack at the same angle. */
-function defaultPhaseRad(body: DistanceBody): number {
+export function defaultPhaseRad(body: DistanceBody): number {
   let h = 0
   const s = body.canvasId
   for (let i = 0; i < s.length; i++) {
@@ -140,7 +164,6 @@ export function buildOrbitPathForBody(
 ): OrbitPath | null {
   if (body.kind === "star") return null
 
-  const phaseRad = defaultPhaseRad(body)
   const radiusKm =
     body.kind === "moon"
       ? (body.semiMajorAxisKm ?? body.moonOrbitKm)
@@ -156,9 +179,11 @@ export function buildOrbitPathForBody(
     return keplerOrbitPath({
       semiMajorAxisKm: radiusKm,
       eccentricity: e,
-      phaseRad,
+      argOfPerihelionRad: degToRad(body.raw?.elements?.peri_deg),
+      longitudeOfAscendingNodeRad: degToRad(body.raw?.elements?.node_deg),
+      phaseRad: 0,
     })
   }
 
-  return circularOrbitPath({ radiusKm, phaseRad })
+  return circularOrbitPath({ radiusKm, phaseRad: 0 })
 }

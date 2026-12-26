@@ -75,7 +75,9 @@ function TimeControlsCollapsibleSection({
               variant="default"
               size="icon-sm"
               className="shrink-0"
-              aria-label={paused ? "Play orbit animation" : "Pause orbit animation"}
+              aria-label={
+                paused ? "Play orbit animation" : "Pause orbit animation"
+              }
               aria-pressed={!paused}
               onClick={(e) => {
                 e.preventDefault()
@@ -129,7 +131,7 @@ function TimeControlsCollapsibleSection({
               orbits. Orbital speed follows Kepler&apos;s third law from each
               body&apos;s semi-major axis.
             </p>
-            <p className="mt-2 text-xs tabular-nums text-sidebar-foreground/70">
+            <p className="mt-2 text-xs text-sidebar-foreground/70 tabular-nums">
               Current rate:{" "}
               <span className="font-medium text-sidebar-foreground">
                 {preset.label}

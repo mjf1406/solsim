@@ -107,6 +107,34 @@ describe("posesAtSimTime", () => {
     expect(paused.hostSpinRad).toBe(0)
   })
 
+  it("moves a prograde moon counterclockwise and a retrograde moon the other way", () => {
+    const shared = {
+      hostRotationPeriodH: 24,
+      barycenterOffsetKm: 10,
+      primarySatelliteId: "moon",
+      barycenterEnabled: false,
+      revolutionEnabled: true,
+      rotationEnabled: false,
+      orbitModel: "circle" as const,
+      simTimeSec: 50,
+    }
+    const prograde = posesAtSimTime({
+      ...shared,
+      satellites: [moon],
+    })
+    const retrograde = posesAtSimTime({
+      ...shared,
+      satellites: [{ ...moon, retrograde: true }],
+    })
+    const progradeMoon = prograde.satellites.find((row) => row.id === "moon")!
+    const retrogradeMoon = retrograde.satellites.find(
+      (row) => row.id === "moon"
+    )!
+    expect(progradeMoon.yKm).toBeLessThan(0)
+    expect(retrogradeMoon.yKm).toBeGreaterThan(0)
+    expect(progradeMoon.xKm).toBeCloseTo(retrogradeMoon.xKm, 6)
+  })
+
   it("flags a low orbit that sits inside an enlarged host disk", () => {
     expect(
       anyOrbitInsideHostDisk({

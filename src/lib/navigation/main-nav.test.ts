@@ -19,15 +19,33 @@ describe("mainNav", () => {
     expect(groupLabels("Concepts")).toEqual([
       "Size",
       "Distance",
+      "Orbits",
       "Tilt",
       "Seasons",
+      "Moon phases",
       "Day length",
     ])
+    expect(
+      groupByLabel("Concepts")?.items.find((item) => item.label === "Orbits")
+    ).toEqual({
+      to: "/solar-system/orbits",
+      label: "Orbits",
+      search: { labels: "on" },
+    })
     expect(
       groupByLabel("Concepts")?.items.find((item) => item.label === "Seasons")
     ).toEqual({
       to: "/solar-system/seasons",
       label: "Seasons",
+      search: {},
+    })
+    expect(
+      groupByLabel("Concepts")?.items.find(
+        (item) => item.label === "Moon phases"
+      )
+    ).toEqual({
+      to: "/solar-system/moon-phases",
+      label: "Moon phases",
       search: {},
     })
   })
@@ -36,13 +54,22 @@ describe("mainNav", () => {
     expect(groupLabels("Teachers")).toEqual(["Scale prints", "Classroom demos"])
   })
 
-  it("lists a Lessons group with the seasons lesson", () => {
-    expect(groupLabels("Lessons")).toEqual(["Seasons"])
+  it("lists a Lessons group with the seasons and moon phases lessons", () => {
+    expect(groupLabels("Lessons")).toEqual(["Seasons", "Moon phases"])
     expect(
       groupByLabel("Lessons")?.items.find((item) => item.label === "Seasons")
     ).toEqual({
       to: "/lessons/seasons",
       label: "Seasons",
+      search: {},
+    })
+    expect(
+      groupByLabel("Lessons")?.items.find(
+        (item) => item.label === "Moon phases"
+      )
+    ).toEqual({
+      to: "/lessons/moon-phases",
+      label: "Moon phases",
       search: {},
     })
     expect(groupByLabel("Interactive lessons")).toBeUndefined()

@@ -26,6 +26,7 @@ import {
   type PlanetarySystemModel,
   type SystemSatelliteCategory,
 } from "@/lib/solar-system/systems/system-model"
+import { analyzeSystem } from "@/lib/solar-system/systems/system-science"
 import {
   isTidallyLocked,
   stablePhaseRad,
@@ -171,6 +172,9 @@ function poseSatellites(
 ) {
   const primaryId = model.barycenter.primaryMoonId
   const lockedId = mutuallyLockedPrimaryId(model)
+  const directionById = new Map(
+    analyzeSystem(model).moons.map((moon) => [moon.id, moon.direction])
+  )
   const satellites: PoseSatellite[] = []
   for (const satellite of model.satellites) {
     const localId = satelliteLocalId(satellite)
@@ -194,6 +198,7 @@ function poseSatellites(
       rotationPeriodH: satellite.rotationPeriodH,
       tidalLocked: satellite.tidalLocked,
       phaseRad: stablePhaseRad(localId),
+      retrograde: directionById.get(satellite.id) === "retrograde",
     })
   }
   return satellites

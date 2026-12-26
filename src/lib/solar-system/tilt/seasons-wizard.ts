@@ -328,7 +328,7 @@ const STEPS: SeasonWizardStep[] = [
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ", each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and in cities about halfway between them, like Seoul, New York, and Paris.",
+            text: ", each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and everywhere in between.",
           },
         ],
       },
@@ -378,7 +378,7 @@ const STEPS: SeasonWizardStep[] = [
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ' makes each hemisphere switch between them over the year. June and January are summer and winter. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.',
+            text: ' makes each hemisphere switch between them over the year. In June, the Northern Hemisphere has summer and the Southern Hemisphere has winter. In January, they switch. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.',
           },
         ],
       },
@@ -392,7 +392,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "June and January are summer and winter. March and September are spring and fall. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you.",
+            text: "In June the north has summer and the south has winter. In January they switch. In March the north has spring and the south has fall. In September they switch. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you.",
           },
         ],
       },

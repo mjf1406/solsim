@@ -18,6 +18,8 @@ export type PoseSatellite = {
   rotationPeriodH: number | null
   tidalLocked: boolean
   phaseRad: number
+  /** True when the satellite travels clockwise on the top-down map. */
+  retrograde?: boolean
 }
 
 export type PlacedSatellite = {
@@ -46,13 +48,17 @@ function finiteOr(value: number, fallback: number): number {
 function timeFraction(
   periodSec: number,
   simTimeSec: number,
-  revolutionEnabled: boolean
+  revolutionEnabled: boolean,
+  retrograde: boolean
 ): number {
   if (!revolutionEnabled || !(periodSec > 0) || !Number.isFinite(simTimeSec)) {
     return 0
   }
   const fraction = (simTimeSec / periodSec) % 1
-  return fraction < 0 ? fraction + 1 : fraction
+  const wrapped = fraction < 0 ? fraction + 1 : fraction
+  if (!retrograde) return wrapped
+  const reversed = (1 - wrapped) % 1
+  return reversed < 0 ? reversed + 1 : reversed
 }
 
 function orbitFor(sat: PoseSatellite, model: OrbitPathModel): OrbitPath {
@@ -76,7 +82,12 @@ function localOffsetKm(
 ): { point: KmPoint; orbit: OrbitPath } {
   const orbit = orbitFor(sat, model)
   const point = orbit.positionAtFractionKm(
-    timeFraction(sat.periodSec, simTimeSec, revolutionEnabled)
+    timeFraction(
+      sat.periodSec,
+      simTimeSec,
+      revolutionEnabled,
+      sat.retrograde === true
+    )
   )
   return { point, orbit }
 }
@@ -136,7 +147,9 @@ export function posesAtSimTime(opts: {
   }
 
   const hostOmega = rotationOmegaRadPerSimSec(opts.hostRotationPeriodH)
-  let hostSpinRad = opts.rotationEnabled ? hostOmega * opts.simTimeSec : 0
+  // CSS rotate() is clockwise for a positive angle. Negate so prograde spin
+  // matches the counterclockwise top-down orbit.
+  let hostSpinRad = opts.rotationEnabled ? -hostOmega * opts.simTimeSec : 0
   const lockedId = opts.hostLockedToSatelliteId
   if (opts.rotationEnabled && lockedId) {
     const partner = placed.find((row) => row.sat.id === lockedId)
@@ -155,7 +168,7 @@ export function posesAtSimTime(opts: {
       spinRad = Math.atan2(hostYKm - yKm, hostXKm - xKm)
     } else if (opts.rotationEnabled) {
       spinRad =
-        rotationOmegaRadPerSimSec(row.sat.rotationPeriodH) * opts.simTimeSec
+        -rotationOmegaRadPerSimSec(row.sat.rotationPeriodH) * opts.simTimeSec
     }
     return {
       id: row.sat.id,

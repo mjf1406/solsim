@@ -34,7 +34,7 @@ function metaLine(body: DayLengthBody): string {
 
 function paintDisk(body: DayLengthBody, nodes: DiskNodes, timeSec: number) {
   const turns = spinTurns(body.rotationPeriodH, timeSec)
-  nodes.rotator.style.transform = `rotate(${turns * 360}deg)`
+  nodes.rotator.style.transform = `rotate(${-turns * 360}deg)`
   nodes.count.textContent = rotationCountLabel(
     completedSpins(body.rotationPeriodH, timeSec)
   )

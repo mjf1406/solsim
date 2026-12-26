@@ -20,12 +20,36 @@ export type OrbitsRouteSearch = {
   zoom_size?: number
   zoom_dist?: number
   orbit?: boolean
-  /** Orbit path model on the polar canvas (`circle` default). */
+  /** Orbit path model on the polar canvas (`kepler` default). */
   orbit_model?: OrbitPathModel
 }
 
 export const ORBITS_PAGE_DEFAULT_LINK_SEARCH: OrbitsRouteSearch = {
   labels: "on",
+}
+
+/** Planets, dwarf planets, and asteroids. Moons and comets stay off. */
+export function defaultOrbitsBodyDisplayFilter(): SizeBodyDisplayFilter {
+  return {
+    kindVisibility: {
+      star: "visible",
+      planet: "visible",
+      moon: "hidden",
+      dwarf: "visible",
+      asteroid: "visible",
+      comet: "hidden",
+      scifi: "hidden",
+    },
+    moonParentPolicy: "any",
+  }
+}
+
+function filtersMatchDefault(filter: SizeBodyDisplayFilter): boolean {
+  const fallback = defaultOrbitsBodyDisplayFilter()
+  if (filter.moonParentPolicy !== fallback.moonParentPolicy) return false
+  return SIZE_BODY_KIND_ORDER.every(
+    (kind) => filter.kindVisibility[kind] === fallback.kindVisibility[kind]
+  )
 }
 
 const PRESETS = new Set<BodyTypePresetId>([
@@ -85,10 +109,9 @@ function parseOrbitModel(value: unknown): OrbitPathModel | undefined {
   return undefined
 }
 
-function decodeKindVisibilityString(k: string): Record<
-  SizeBodyKind,
-  "visible" | "hidden"
-> | null {
+function decodeKindVisibilityString(
+  k: string
+): Record<SizeBodyKind, "visible" | "hidden"> | null {
   if (k.length !== SIZE_BODY_KIND_ORDER.length) return null
   const out = {} as Record<SizeBodyKind, "visible" | "hidden">
   for (let i = 0; i < SIZE_BODY_KIND_ORDER.length; i++) {
@@ -114,7 +137,7 @@ export function orbitsSearchToBodyDisplayFilter(
     }
   }
 
-  return applyBodyTypePreset("planets")
+  return defaultOrbitsBodyDisplayFilter()
 }
 
 function encodeKindVisibilityString(filter: SizeBodyDisplayFilter): string {
@@ -137,20 +160,25 @@ export function serializeOrbitsPageSearch(opts: {
   bodyDisplayFilter: SizeBodyDisplayFilter
   debouncedPxPerKmSize: number
   debouncedPxPerKmDistance: number
+  orbitModel: OrbitPathModel
 }): Partial<OrbitsRouteSearch> {
   const out: Partial<OrbitsRouteSearch> = {}
 
   if (opts.selectedBodyId) out.body = opts.selectedBodyId
 
   const classified = classifyBodyTypePreset(opts.bodyDisplayFilter)
-  if (classified === "custom") {
+  if (filtersMatchDefault(opts.bodyDisplayFilter)) {
+    // Default Orbits filter stays out of the URL.
+  } else if (classified === "custom") {
     out.k = encodeKindVisibilityString(opts.bodyDisplayFilter)
     if (opts.bodyDisplayFilter.moonParentPolicy !== "any") {
       out.moon = opts.bodyDisplayFilter.moonParentPolicy
     }
-  } else if (classified !== "planets") {
+  } else {
     out.preset = classified
   }
+
+  if (opts.orbitModel !== "kepler") out.orbit_model = opts.orbitModel
 
   if (opts.debouncedPxPerKmSize > 0) {
     out.zoom_size = Number(opts.debouncedPxPerKmSize.toPrecision(9))
@@ -205,6 +233,8 @@ export function parseOrbitsRouteSearch(
     delete out.k
     delete out.moon
   }
+
+  if (out.orbit_model === "kepler") delete out.orbit_model
 
   return out
 }

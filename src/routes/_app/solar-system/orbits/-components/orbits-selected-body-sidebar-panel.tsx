@@ -4,6 +4,13 @@ import { ExternalLink } from "lucide-react"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { BodyDiameterStatsSection } from "@/components/solar-system/body-diameter-stats-section"
 import { findDistanceRegionByCanvasId } from "@/lib/solar-system/distance-regions"
+import {
+  eccentricityComparisonParagraphs,
+  orbitPeriodDisplay,
+  orbitPeriodSentence,
+  SEDNA_CATALOG_ID,
+  VENUS_CATALOG_ID,
+} from "@/lib/solar-system/orbits/orbits-lesson"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
 
 import {
@@ -159,12 +166,15 @@ function PrecessionExplainer() {
 function OrbitSidebarSection({
   bodyName,
   eccentricity,
+  periodDays,
   orbitModel,
 }: {
   bodyName: string
   eccentricity: number | null
+  periodDays: number | null
   orbitModel: OrbitPathModel
 }) {
+  const yearSentence = orbitPeriodSentence(bodyName, periodDays)
   const headingId = useId()
   const eOk = eccentricity != null && Number.isFinite(eccentricity)
   const pathLabel = orbitModel === "circle" ? "circular" : "Keplerian"
@@ -238,6 +248,11 @@ function OrbitSidebarSection({
           </>
         ) : null}
       </p>
+      {yearSentence ? (
+        <p className="text-base leading-snug text-sidebar-foreground/90">
+          {yearSentence}
+        </p>
+      ) : null}
       <p className="text-base leading-snug text-sidebar-foreground/90">
         Every orbit has a closest point and a farthest point (you can read about
         those in the distance section above). Over thousands of years, the whole
@@ -258,6 +273,14 @@ function OrbitSidebarSection({
             <dt className="text-sidebar-foreground/60">Eccentricity</dt>
             <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
               {eOk ? eccentricity.toPrecision(6) : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sidebar-foreground/60">Orbital period</dt>
+            <dd className="mt-0.5 font-medium text-sidebar-foreground">
+              {periodDays != null && Number.isFinite(periodDays)
+                ? orbitPeriodDisplay(periodDays)
+                : "—"}
             </dd>
           </div>
           <div>
@@ -325,9 +348,22 @@ export function OrbitsSelectedBodySidebarContent({
 
   if (!detailSize || !detailDistance) {
     return (
-      <p className="text-base leading-snug text-sidebar-foreground/70">
-        Select a body to learn about it!
-      </p>
+      <div className="flex flex-col gap-3">
+        <h2 className="font-heading text-lg font-semibold text-sidebar-foreground">
+          Eccentricity and year length
+        </h2>
+        {eccentricityComparisonParagraphs(json).map((paragraph) => (
+          <p
+            key={paragraph}
+            className="text-base leading-snug text-sidebar-foreground/90"
+          >
+            {paragraph}
+          </p>
+        ))}
+        <p className="text-base leading-snug text-sidebar-foreground/70">
+          Select Venus, Sedna, or another body to look closer.
+        </p>
+      </div>
     )
   }
 
@@ -335,6 +371,12 @@ export function OrbitsSelectedBodySidebarContent({
   const selectedBody = bodies.find((b) => b.canvasId === selectedBodyId)
   const rawE = selectedBody?.raw?.elements?.e
   const eccentricity = rawE != null && Number.isFinite(rawE) ? rawE : null
+  const rawPeriod = selectedBody?.raw?.elements?.period_days
+  const periodDays =
+    rawPeriod != null && Number.isFinite(rawPeriod) ? rawPeriod : null
+  const showComparison =
+    selectedBody?.row.id === VENUS_CATALOG_ID ||
+    selectedBody?.row.id === SEDNA_CATALOG_ID
 
   return (
     <div className="flex flex-col gap-3">
@@ -377,8 +419,25 @@ export function OrbitsSelectedBodySidebarContent({
         <OrbitSidebarSection
           bodyName={detailSize.name}
           eccentricity={eccentricity}
+          periodDays={periodDays}
           orbitModel={orbitModel}
         />
+      ) : null}
+
+      {showComparison ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-lg font-semibold text-sidebar-foreground">
+            Compare with Venus and Sedna
+          </h2>
+          {eccentricityComparisonParagraphs(json).map((paragraph) => (
+            <p
+              key={paragraph}
+              className="text-base leading-snug text-sidebar-foreground/90"
+            >
+              {paragraph}
+            </p>
+          ))}
+        </section>
       ) : null}
     </div>
   )

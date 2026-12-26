@@ -379,6 +379,17 @@ describe("orbit pointer", () => {
     const day = dayFromOrbitPointer(point.x, point.y, 400, 300, 200, 80)
     expect(day).toBeCloseTo(DEFAULT_TILT_DAY, 4)
   })
+
+  it("runs the teaching year counterclockwise from March at the bottom", () => {
+    const march = orbitPoint(MARCH_EQUINOX_DAY, 400, 300, 200, 80)
+    const june = orbitPoint(JUNE_SOLSTICE_DAY, 400, 300, 200, 80)
+    const later = orbitPoint(MARCH_EQUINOX_DAY + 10, 400, 300, 200, 80)
+    expect(march.x).toBeCloseTo(400, 4)
+    expect(march.y).toBeGreaterThan(300)
+    expect(june.x).toBeGreaterThan(400)
+    expect(june.y).toBeCloseTo(300, 4)
+    expect(later.x).toBeGreaterThan(march.x)
+  })
 })
 
 describe("tiltDegFromPointer", () => {

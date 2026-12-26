@@ -87,7 +87,7 @@ function ClassroomDemosPage() {
               "How is a tilted hand like sunlight hitting the ground at a slant?",
             ]}
             takeaway="A flat palm faces the heat straight on, like direct sunlight. A tilted palm gets the same heat spread over a slanted surface, so it feels cooler. The distance never changed."
-            warning="Do not have students walk closer and farther. That teaches distance, and distance is the wrong cause. Earth is closest to the Sun in early January, which is winter in the north."
+            warning="Do not have students walk closer and farther. That teaches distance, and distance is the wrong cause. Earth is closest to the Sun in early January, which is winter in the north and summer in the south."
           />
         </section>
       </article>

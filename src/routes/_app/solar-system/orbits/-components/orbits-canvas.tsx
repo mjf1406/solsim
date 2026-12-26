@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -17,8 +18,16 @@ import {
 import { sizeBodyKindToBodyClass } from "@/lib/solar-system/body-class"
 import { MAX_SAFE_DISTANCE_RENDER_PX } from "@/lib/solar-system/distance-render-limit"
 import {
+  orbitIsRetrograde,
+  retrogradeMoonCatalogIds,
+} from "@/lib/solar-system/orbits/orbit-direction"
+import {
   buildOrbitPathForBody,
+  defaultPhaseRad,
+  epochMeanAnomalyRad,
+  periapsisLongitudeRad,
   type OrbitPath,
+  type OrbitPathModel,
 } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { angularVelocityRadPerSimSec } from "@/lib/solar-system/orbits/orbit-period"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
@@ -57,6 +66,7 @@ type StaticBodyEntry = {
   strokeDasharray: string | undefined
   perihelionKm: number | null
   aphelionKm: number | null
+  periapsisAngleRad: number
 }
 
 type OrbitPolylineLayout = {
@@ -85,12 +95,8 @@ type ApsisMarkerLayout = {
   label: string
 }
 
-function defaultBodyPhase(body: DistanceBody): number {
-  let h = 0
-  for (let i = 0; i < body.canvasId.length; i++) {
-    h = (h * 31 + body.canvasId.charCodeAt(i)) | 0
-  }
-  return ((h % 360) / 360) * 0.85 + 0.05
+function bodyEpochPhaseRad(body: DistanceBody): number {
+  return epochMeanAnomalyRad(body) ?? defaultPhaseRad(body)
 }
 
 function orbitRadiusKm(body: DistanceBody): number | null {
@@ -123,7 +129,7 @@ function worldPosAtSimTime(
   if (!entry.orbitPath) return null
 
   const angle = entry.phaseRad + entry.omegaRadPerSimSec * simTimeSec
-  const f = ((angle / (2 * Math.PI)) % 1 + 1) % 1
+  const f = (((angle / (2 * Math.PI)) % 1) + 1) % 1
   const local = entry.orbitPath.positionAtFractionKm(f)
 
   if (entry.parentCanvasId == null) {
@@ -142,7 +148,7 @@ function SelectionIndicator({ style }: { style: CSSProperties }) {
   return (
     <span
       aria-hidden
-      className="absolute rounded-full border-2 border-sky-400/90 shadow-[0_0_18px_rgba(56,189,248,0.55)] animate-pulse"
+      className="absolute animate-pulse rounded-full border-2 border-sky-400/90 shadow-[0_0_18px_rgba(56,189,248,0.55)]"
       style={style}
     />
   )
@@ -164,7 +170,7 @@ function BodyNameLabel({
       type="button"
       data-body-id={item.canvasId}
       className={cn(
-        "absolute select-none whitespace-nowrap border-0 bg-transparent p-0 text-sm text-white",
+        "absolute border-0 bg-transparent p-0 text-sm whitespace-nowrap text-white select-none",
         interactive ? "cursor-pointer" : "pointer-events-none cursor-default"
       )}
       style={{
@@ -279,7 +285,12 @@ function OrbitBodyDisk({
 function polylineForOrbit(
   entry: StaticBodyEntry,
   centerKm: WorldPosKm,
-  worldToScreen: (x: number, y: number, vw: number, vh: number) => { sx: number; sy: number },
+  worldToScreen: (
+    x: number,
+    y: number,
+    vw: number,
+    vh: number
+  ) => { sx: number; sy: number },
   vw: number,
   vh: number
 ): { points: string; hitPoints: string } | null {
@@ -305,7 +316,7 @@ export function OrbitsCanvas({
   bodyDisplayFilter = applyBodyTypePreset("planets"),
   pxPerKmSize,
   pxPerKmDistance,
-  orbitModel = "circle",
+  orbitModel = "kepler",
   paused = true,
   simSpeedSecondsPerWallSecond = 86_400,
   centerOnBodyId = null,
@@ -318,7 +329,7 @@ export function OrbitsCanvas({
   bodyDisplayFilter?: SizeBodyDisplayFilter
   pxPerKmSize: number
   pxPerKmDistance: number
-  orbitModel?: "circle" | "kepler"
+  orbitModel?: OrbitPathModel
   paused?: boolean
   simSpeedSecondsPerWallSecond?: number
   centerOnBodyId?: string | null
@@ -331,6 +342,13 @@ export function OrbitsCanvas({
   )
   const [bodyItems, setBodyItems] = useState<BodyLayoutItem[]>([])
   const [apsisMarkers, setApsisMarkers] = useState<ApsisMarkerLayout[]>([])
+
+  const retrogradeMoonIds = useMemo(
+    () => retrogradeMoonCatalogIds(json),
+    [json]
+  )
+  const retrogradeMoonIdsRef = useRef(retrogradeMoonIds)
+  retrogradeMoonIdsRef.current = retrogradeMoonIds
 
   const staticEntriesRef = useRef<StaticBodyEntry[]>([])
   const simTimeSecRef = useRef(0)
@@ -419,6 +437,7 @@ export function OrbitsCanvas({
           parentCatalogToCanvas.set(b.row.id, b.canvasId)
         }
       }
+      const retrogradeMoonIds = retrogradeMoonIdsRef.current
 
       const entries: StaticBodyEntry[] = bodiesFiltered
         .filter((b) => !isBeyondPolarRenderLimit(b, pxD))
@@ -437,8 +456,7 @@ export function OrbitsCanvas({
 
           let parentCanvasId: string | null = null
           if (b.kind === "moon" && b.parentPlanetId) {
-            parentCanvasId =
-              parentCatalogToCanvas.get(b.parentPlanetId) ?? null
+            parentCanvasId = parentCatalogToCanvas.get(b.parentPlanetId) ?? null
           }
 
           return {
@@ -448,16 +466,19 @@ export function OrbitsCanvas({
             kind: b.kind,
             drawDiameterPx,
             isProxyDisk,
-            orbitPath: buildOrbitPathForBody(b, "circle"),
+            orbitPath: buildOrbitPathForBody(b, orbitModelRef.current),
             parentCanvasId,
-            phaseRad: defaultBodyPhase(b),
-            omegaRadPerSimSec: angularVelocityRadPerSimSec(b),
+            phaseRad: bodyEpochPhaseRad(b),
+            omegaRadPerSimSec:
+              angularVelocityRadPerSimSec(b) *
+              (orbitIsRetrograde(b, retrogradeMoonIds) ? -1 : 1),
             stroke: style.color,
             strokeWidth: style.width,
             strokeOpacity: style.alpha > 0 ? style.alpha : 0.45,
             strokeDasharray: dashArr,
             perihelionKm: b.perihelionKm,
             aphelionKm: b.aphelionKm,
+            periapsisAngleRad: periapsisLongitudeRad(b),
           }
         })
 
@@ -553,10 +574,7 @@ export function OrbitsCanvas({
       items.sort((a, b) => a.drawDiameterPx - b.drawDiameterPx)
 
       let markers: ApsisMarkerLayout[] = []
-      if (
-        orbitModelRef.current === "kepler" &&
-        selectedBodyIdRef.current
-      ) {
+      if (orbitModelRef.current === "kepler" && selectedBodyIdRef.current) {
         const sel = entries.find(
           (e) => e.canvasId === selectedBodyIdRef.current
         )
@@ -570,9 +588,11 @@ export function OrbitsCanvas({
 
           const placeMarker = (distKm: number | null, label: string) => {
             if (distKm == null || !Number.isFinite(distKm) || distKm < 0) return
-            const angle = label.includes("Peri") ? 0 : Math.PI
+            const angle = label.includes("Peri")
+              ? sel.periapsisAngleRad
+              : sel.periapsisAngleRad + Math.PI
             const wx = centerKm.xKm + distKm * Math.cos(angle)
-            const wy = centerKm.yKm + distKm * Math.sin(angle)
+            const wy = centerKm.yKm - distKm * Math.sin(angle)
             const { sx, sy } = worldToScreen(wx, wy, vw, vh)
             markers.push({ cx: sx, cy: sy, label })
           }
@@ -711,7 +731,7 @@ export function OrbitsCanvas({
   return (
     <div
       ref={wrapperRef}
-      className="fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-hidden bg-[#020617] touch-none"
+      className="fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] touch-none overflow-hidden bg-[#020617]"
       aria-label="Top-down polar view of orbits around the Sun. Drag to pan; click a body, its label, or its orbit to select."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -728,10 +748,7 @@ export function OrbitsCanvas({
               fill="none"
               points={pl.hitPoints}
               stroke="transparent"
-              strokeWidth={Math.max(
-                ORBIT_HIT_PAD_MIN_PX,
-                pl.strokeWidth + 6
-              )}
+              strokeWidth={Math.max(ORBIT_HIT_PAD_MIN_PX, pl.strokeWidth + 6)}
               strokeOpacity={0}
               className="cursor-pointer"
               data-body-id={pl.canvasId}
@@ -756,7 +773,7 @@ export function OrbitsCanvas({
         <span
           key={`apsis-${i}`}
           aria-hidden
-          className="pointer-events-none absolute select-none whitespace-nowrap text-xs text-white"
+          className="pointer-events-none absolute text-xs whitespace-nowrap text-white select-none"
           style={{
             left: m.cx,
             top: m.cy - 20,

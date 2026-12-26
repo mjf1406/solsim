@@ -188,7 +188,7 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(9)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "This is what June and January would look like if Earth had no axial tilt. With no axial tilt, each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and in cities about halfway between them, like Seoul, New York, and Paris."
+      "This is what June and January would look like if Earth had no axial tilt. With no axial tilt, each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and everywhere in between."
     )
     expect(text).toContain(
       "Are you starting to get why the axial tilt causes seasons now? If not, let's head to the next step to compare an axial tilt of 0 degrees to 23.4 degrees"
@@ -204,7 +204,7 @@ describe("seasonWizardStep", () => {
       "Watch the orange and blue sunlight shift as Earth's axial tilt goes from 0 degrees to 23.4 degrees! In June, the Northern Hemisphere leans toward the Sun and gets direct sunlight (more heat in one spot = summer), while the Southern Hemisphere gets indirect sunlight (spread-out heat = winter). In January, they trade places!"
     )
     expect(text).toContain(
-      'That\'s how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and axial tilt makes each hemisphere switch between them over the year. June and January are summer and winter. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.'
+      'That\'s how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and axial tilt makes each hemisphere switch between them over the year. In June, the Northern Hemisphere has summer and the Southern Hemisphere has winter. In January, they switch. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.'
     )
     expect(text).not.toContain("Drag the gold circle")
     expect(step.paragraphs).toHaveLength(2)
@@ -216,7 +216,7 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(11)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "June and January are summer and winter. March and September are spring and fall. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you."
+      "In June the north has summer and the south has winter. In January they switch. In March the north has spring and the south has fall. In September they switch. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you."
     )
     expect(text).toContain(
       "Neither pole leans toward the Sun, so the strongest orange sunlight hits the equator. Both halves of Earth get the same sunlight. In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch: the north has fall and the south has spring."

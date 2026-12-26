@@ -42,9 +42,7 @@ export function isOrbitsPageBodySelectable(
 
   if (isDistanceRegionCanvasId(id)) return false
 
-  if (
-    !isSizeBodyIdVisibleUnderFilter(model, filter, id, pxPerKmSize, 0)
-  ) {
+  if (!isSizeBodyIdVisibleUnderFilter(model, filter, id, pxPerKmSize, 0)) {
     return false
   }
 

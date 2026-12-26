@@ -15,15 +15,16 @@ import {
   useSyncCanvasScaleFromSearchZoom,
 } from "@/hooks/use-canvas-scale"
 import { useDisplayCalibration } from "@/hooks/use-display-calibration"
-import {
-  DISTANCE_FIT_ORBIT_PX_OPTIONS,
-  pxPerKmForFitDistance,
-  useAssumedDistanceFitViewportWidthPx,
-} from "@/hooks/use-distance-scale"
+import { useAssumedDistanceFitViewportWidthPx } from "@/hooks/use-distance-scale"
 import {
   DEFAULT_TIME_SPEED_INDEX,
   TIME_SPEED_PRESETS,
 } from "@/lib/solar-system/orbits/orbit-period"
+import { withOrbitsAsteroidExtras } from "@/lib/solar-system/orbits/orbits-page-model"
+import {
+  defaultOrbitsDistancePxPerKm,
+  orbitsScaleExtraStops,
+} from "@/lib/solar-system/orbits/orbits-scale"
 import {
   pxPerKmToSliderValue,
   sliderValueToPxPerKm,
@@ -35,7 +36,6 @@ import {
   buildSizePageModel,
   fetchSciFiSizeCatalog,
   fetchSolarSystemJson,
-  KM_PER_AU,
   type SolarSystemJson,
   type SizePageModel,
 } from "../distance/-data"
@@ -64,7 +64,13 @@ export const Route = createFileRoute("/_app/solar-system/orbits/")({
       fetchSolarSystemJson(),
       fetchSciFiSizeCatalog(),
     ])
-    return { json, model: buildSizePageModel(json, sciFiCatalog) }
+    return {
+      json,
+      model: withOrbitsAsteroidExtras(
+        buildSizePageModel(json, sciFiCatalog),
+        json
+      ),
+    }
   },
   errorComponent: OrbitsRouteError,
   component: SolarSystemOrbitsPage,
@@ -155,6 +161,9 @@ function SolarSystemOrbitsPage() {
     )
   const [paused, setPaused] = useState(true)
   const [speedIndex, setSpeedIndex] = useState(DEFAULT_TIME_SPEED_INDEX)
+  const [orbitModel, setOrbitModel] = useState<OrbitPathModel>(
+    () => search.orbit_model ?? "kepler"
+  )
   const [centerOnBodyId, setCenterOnBodyId] = useState<string | null>(null)
   const [centerOnBodyToken, setCenterOnBodyToken] = useState(0)
 
@@ -168,55 +177,13 @@ function SolarSystemOrbitsPage() {
 
   const fitWidthPx = useAssumedDistanceFitViewportWidthPx()
 
-  const distanceSizeExtraStops = useMemo(() => {
-    const w = fitWidthPx
-    return [
-      {
-        key: "fit_mercury",
-        label: "Fit Mercury",
-        pxPerKm: pxPerKmForFitDistance(
-          0.387098 * KM_PER_AU,
-          w,
-          DISTANCE_FIT_ORBIT_PX_OPTIONS
-        ),
-      },
-      {
-        key: "fit_mars",
-        label: "Fit Mars",
-        pxPerKm: pxPerKmForFitDistance(
-          1.523679 * KM_PER_AU,
-          w,
-          DISTANCE_FIT_ORBIT_PX_OPTIONS
-        ),
-      },
-      {
-        key: "fit_jupiter",
-        label: "Fit Jupiter",
-        pxPerKm: pxPerKmForFitDistance(
-          5.2026 * KM_PER_AU,
-          w,
-          DISTANCE_FIT_ORBIT_PX_OPTIONS
-        ),
-      },
-      {
-        key: "fit_neptune",
-        label: "Fit Neptune",
-        pxPerKm: pxPerKmForFitDistance(
-          30.07 * KM_PER_AU,
-          w,
-          DISTANCE_FIT_ORBIT_PX_OPTIONS
-        ),
-      },
-    ] as const
-  }, [fitWidthPx])
+  const distanceSizeExtraStops = useMemo(
+    () => orbitsScaleExtraStops(fitWidthPx),
+    [fitWidthPx]
+  )
 
-  const fitMarsPxPerKm = useMemo(
-    () =>
-      pxPerKmForFitDistance(
-        1.523679 * KM_PER_AU,
-        fitWidthPx,
-        DISTANCE_FIT_ORBIT_PX_OPTIONS
-      ),
+  const fitOuterPxPerKm = useMemo(
+    () => defaultOrbitsDistancePxPerKm(fitWidthPx),
     [fitWidthPx]
   )
 
@@ -225,14 +192,14 @@ function SolarSystemOrbitsPage() {
     isCalibrated: calibration.isCalibrated,
     alwaysUseLogRange: true,
     extraStops: distanceSizeExtraStops,
-    initialPxPerKm: fitMarsPxPerKm,
+    initialPxPerKm: fitOuterPxPerKm,
   })
   const distanceScale = useCanvasScale({
     pxPerMm: calibration.pxPerMm,
     isCalibrated: calibration.isCalibrated,
     alwaysUseLogRange: true,
     extraStops: distanceSizeExtraStops,
-    initialPxPerKm: fitMarsPxPerKm,
+    initialPxPerKm: fitOuterPxPerKm,
   })
 
   const handleScaleLinkedChange = useCallback(
@@ -301,6 +268,7 @@ function SolarSystemOrbitsPage() {
     /* eslint-disable react-hooks/set-state-in-effect -- sync URL → UI */
     setBodyDisplayFilter(orbitsSearchToBodyDisplayFilter(search))
     setSelectedBodyId(search.body ?? null)
+    setOrbitModel(search.orbit_model ?? "kepler")
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [search])
 
@@ -323,11 +291,12 @@ function SolarSystemOrbitsPage() {
       bodyDisplayFilter,
       debouncedPxPerKmSize: sizeScale.debouncedPxPerKm,
       debouncedPxPerKmDistance: distanceScale.debouncedPxPerKm,
+      orbitModel,
     })
     const nextSearch = finalizeOrbitsNavigateSearch(partial)
     const id = window.setTimeout(() => {
       if (deepEqual(nextSearch, searchRef.current)) return
-      navigate({
+      void navigate({
         replace: true,
         search: nextSearch,
       })
@@ -339,9 +308,8 @@ function SolarSystemOrbitsPage() {
     selectedBodyId,
     sizeScale.debouncedPxPerKm,
     distanceScale.debouncedPxPerKm,
+    orbitModel,
   ])
-
-  const orbitModel: OrbitPathModel = search.orbit_model ?? "circle"
 
   const onSymbolBarSelect = useCallback((bodyId: string) => {
     setSelectedBodyId(bodyId)
@@ -453,7 +421,10 @@ function SolarSystemOrbitsPage() {
           onSelectBody={setSelectedBodyId}
         />
 
-        <OrbitPathModelSidebarPortal />
+        <OrbitPathModelSidebarPortal
+          orbitModel={orbitModel}
+          onOrbitModelChange={setOrbitModel}
+        />
 
         <TimeControlsSidebarPortal
           paused={paused}

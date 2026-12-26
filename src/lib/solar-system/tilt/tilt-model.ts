@@ -476,7 +476,11 @@ export function focusNightShade(sunOnRight: boolean): string {
   return `linear-gradient(90deg, transparent 46%, ${night} 54%)`
 }
 
-/** Orbit position for the seasons diagram. June (north toward the Sun) is on the left. */
+/**
+ * Orbit position for the seasons diagram.
+ * March is at the bottom. June (north toward the Sun) is on the right.
+ * The year advances counterclockwise.
+ */
 export function orbitPoint(
   dayOfYear: number,
   cx: number,
@@ -486,7 +490,7 @@ export function orbitPoint(
 ): { x: number; y: number } {
   const lambda = (orbitAngleFromMarchEquinoxDeg(dayOfYear) * Math.PI) / 180
   return {
-    x: cx - Math.sin(lambda) * rx,
+    x: cx + Math.sin(lambda) * rx,
     y: cy + Math.cos(lambda) * ry,
   }
 }
@@ -501,7 +505,7 @@ export function dayFromOrbitPointer(
   ry: number
 ): number {
   if (rx === 0 || ry === 0) return DEFAULT_TILT_DAY
-  const sinLambda = (cx - px) / rx
+  const sinLambda = (px - cx) / rx
   const cosLambda = (py - cy) / ry
   let lambda = (Math.atan2(sinLambda, cosLambda) * 180) / Math.PI
   if (lambda < 0) lambda += 360

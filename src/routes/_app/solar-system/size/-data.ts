@@ -41,6 +41,10 @@ export type Elements = {
   period_days?: number | null
   /** Argument of periapsis, degrees. */
   peri_deg?: number | null
+  /** Mean anomaly at the snapshot epoch, degrees. */
+  mean_anomaly_deg?: number | null
+  /** True anomaly at the snapshot epoch, degrees. */
+  true_anomaly_deg?: number | null
 } | null
 
 /**

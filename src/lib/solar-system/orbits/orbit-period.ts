@@ -50,23 +50,38 @@ function orbitRadiusKmForPeriod(body: DistanceBody): number | null {
   return r != null && Number.isFinite(r) && r > 0 ? r : null
 }
 
+/** Listed snapshot period in seconds, or null when the catalog has none. */
+export function listedOrbitalPeriodSeconds(body: DistanceBody): number | null {
+  const days = body.raw?.elements?.period_days
+  if (days == null || !Number.isFinite(days) || !(days > 0)) return null
+  return days * 86_400
+}
+
 /**
- * Angular velocity in radians per simulated second.
- * TODO: parent mass affects moon period; currently scaled from Earth's Moon reference.
+ * Orbital period in seconds. Prefers the snapshot `period_days`, then
+ * Kepler's third law from the semi-major axis.
  */
-export function angularVelocityRadPerSimSec(body: DistanceBody): number {
+export function bodyOrbitalPeriodSeconds(body: DistanceBody): number | null {
+  const listed = listedOrbitalPeriodSeconds(body)
+  if (listed != null) return listed
   const aKm = orbitRadiusKmForPeriod(body)
-  if (aKm == null) return 0
-
+  if (aKm == null) return null
   let periodSec = orbitalPeriodSeconds(aKm)
-
   if (body.kind === "moon") {
     const calcAtRef = orbitalPeriodSeconds(MOON_REF_SEMI_MAJOR_KM)
     if (calcAtRef > 0) {
       periodSec *= MOON_REF_ORBITAL_PERIOD_SEC / calcAtRef
     }
   }
+  return periodSec > 0 ? periodSec : null
+}
 
-  if (!(periodSec > 0)) return 0
+/**
+ * Angular velocity in radians per simulated second.
+ * TODO: parent mass affects moon period; currently scaled from Earth's Moon reference.
+ */
+export function angularVelocityRadPerSimSec(body: DistanceBody): number {
+  const periodSec = bodyOrbitalPeriodSeconds(body)
+  if (periodSec == null || !(periodSec > 0)) return 0
   return (2 * Math.PI) / periodSec
 }

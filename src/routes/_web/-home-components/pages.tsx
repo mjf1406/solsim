@@ -11,6 +11,8 @@ import { SIZE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/size/-
 import { DISTANCE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/distance/-url-search"
 import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/tilt/-url-search"
 import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
+import { MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/moon-phases/-url-search"
+import { ORBITS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/orbits/-url-search"
 
 interface LearningPageProps {
   title: string
@@ -18,14 +20,18 @@ interface LearningPageProps {
   to:
     | "/solar-system/size"
     | "/solar-system/distance"
+    | "/solar-system/orbits"
     | "/solar-system/tilt"
     | "/solar-system/seasons"
+    | "/solar-system/moon-phases"
     | "/solar-system/day-length"
   search:
     | typeof SIZE_PAGE_DEFAULT_LINK_SEARCH
     | typeof DISTANCE_PAGE_DEFAULT_LINK_SEARCH
+    | typeof ORBITS_PAGE_DEFAULT_LINK_SEARCH
     | typeof TILT_PAGE_DEFAULT_LINK_SEARCH
     | typeof SEASONS_PAGE_DEFAULT_LINK_SEARCH
+    | typeof MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH
     | typeof DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH
 }
 
@@ -45,6 +51,13 @@ const pageList: LearningPageProps[] = [
     search: DISTANCE_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
+    title: "Solar System Orbits",
+    description:
+      "See planet orbits to scale, compare round and stretched paths, and watch how long each year lasts.",
+    to: "/solar-system/orbits",
+    search: ORBITS_PAGE_DEFAULT_LINK_SEARCH,
+  },
+  {
     title: "Axial tilt",
     description: "Compare how far each world leans.",
     to: "/solar-system/tilt",
@@ -56,6 +69,13 @@ const pageList: LearningPageProps[] = [
       "Follow Earth's year and see why tilt, not distance, changes the seasons.",
     to: "/solar-system/seasons",
     search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
+  },
+  {
+    title: "Moon phases",
+    description:
+      "See why the Moon looks new, crescent, quarter, gibbous, and full as it goes around Earth.",
+    to: "/solar-system/moon-phases",
+    search: MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Day length",

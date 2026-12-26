@@ -8,6 +8,10 @@ import {
   type SizeRouteSearch,
 } from "@/routes/_app/solar-system/size/-url-search"
 import {
+  ORBITS_PAGE_DEFAULT_LINK_SEARCH,
+  type OrbitsRouteSearch,
+} from "@/routes/_app/solar-system/orbits/-url-search"
+import {
   SEASONS_LESSON_DEFAULT_LINK_SEARCH,
   type SeasonsLessonRouteSearch,
 } from "@/routes/_app/lessons/seasons/-url-search"
@@ -19,6 +23,14 @@ import {
   TILT_PAGE_DEFAULT_LINK_SEARCH,
   type TiltRouteSearch,
 } from "@/routes/_app/solar-system/tilt/-url-search"
+import {
+  MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH,
+  type MoonPhasesLessonRouteSearch,
+} from "@/routes/_app/lessons/moon-phases/-url-search"
+import {
+  MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
+  type MoonPhasesRouteSearch,
+} from "@/routes/_app/solar-system/moon-phases/-url-search"
 
 type MainNavSearch =
   | SizeRouteSearch
@@ -26,6 +38,9 @@ type MainNavSearch =
   | TiltRouteSearch
   | SeasonsLessonRouteSearch
   | SeasonsRouteSearch
+  | MoonPhasesLessonRouteSearch
+  | MoonPhasesRouteSearch
+  | OrbitsRouteSearch
 
 export type MainNavChildLink = {
   to: string
@@ -87,6 +102,11 @@ export const mainNav: MainNavEntry[] = [
       },
       { to: "/solar-system/distance", label: "Distance" },
       {
+        to: "/solar-system/orbits",
+        label: "Orbits",
+        search: ORBITS_PAGE_DEFAULT_LINK_SEARCH,
+      },
+      {
         to: "/solar-system/tilt",
         label: "Tilt",
         search: TILT_PAGE_DEFAULT_LINK_SEARCH,
@@ -95,6 +115,11 @@ export const mainNav: MainNavEntry[] = [
         to: "/solar-system/seasons",
         label: "Seasons",
         search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
+      },
+      {
+        to: "/solar-system/moon-phases",
+        label: "Moon phases",
+        search: MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
         to: "/solar-system/day-length",
@@ -111,6 +136,11 @@ export const mainNav: MainNavEntry[] = [
         to: "/lessons/seasons",
         label: "Seasons",
         search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
+      },
+      {
+        to: "/lessons/moon-phases",
+        label: "Moon phases",
+        search: MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH,
       },
     ],
   },

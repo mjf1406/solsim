@@ -1,21 +1,22 @@
 import { createPortal } from "react-dom"
+import { ChevronUp } from "lucide-react"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { Button } from "@/components/ui/button"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { Button } from "@/components/ui/button"
 import {
   BODY_CLASS_STYLE,
   type BodyClass,
   type OrbitStyle,
 } from "@/lib/constants"
+import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { cn } from "@/lib/utils"
-import { ChevronUp } from "lucide-react"
 
-const ORBIT_TYPE_BUTTON_WIDTH_REF = "Circle"
+const WIDTH_REF = "Keplerian"
 
 const ORBIT_CLASS_EXPLAINERS: {
   bodyClass: BodyClass
@@ -73,17 +74,19 @@ function OrbitLineSwatch({ style }: { style: OrbitStyle }) {
   )
 }
 
-export function OrbitPathModelSidebarPortal() {
+export function OrbitPathModelSidebarPortal({
+  orbitModel,
+  onOrbitModelChange,
+}: {
+  orbitModel: OrbitPathModel
+  onOrbitModelChange: (model: OrbitPathModel) => void
+}) {
   const { rightSidebarContentMount } = useAppHeaderSlots()
   if (!rightSidebarContentMount) return null
-  return createPortal(
-    <OrbitPathModelCollapsibleSection />,
-    rightSidebarContentMount
-  )
-}
+  const label = orbitModel === "kepler" ? "Keplerian" : "Circular"
+  const next: OrbitPathModel = orbitModel === "kepler" ? "circle" : "kepler"
 
-function OrbitPathModelCollapsibleSection() {
-  return (
+  return createPortal(
     <div className="mb-2">
       <Collapsible
         defaultOpen={false}
@@ -104,17 +107,17 @@ function OrbitPathModelCollapsibleSection() {
               variant="default"
               size="sm"
               className="shrink-0"
-              disabled
-              aria-label="Circle orbits (only mode available)"
-              aria-pressed
+              aria-label={`Orbit shape, currently ${label}. Click to switch.`}
+              onClick={(event) => {
+                event.preventDefault()
+                onOrbitModelChange(next)
+              }}
             >
               <span className="inline-grid justify-items-center">
                 <span className="invisible col-start-1 row-start-1" aria-hidden>
-                  {ORBIT_TYPE_BUTTON_WIDTH_REF}
+                  {WIDTH_REF}
                 </span>
-                <span className="col-start-1 row-start-1 flex justify-center">
-                  Circular
-                </span>
+                <span className="col-start-1 row-start-1">{label}</span>
               </span>
             </Button>
             <CollapsibleTrigger
@@ -138,16 +141,14 @@ function OrbitPathModelCollapsibleSection() {
                 <span className="font-medium text-sidebar-foreground">
                   Circular
                 </span>{" "}
-                mode shows all orbits as circles. This is not how they are in
-                real life. We show them this way to make it easier to understand
-                the Solar System.
+                draws every path as a ring at the average distance. That is
+                easier to read, and it is not the real shape.
               </p>
               <p>
                 <span className="font-medium text-sidebar-foreground">
                   Keplerian
                 </span>{" "}
-                mode shows the orbits as ellipses. This is how they are in real
-                life.
+                draws the real oval. Bodies move faster when they are closer in.
               </p>
             </div>
             <ul className="space-y-2 text-xs text-sidebar-foreground/85">
@@ -167,6 +168,7 @@ function OrbitPathModelCollapsibleSection() {
           </div>
         </CollapsibleContent>
       </Collapsible>
-    </div>
+    </div>,
+    rightSidebarContentMount
   )
 }

@@ -172,20 +172,20 @@ export function OrbitsSymbolBar({
 
   return (
     <BodySymbolBarTrack>
-        {rows.map(({ body: b, href }) => {
-          const beyondLimit =
-            pxPerKmDistance > 0 && isBeyondPolarRenderLimit(b, pxPerKmDistance)
-          return (
-            <OrbitsSymbolBarEntry
-              key={b.canvasId}
-              b={b}
-              href={href}
-              selected={selectedBodyId === b.canvasId}
-              beyondLimit={beyondLimit}
-              onSelectBody={onSelectBody}
-            />
-          )
-        })}
+      {rows.map(({ body: b, href }) => {
+        const beyondLimit =
+          pxPerKmDistance > 0 && isBeyondPolarRenderLimit(b, pxPerKmDistance)
+        return (
+          <OrbitsSymbolBarEntry
+            key={b.canvasId}
+            b={b}
+            href={href}
+            selected={selectedBodyId === b.canvasId}
+            beyondLimit={beyondLimit}
+            onSelectBody={onSelectBody}
+          />
+        )
+      })}
     </BodySymbolBarTrack>
   )
 }
