@@ -2,42 +2,170 @@ import { describe, expect, it } from "vite-plus/test"
 
 import solarText from "../../../../public/data/solar_system_data.json?raw"
 
-import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
-
 import {
-  eccentricityComparisonParagraphs,
-  orbitPeriodSentence,
+  buildSizePageModel,
+  collectDistanceBodies,
+  findDistanceBodyDetail,
+  type SolarSystemJson,
+} from "@/routes/_app/solar-system/distance/-data"
+
+import { withOrbitsAsteroidExtras } from "./orbits-page-model"
+import {
+  evaluateOrbitsLearning,
+  mercuryOrbitLessonBody,
+  neptuneOrbitLessonBody,
+  orbitsBodyLesson,
+  orbitsLessonPlainText,
   sednaOrbitLessonBody,
   venusOrbitLessonBody,
+  MERCURY_CANVAS_ID,
+  NEPTUNE_CANVAS_ID,
+  SEDNA_CANVAS_ID,
+  VENUS_CANVAS_ID,
+  type OrbitsBodyLessonInput,
 } from "./orbits-lesson"
 
 const json = JSON.parse(solarText) as SolarSystemJson
+const model = withOrbitsAsteroidExtras(buildSizePageModel(json), json)
+const learning = evaluateOrbitsLearning(json)
+
+function bodyInput(name: string): OrbitsBodyLessonInput {
+  const bodies = collectDistanceBodies(model, json)
+  const body = bodies.find((item) => item.row.name === name)
+  expect(body, name).toBeTruthy()
+  const detail = findDistanceBodyDetail(model, json, body!.canvasId)
+  expect(detail, name).not.toBeNull()
+  const rawE = body!.raw?.elements?.e
+  const rawPeriod = body!.raw?.elements?.period_days
+  return {
+    canvasId: body!.canvasId,
+    name: detail!.name,
+    kind: detail!.kind,
+    parentPlanetName: detail!.parentPlanetName,
+    eccentricity: rawE != null && Number.isFinite(rawE) ? rawE : null,
+    periodDays:
+      rawPeriod != null && Number.isFinite(rawPeriod) ? rawPeriod : null,
+    perihelionKm: detail!.perihelionKm,
+    aphelionKm: detail!.aphelionKm,
+  }
+}
+
+function bodyText(name: string): string {
+  return orbitsLessonPlainText(orbitsBodyLesson(bodyInput(name)))
+}
+
+function jargonFree(blob: string) {
+  const text = blob.toLowerCase()
+  expect(text).not.toContain("snapshot")
+  expect(text).not.toContain("kepler")
+  expect(text).not.toContain("precession")
+  expect(text).not.toContain("diameter")
+  expect(text).not.toContain("perihelion")
+  expect(text).not.toContain("aphelion")
+  expect(text).not.toContain("semi-major")
+}
 
 describe("orbits lesson", () => {
   it("uses Venus as the nearly circular example", () => {
     const venus = venusOrbitLessonBody(json)
     expect(venus?.eccentricity).toBeCloseTo(0.0068, 3)
     expect(venus?.periodDays).toBeCloseTo(224.7, 1)
+    expect(venus?.canvasId).toBe(VENUS_CANVAS_ID)
   })
 
   it("uses Sedna as the stretched example", () => {
     const sedna = sednaOrbitLessonBody(json)
     expect(sedna?.eccentricity).toBeCloseTo(0.86, 2)
-    expect(sedna?.perihelionAu).toBeCloseTo(76.2, 1)
-    expect(sedna?.aphelionAu).toBeCloseTo(1014, 0)
+    expect(sedna?.canvasId).toBe(SEDNA_CANVAS_ID)
+    expect(sedna?.aphelionKm).toBeGreaterThan(sedna!.perihelionKm)
   })
 
-  it("compares Venus and Sedna in the empty-selection lesson", () => {
-    const text = eccentricityComparisonParagraphs(json).join(" ")
-    expect(text).toContain("Venus has an eccentricity of")
-    expect(text).toContain("almost a circle")
+  it("uses Mercury and Neptune as the short and long year examples", () => {
+    const mercury = mercuryOrbitLessonBody(json)
+    const neptune = neptuneOrbitLessonBody(json)
+    expect(mercury?.periodDays).toBeCloseTo(88, 0)
+    expect(neptune?.periodDays).toBeGreaterThan(60_000)
+    expect(mercury?.canvasId).toBe(MERCURY_CANVAS_ID)
+    expect(neptune?.canvasId).toBe(NEPTUNE_CANVAS_ID)
+  })
+
+  it("opens with eccentricity and orbital period", () => {
+    const text = orbitsLessonPlainText(learning.overview)
+    expect(text).toContain("Eccentricity")
+    expect(text).toContain("orbital period")
+    expect(text).toContain("Venus has a nearly circular path")
+    expect(text).toContain("Sedna has a long oval")
+    expect(text).toContain("Explore topics")
+    jargonFree(text)
+  })
+
+  it("teaches eccentricity with Venus and Sedna", () => {
+    const topic = learning.topics.find((item) => item.id === "eccentricity")
+    expect(topic?.title).toBe("Eccentricity")
+    expect(topic?.focusCanvasIds).toEqual([VENUS_CANVAS_ID, SEDNA_CANVAS_ID])
+    expect(topic?.primaryCanvasId).toBe(SEDNA_CANVAS_ID)
+    expect(topic?.viewHint.kepler).toBe(true)
+    const text = orbitsLessonPlainText(topic?.paragraphs ?? [])
+    expect(text).toContain("Eccentricity describes how round or stretched")
+    expect(text).toContain("perfect circle")
+    expect(text).toContain("Venus is close to a circle")
     expect(text).toContain("Sedna has an eccentricity of")
-    expect(text).toContain("long oval")
-    expect(text).toContain("Venus finishes a year")
-    expect(text).toContain("Sedna needs")
+    expect(text).toContain("comes as close as")
+    expect(text).toContain("real ovals")
+    jargonFree(text)
+    jargonFree(Object.values(topic?.objectNotes ?? {}).join(" "))
   })
 
-  it("names a planet year from the orbital period", () => {
-    expect(orbitPeriodSentence("Venus", 224.7005)).toContain("225 days")
+  it("teaches orbital period with Mercury and Neptune", () => {
+    const topic = learning.topics.find((item) => item.id === "orbital-period")
+    expect(topic?.title).toBe("Orbital period")
+    expect(topic?.focusCanvasIds).toEqual([
+      MERCURY_CANVAS_ID,
+      NEPTUNE_CANVAS_ID,
+    ])
+    expect(topic?.primaryCanvasId).toBe(MERCURY_CANVAS_ID)
+    expect(topic?.viewHint.fitOuter).toBe(true)
+    const text = orbitsLessonPlainText(topic?.paragraphs ?? [])
+    expect(text).toContain("orbital period")
+    expect(text).toContain("Mercury finishes in 88 days")
+    expect(text).toContain("Neptune takes")
+    expect(text).toContain("years")
+    expect(text).toContain("A longer path usually takes more time")
+    expect(text).toContain("Press play")
+    jargonFree(text)
+  })
+
+  it("teaches a selected planet from its own eccentricity and year", () => {
+    const earth = bodyText("Earth")
+    expect(earth).toContain("Earth's eccentricity is")
+    expect(earth).toContain("orbital period")
+    expect(earth).toContain("this world's year")
+    jargonFree(earth)
+
+    const venus = bodyText("Venus")
+    expect(venus).toContain("nearly circular orbit")
+    jargonFree(venus)
+
+    const sedna = bodyText("Sedna")
+    expect(sedna).toContain("stretched orbit")
+    expect(sedna).toContain("comes as close as")
+    jargonFree(sedna)
+  })
+
+  it("teaches a moon around its planet", () => {
+    const moon = bodyText("Moon")
+    expect(moon).toContain("The Moon orbits Earth")
+    expect(moon).toContain("does not orbit the Sun")
+    expect(moon).toContain("eccentricity")
+    expect(moon).toContain("trip around Earth")
+    jargonFree(moon)
+  })
+
+  it("does not give the Sun an orbit lesson", () => {
+    const sun = bodyText("Sun")
+    expect(sun).toContain("The Sun is what the other worlds orbit")
+    expect(sun.toLowerCase()).not.toContain("eccentricity")
+    expect(sun.toLowerCase()).not.toContain("orbital period")
+    jargonFree(sun)
   })
 })

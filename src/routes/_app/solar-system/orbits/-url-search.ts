@@ -7,6 +7,10 @@ import {
   SIZE_BODY_KIND_ORDER,
 } from "@/lib/solar-system/body-type-display"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
+import {
+  isOrbitsTopicId,
+  type OrbitsTopicId,
+} from "@/lib/solar-system/orbits/orbits-lesson"
 
 import type { SizeBodyKind, SizeCanvasLabelMode } from "../size/-data"
 
@@ -22,6 +26,8 @@ export type OrbitsRouteSearch = {
   orbit?: boolean
   /** Orbit path model on the polar canvas (`kepler` default). */
   orbit_model?: OrbitPathModel
+  /** Open lesson. Omitted on the overview. */
+  topic?: OrbitsTopicId
 }
 
 export const ORBITS_PAGE_DEFAULT_LINK_SEARCH: OrbitsRouteSearch = {
@@ -109,6 +115,12 @@ function parseOrbitModel(value: unknown): OrbitPathModel | undefined {
   return undefined
 }
 
+function parseTopic(value: unknown): OrbitsTopicId | undefined {
+  const s = parseStringParam(value)
+  if (s && isOrbitsTopicId(s)) return s
+  return undefined
+}
+
 function decodeKindVisibilityString(
   k: string
 ): Record<SizeBodyKind, "visible" | "hidden"> | null {
@@ -161,6 +173,7 @@ export function serializeOrbitsPageSearch(opts: {
   debouncedPxPerKmSize: number
   debouncedPxPerKmDistance: number
   orbitModel: OrbitPathModel
+  topicId?: OrbitsTopicId | null
 }): Partial<OrbitsRouteSearch> {
   const out: Partial<OrbitsRouteSearch> = {}
 
@@ -179,6 +192,7 @@ export function serializeOrbitsPageSearch(opts: {
   }
 
   if (opts.orbitModel !== "kepler") out.orbit_model = opts.orbitModel
+  if (opts.topicId) out.topic = opts.topicId
 
   if (opts.debouncedPxPerKmSize > 0) {
     out.zoom_size = Number(opts.debouncedPxPerKmSize.toPrecision(9))
@@ -209,6 +223,7 @@ export function parseOrbitsRouteSearch(
   const zoomDist = parseZoom(search.zoom_dist)
   const orbit = parseOrbit(search.orbit)
   const orbitModel = parseOrbitModel(search.orbit_model)
+  const topic = parseTopic(search.topic)
 
   const out: OrbitsRouteSearch = {
     labels: "on",
@@ -221,6 +236,7 @@ export function parseOrbitsRouteSearch(
       zoom_dist: zoomDist,
       orbit,
       orbit_model: orbitModel,
+      topic,
     }),
   }
 

@@ -6,19 +6,15 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
-import type {
-  TopicId,
-  TopicLesson,
-} from "@/lib/solar-system/systems/system-topics"
 
-export function SystemExploreTopics({
+export function SystemExploreTopics<T extends string>({
   topics,
   activeTopicId,
   onSelectTopic,
 }: {
-  topics: readonly TopicLesson[]
-  activeTopicId: TopicId | null
-  onSelectTopic: (topicId: TopicId) => void
+  topics: readonly { id: T; title: string }[]
+  activeTopicId: T | null
+  onSelectTopic: (topicId: T) => void
 }) {
   if (topics.length === 0) return null
 

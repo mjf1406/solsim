@@ -20,17 +20,28 @@ import {
   DEFAULT_TIME_SPEED_INDEX,
   TIME_SPEED_PRESETS,
 } from "@/lib/solar-system/orbits/orbit-period"
+import {
+  evaluateOrbitsLearning,
+  sednaOrbitLessonBody,
+  type OrbitsTopicId,
+  type OrbitsTopicLesson,
+} from "@/lib/solar-system/orbits/orbits-lesson"
 import { withOrbitsAsteroidExtras } from "@/lib/solar-system/orbits/orbits-page-model"
 import {
   defaultOrbitsDistancePxPerKm,
   orbitsScaleExtraStops,
+  pxPerKmForFitPolarRadius,
 } from "@/lib/solar-system/orbits/orbits-scale"
 import {
   pxPerKmToSliderValue,
   sliderValueToPxPerKm,
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
-import { type SizeBodyDisplayFilter } from "@/lib/solar-system/body-type-display"
+import {
+  SIZE_BODY_KIND_ORDER,
+  type SizeBodyDisplayFilter,
+} from "@/lib/solar-system/body-type-display"
+import type { SizeBodyKind } from "../size/-data"
 
 import {
   buildSizePageModel,
@@ -89,26 +100,52 @@ function OrbitsRouteError({ error }: ErrorComponentProps) {
   )
 }
 
+function kindFromCanvasId(canvasId: string): SizeBodyKind | null {
+  const kind = canvasId.split(":")[0]
+  if (kind && (SIZE_BODY_KIND_ORDER as readonly string[]).includes(kind)) {
+    return kind as SizeBodyKind
+  }
+  return null
+}
+
+function revealTopicBodies(
+  filter: SizeBodyDisplayFilter,
+  topic: OrbitsTopicLesson
+): SizeBodyDisplayFilter {
+  const next = {
+    ...filter,
+    kindVisibility: { ...filter.kindVisibility },
+  }
+  let changed = false
+  for (const canvasId of topic.focusCanvasIds) {
+    const kind = kindFromCanvasId(canvasId)
+    if (!kind) continue
+    if (next.kindVisibility[kind] !== "visible") {
+      next.kindVisibility[kind] = "visible"
+      changed = true
+    }
+  }
+  return changed ? next : filter
+}
+
 function OrbitsPageLeftSidebarPortal({
   model,
   json,
   selectedBodyId,
-  pxPerKmSize,
-  pxPerKmDistance,
-  pxPerMm,
-  isCalibrated,
-  onOpenCalibration,
-  orbitModel,
+  learning,
+  activeTopicId,
+  onSelectTopic,
+  onShowOverview,
+  onSelectBody,
 }: {
   model: SizePageModel
   json: SolarSystemJson
   selectedBodyId: string | null
-  pxPerKmSize: number
-  pxPerKmDistance: number
-  pxPerMm: number
-  isCalibrated: boolean
-  onOpenCalibration: () => void
-  orbitModel: OrbitPathModel
+  learning: ReturnType<typeof evaluateOrbitsLearning>
+  activeTopicId: OrbitsTopicId | null
+  onSelectTopic: (topicId: OrbitsTopicId) => void
+  onShowOverview: () => void
+  onSelectBody: (bodyId: string) => void
 }) {
   const { leftSidebarContentMount } = useAppHeaderSlots()
   if (!leftSidebarContentMount) return null
@@ -117,12 +154,11 @@ function OrbitsPageLeftSidebarPortal({
       model={model}
       json={json}
       selectedBodyId={selectedBodyId}
-      pxPerKmSize={pxPerKmSize}
-      pxPerKmDistance={pxPerKmDistance}
-      pxPerMm={pxPerMm}
-      isCalibrated={isCalibrated}
-      onOpenCalibration={onOpenCalibration}
-      orbitModel={orbitModel}
+      learning={learning}
+      activeTopicId={activeTopicId}
+      onSelectTopic={onSelectTopic}
+      onShowOverview={onShowOverview}
+      onSelectBody={onSelectBody}
     />,
     leftSidebarContentMount
   )
@@ -164,8 +200,13 @@ function SolarSystemOrbitsPage() {
   const [orbitModel, setOrbitModel] = useState<OrbitPathModel>(
     () => search.orbit_model ?? "kepler"
   )
+  const [activeTopicId, setActiveTopicId] = useState<OrbitsTopicId | null>(
+    () => search.topic ?? null
+  )
   const [centerOnBodyId, setCenterOnBodyId] = useState<string | null>(null)
   const [centerOnBodyToken, setCenterOnBodyToken] = useState(0)
+  const topicFitKeyRef = useRef<string | null>(null)
+  const learning = useMemo(() => evaluateOrbitsLearning(json), [json])
 
   const simSpeedSecondsPerWallSecond =
     TIME_SPEED_PRESETS[speedIndex]?.simSecondsPerWallSecond ??
@@ -201,6 +242,14 @@ function SolarSystemOrbitsPage() {
     extraStops: distanceSizeExtraStops,
     initialPxPerKm: fitOuterPxPerKm,
   })
+  const sizeScaleRef = useRef(sizeScale)
+  const distanceScaleRef = useRef(distanceScale)
+  const scaleLinkedRef = useRef(scaleLinked)
+  const fitWidthPxRef = useRef(fitWidthPx)
+  sizeScaleRef.current = sizeScale
+  distanceScaleRef.current = distanceScale
+  scaleLinkedRef.current = scaleLinked
+  fitWidthPxRef.current = fitWidthPx
 
   const handleScaleLinkedChange = useCallback(
     (nextLinked: boolean) => {
@@ -269,6 +318,7 @@ function SolarSystemOrbitsPage() {
     setBodyDisplayFilter(orbitsSearchToBodyDisplayFilter(search))
     setSelectedBodyId(search.body ?? null)
     setOrbitModel(search.orbit_model ?? "kepler")
+    setActiveTopicId(search.topic ?? null)
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [search])
 
@@ -292,6 +342,7 @@ function SolarSystemOrbitsPage() {
       debouncedPxPerKmSize: sizeScale.debouncedPxPerKm,
       debouncedPxPerKmDistance: distanceScale.debouncedPxPerKm,
       orbitModel,
+      topicId: activeTopicId,
     })
     const nextSearch = finalizeOrbitsNavigateSearch(partial)
     const id = window.setTimeout(() => {
@@ -309,15 +360,81 @@ function SolarSystemOrbitsPage() {
     sizeScale.debouncedPxPerKm,
     distanceScale.debouncedPxPerKm,
     orbitModel,
+    activeTopicId,
   ])
 
-  const onSymbolBarSelect = useCallback((bodyId: string) => {
+  const onCanvasSelect = useCallback((bodyId: string | null) => {
+    setActiveTopicId(null)
     setSelectedBodyId(bodyId)
-    setCenterOnBodyId(bodyId)
-    setCenterOnBodyToken((t) => t + 1)
   }, [])
 
+  const onJump = useCallback((bodyId: string) => {
+    setActiveTopicId(null)
+    setSelectedBodyId(bodyId)
+    setCenterOnBodyId(bodyId)
+    setCenterOnBodyToken((token) => token + 1)
+  }, [])
+
+  const onSelectTopic = useCallback((topicId: OrbitsTopicId) => {
+    setActiveTopicId(topicId)
+  }, [])
+
+  const onShowOverview = useCallback(() => {
+    setActiveTopicId(null)
+    setSelectedBodyId(null)
+  }, [])
+
+  const highlightedBodyIds = useMemo(() => {
+    const topic = learning.topics.find((item) => item.id === activeTopicId)
+    if (!topic) return []
+    return topic.focusCanvasIds
+  }, [activeTopicId, learning])
+
   useEffect(() => {
+    if (!activeTopicId) {
+      topicFitKeyRef.current = null
+      return
+    }
+    const topic = learning.topics.find((item) => item.id === activeTopicId)
+    /* eslint-disable react-hooks/set-state-in-effect -- topic opens a body, filter, and view */
+    if (!topic) {
+      setActiveTopicId(null)
+      return
+    }
+    if (topic.viewHint.kepler) setOrbitModel("kepler")
+    setBodyDisplayFilter((prev) => revealTopicBodies(prev, topic))
+    const fitKey = topic.id
+    if (topicFitKeyRef.current !== fitKey) {
+      topicFitKeyRef.current = fitKey
+      let pxPerKm = 0
+      if (topic.viewHint.fitSedna) {
+        const sedna = sednaOrbitLessonBody(json)
+        if (sedna) {
+          pxPerKm = pxPerKmForFitPolarRadius(
+            sedna.aphelionKm,
+            fitWidthPxRef.current
+          )
+        }
+      } else if (topic.viewHint.fitOuter) {
+        pxPerKm = defaultOrbitsDistancePxPerKm(fitWidthPxRef.current)
+      }
+      if (pxPerKm > 0) {
+        const distance = distanceScaleRef.current
+        distance.setSliderValue(pxPerKmToSliderValue(pxPerKm, distance.range))
+        if (scaleLinkedRef.current) {
+          const size = sizeScaleRef.current
+          size.setSliderValue(pxPerKmToSliderValue(pxPerKm, size.range))
+        }
+      }
+    }
+    setSelectedBodyId(topic.primaryCanvasId)
+    setCenterOnBodyId(topic.primaryCanvasId)
+    setCenterOnBodyToken((token) => token + 1)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [activeTopicId, json, learning])
+
+  useEffect(() => {
+    if (activeTopicId) return
     if (
       !selectedBodyId ||
       isOrbitsPageBodySelectable(
@@ -345,6 +462,7 @@ function SolarSystemOrbitsPage() {
     selectedBodyId,
     sizeScale.debouncedPxPerKm,
     distanceScale.debouncedPxPerKm,
+    activeTopicId,
   ])
 
   return (
@@ -353,8 +471,9 @@ function SolarSystemOrbitsPage() {
         <OrbitsCanvas
           model={model}
           json={json}
-          onBodySelect={setSelectedBodyId}
+          onBodySelect={onCanvasSelect}
           selectedBodyId={selectedBodyId}
+          highlightedBodyIds={highlightedBodyIds}
           bodyDisplayFilter={bodyDisplayFilter}
           pxPerKmSize={sizeScale.debouncedPxPerKm}
           pxPerKmDistance={distanceScale.debouncedPxPerKm}
@@ -373,7 +492,7 @@ function SolarSystemOrbitsPage() {
             pxPerKmSize={sizeScale.debouncedPxPerKm}
             pxPerKmDistance={distanceScale.debouncedPxPerKm}
             selectedBodyId={selectedBodyId}
-            onSelectBody={onSymbolBarSelect}
+            onSelectBody={onJump}
           />
         </CanvasBottomHudStack>
 
@@ -418,7 +537,7 @@ function SolarSystemOrbitsPage() {
           setBodyDisplayFilter={setBodyDisplayFilter}
           pxPerKm={sizeScale.debouncedPxPerKm}
           selectedBodyId={selectedBodyId}
-          onSelectBody={setSelectedBodyId}
+          onSelectBody={onJump}
         />
 
         <OrbitPathModelSidebarPortal
@@ -437,12 +556,11 @@ function SolarSystemOrbitsPage() {
           model={model}
           json={json}
           selectedBodyId={selectedBodyId}
-          pxPerKmSize={sizeScale.pxPerKm}
-          pxPerKmDistance={distanceScale.pxPerKm}
-          pxPerMm={calibration.pxPerMm}
-          isCalibrated={calibration.isCalibrated}
-          onOpenCalibration={() => setCalibrationDialogOpen(true)}
-          orbitModel={orbitModel}
+          learning={learning}
+          activeTopicId={activeTopicId}
+          onSelectTopic={onSelectTopic}
+          onShowOverview={onShowOverview}
+          onSelectBody={onJump}
         />
       </div>
     </TooltipProvider>

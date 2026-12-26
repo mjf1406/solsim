@@ -157,9 +157,11 @@ function SelectionIndicator({ style }: { style: CSSProperties }) {
 function BodyNameLabel({
   item,
   interactive,
+  dimmed,
 }: {
   item: BodyLayoutItem
   interactive: boolean
+  dimmed: boolean
 }) {
   const r = item.drawDiameterPx / 2
   const halfPad = PROXY_DISK_HIT_PAD_PX / 2
@@ -181,6 +183,7 @@ function BodyNameLabel({
         paintOrder: "stroke fill",
         zIndex: 11,
         pointerEvents: interactive ? "auto" : "none",
+        opacity: dimmed ? 0.4 : 1,
       }}
       aria-label={item.name}
       onClick={(e) => e.stopPropagation()}
@@ -190,14 +193,28 @@ function BodyNameLabel({
   )
 }
 
+function HighlightIndicator({ style }: { style: CSSProperties }) {
+  return (
+    <div
+      aria-hidden
+      className="absolute rounded-full border-2 border-amber-400/90 shadow-[0_0_18px_rgba(251,191,36,0.55)]"
+      style={style}
+    />
+  )
+}
+
 function OrbitBodyDisk({
   item,
   interactive,
   selected,
+  highlighted,
+  dimmed,
 }: {
   item: BodyLayoutItem
   interactive: boolean
   selected: boolean
+  highlighted: boolean
+  dimmed: boolean
 }) {
   const [imgFailed, setImgFailed] = useState(false)
   const D = item.drawDiameterPx
@@ -215,11 +232,15 @@ function OrbitBodyDisk({
     pointerEvents: "none",
     zIndex: 20,
   }
+  const fade = dimmed ? 0.4 : 1
 
   if (item.isProxyDisk) {
     return (
       <>
         {selected ? <SelectionIndicator style={indicatorStyle} /> : null}
+        {!selected && highlighted ? (
+          <HighlightIndicator style={indicatorStyle} />
+        ) : null}
         <div
           data-body-id={item.canvasId}
           className={cn(!interactive && "pointer-events-none")}
@@ -232,10 +253,11 @@ function OrbitBodyDisk({
             pointerEvents: pe,
             cursor,
             zIndex: 10,
+            opacity: fade,
           }}
           aria-hidden
         />
-        <BodyNameLabel item={item} interactive={interactive} />
+        <BodyNameLabel item={item} interactive={interactive} dimmed={dimmed} />
       </>
     )
   }
@@ -250,11 +272,15 @@ function OrbitBodyDisk({
     pointerEvents: pe,
     cursor,
     zIndex: 10,
+    opacity: fade,
   }
 
   return (
     <>
       {selected ? <SelectionIndicator style={indicatorStyle} /> : null}
+      {!selected && highlighted ? (
+        <HighlightIndicator style={indicatorStyle} />
+      ) : null}
       {!imgFailed ? (
         <img
           src={item.src}
@@ -277,7 +303,7 @@ function OrbitBodyDisk({
           aria-hidden
         />
       )}
-      <BodyNameLabel item={item} interactive={interactive} />
+      <BodyNameLabel item={item} interactive={interactive} dimmed={dimmed} />
     </>
   )
 }
@@ -313,6 +339,7 @@ export function OrbitsCanvas({
   json,
   onBodySelect,
   selectedBodyId = null,
+  highlightedBodyIds = [],
   bodyDisplayFilter = applyBodyTypePreset("planets"),
   pxPerKmSize,
   pxPerKmDistance,
@@ -326,6 +353,7 @@ export function OrbitsCanvas({
   json: SolarSystemJson
   onBodySelect?: (bodyId: string | null) => void
   selectedBodyId?: string | null
+  highlightedBodyIds?: readonly string[]
   bodyDisplayFilter?: SizeBodyDisplayFilter
   pxPerKmSize: number
   pxPerKmDistance: number
@@ -727,6 +755,8 @@ export function OrbitsCanvas({
   }, [onWheel])
 
   const interactive = Boolean(onBodySelect)
+  const highlightIds = new Set(highlightedBodyIds)
+  const highlightActive = highlightIds.size > 0
 
   return (
     <div
@@ -742,31 +772,40 @@ export function OrbitsCanvas({
         className="absolute inset-0 h-full w-full overflow-visible"
         aria-hidden
       >
-        {orbitPolylines.map((pl) => (
-          <g key={`orbit-${pl.canvasId}`}>
-            <polyline
-              fill="none"
-              points={pl.hitPoints}
-              stroke="transparent"
-              strokeWidth={Math.max(ORBIT_HIT_PAD_MIN_PX, pl.strokeWidth + 6)}
-              strokeOpacity={0}
-              className="cursor-pointer"
-              data-body-id={pl.canvasId}
-              style={{ pointerEvents: interactive ? "stroke" : "none" }}
-            />
-            <polyline
-              fill="none"
-              points={pl.points}
-              stroke={pl.stroke}
-              strokeWidth={pl.strokeWidth}
-              strokeOpacity={pl.strokeOpacity}
-              strokeDasharray={pl.strokeDasharray}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="pointer-events-none"
-            />
-          </g>
-        ))}
+        {orbitPolylines.map((pl) => {
+          const selected = pl.canvasId === selectedBodyId
+          const highlighted = highlightIds.has(pl.canvasId)
+          const dimmed = highlightActive && !selected && !highlighted
+          return (
+            <g key={`orbit-${pl.canvasId}`}>
+              <polyline
+                fill="none"
+                points={pl.hitPoints}
+                stroke="transparent"
+                strokeWidth={Math.max(ORBIT_HIT_PAD_MIN_PX, pl.strokeWidth + 6)}
+                strokeOpacity={0}
+                className="cursor-pointer"
+                data-body-id={pl.canvasId}
+                style={{ pointerEvents: interactive ? "stroke" : "none" }}
+              />
+              <polyline
+                fill="none"
+                points={pl.points}
+                stroke={highlighted ? "#fbbf24" : pl.stroke}
+                strokeWidth={
+                  highlighted ? pl.strokeWidth + 0.8 : pl.strokeWidth
+                }
+                strokeOpacity={
+                  dimmed ? pl.strokeOpacity * 0.28 : pl.strokeOpacity
+                }
+                strokeDasharray={pl.strokeDasharray}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none"
+              />
+            </g>
+          )
+        })}
       </svg>
 
       {apsisMarkers.map((m, i) => (
@@ -787,14 +826,21 @@ export function OrbitsCanvas({
         </span>
       ))}
 
-      {bodyItems.map((item) => (
-        <OrbitBodyDisk
-          key={item.canvasId}
-          item={item}
-          interactive={interactive}
-          selected={item.canvasId === selectedBodyId}
-        />
-      ))}
+      {bodyItems.map((item) => {
+        const selected = item.canvasId === selectedBodyId
+        const highlighted = highlightIds.has(item.canvasId)
+        const dimmed = highlightActive && !selected && !highlighted
+        return (
+          <OrbitBodyDisk
+            key={item.canvasId}
+            item={item}
+            interactive={interactive}
+            selected={selected}
+            highlighted={highlighted}
+            dimmed={dimmed}
+          />
+        )
+      })}
     </div>
   )
 }
