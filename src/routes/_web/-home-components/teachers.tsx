@@ -13,7 +13,7 @@ interface TeacherResourceProps {
   description: string
   icon: keyof typeof icons
   to:
-    | "/teachers/scale-prints"
+    | "/teachers/activities"
     | "/teachers/classroom-demos"
     | "/teachers/diagrams"
     | "/teachers/worksheets"
@@ -21,11 +21,11 @@ interface TeacherResourceProps {
 
 const resourceList: TeacherResourceProps[] = [
   {
-    title: "Scale prints",
+    title: "Activities",
     description:
       "Print planets, moons, and the Sun to scale on standard paper—ready for classroom walls and hands-on comparison.",
     icon: "Printer",
-    to: "/teachers/scale-prints",
+    to: "/teachers/activities",
   },
   {
     title: "Classroom demos",

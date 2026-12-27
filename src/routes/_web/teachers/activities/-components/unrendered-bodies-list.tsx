@@ -28,7 +28,7 @@ export function UnrenderedBodiesList({
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ChevronDown
             className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]/unrendered:rotate-180"

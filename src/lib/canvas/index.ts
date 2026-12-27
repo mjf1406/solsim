@@ -37,6 +37,13 @@ export {
   type SpriteCanvas,
 } from "./disk-sprite-cache"
 export {
+  canvasCullDiameterPx,
+  drawBodyRingsBehind,
+  drawBodyRingsInFront,
+  ringsForCanvasSrc,
+  type RingImageMap,
+} from "./draw-body-rings"
+export {
   DISTANCE_LABEL_UNDERLINE_GAP_PX,
   resolveDistanceLabelLanes,
   type DistanceLabelLeader,

@@ -95,7 +95,7 @@ function TiltPage() {
   }
 
   return (
-    <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col overflow-hidden px-4 pt-4 pb-4">
+    <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col overflow-hidden overflow-x-clip px-4 pt-4 pb-4">
       <PageExportHeaderButton
         target={tiltPageExportTarget({
           body: selectedId ?? undefined,

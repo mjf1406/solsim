@@ -85,6 +85,8 @@ export type ExportCatalogItem = {
   /** Scene-specific preset, such as moon day or system slug. */
   preset?: Record<string, string | number | boolean>
   artSrc?: string
+  /** Compose dedicated ring layers around `artSrc`. */
+  artRings?: boolean
   animation?: {
     durationSec: number
     fps: number

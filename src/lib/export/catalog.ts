@@ -183,6 +183,49 @@ const ART_DISKS: Array<{ id: string; title: string; src: string }> = [
   },
 ]
 
+const RINGED_ART_DISKS: Array<{ id: string; title: string; src: string }> = [
+  {
+    id: "art-jupiter-rings",
+    title: "Jupiter with rings",
+    src: "/assets/planets/Jupiter.svg",
+  },
+  {
+    id: "art-jupiter-north-pole-rings",
+    title: "Jupiter, north pole with rings",
+    src: "/assets/planets/Jupiter_north-pole.svg",
+  },
+  {
+    id: "art-saturn-rings",
+    title: "Saturn with rings",
+    src: "/assets/planets/Saturn.svg",
+  },
+  {
+    id: "art-saturn-north-pole-rings",
+    title: "Saturn, north pole with rings",
+    src: "/assets/planets/Saturn_north-pole.svg",
+  },
+  {
+    id: "art-uranus-rings",
+    title: "Uranus with rings",
+    src: "/assets/planets/Uranus.svg",
+  },
+  {
+    id: "art-uranus-north-pole-rings",
+    title: "Uranus, north pole with rings",
+    src: "/assets/planets/Uranus_north-pole.svg",
+  },
+  {
+    id: "art-neptune-rings",
+    title: "Neptune with rings",
+    src: "/assets/planets/Neptune.svg",
+  },
+  {
+    id: "art-neptune-north-pole-rings",
+    title: "Neptune, north pole with rings",
+    src: "/assets/planets/Neptune_north-pole.svg",
+  },
+]
+
 const GENERIC_DISKS: Array<{ id: string; title: string; src: string }> = [
   {
     id: "art-generic-moon-1",
@@ -413,6 +456,18 @@ const artItems: ExportCatalogItem[] = [
       customizable: false,
       keywords: [art.title.toLowerCase(), "disk", "art"],
       artSrc: art.src,
+    })
+  ),
+  ...RINGED_ART_DISKS.map((art) =>
+    still({
+      id: art.id,
+      title: art.title,
+      topic: "art",
+      scene: "art",
+      customizable: false,
+      keywords: [art.title.toLowerCase(), "rings", "disk", "art"],
+      artSrc: art.src,
+      artRings: true,
     })
   ),
   ...PLACEHOLDERS.map((art) =>

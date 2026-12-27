@@ -20,9 +20,7 @@ function usePreviewScale(sheetWidthMm: number) {
 
     const update = (widthPx: number) => {
       if (widthPx > 0) {
-        setPreviewScale(
-          Math.min(MAX_PREVIEW_SCALE, widthPx / sheetWidthMm)
-        )
+        setPreviewScale(Math.min(MAX_PREVIEW_SCALE, widthPx / sheetWidthMm))
       }
     }
 
@@ -59,17 +57,17 @@ export function PrintPreview({ layout, config, className }: PrintPreviewProps) {
   const { containerRef, previewScale } = usePreviewScale(sheetWidthMm)
 
   return (
-    <section
-      className={cn("space-y-4", className)}
-      aria-label="Print preview"
-    >
+    <section className={cn("space-y-4", className)} aria-label="Print preview">
       <h2 className="font-heading text-lg font-semibold">Sheet preview</h2>
       <div
         ref={containerRef}
         className="flex w-full flex-col items-center gap-6"
       >
         {layout.pages.map((page) => (
-          <div key={page.pageNumber} className="flex flex-col items-center gap-1">
+          <div
+            key={page.pageNumber}
+            className="flex flex-col items-center gap-1"
+          >
             <span className="text-xs text-muted-foreground">
               Page {page.pageNumber} — {page.section}
             </span>

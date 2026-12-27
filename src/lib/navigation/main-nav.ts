@@ -159,7 +159,7 @@ export const mainNav: MainNavEntry[] = [
     kind: "group",
     label: "Teachers",
     items: [
-      { to: "/teachers/scale-prints", label: "Scale prints" },
+      { to: "/teachers/activities", label: "Activities" },
       { to: "/teachers/classroom-demos", label: "Classroom demos" },
       { to: "/teachers/diagrams", label: "Diagrams" },
       { to: "/teachers/worksheets", label: "Worksheets" },

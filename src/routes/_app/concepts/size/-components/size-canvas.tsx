@@ -25,11 +25,14 @@ import {
   type CanvasBodyLabelRect,
   clampAllDiskDragsInViewport,
   clampDragOffsetForLeftAnchoredDisk,
+  canvasCullDiameterPx,
   computeOversizedDiskSlice,
   computeVisibleDiskBlit,
   type DiskDragClampEntry,
   diskSlicePixelSize,
   DiskSpriteCache,
+  drawBodyRingsBehind,
+  drawBodyRingsInFront,
   drawCachedCanvasBodyLabel,
   inflateCanvasLabelRect,
   leftSliverAnchorCenter,
@@ -52,6 +55,7 @@ import {
   getCanvasLocalCssPoint,
   screenDeltaToLayoutCss,
 } from "@/lib/pointer/canvas-client-xy"
+import { ringSrcsForGlobeSrc } from "@/lib/solar-system/gas-giant-rings"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   defaultSizeBodyDisplayFilter,
@@ -148,16 +152,38 @@ function drawBody(
   diameterPx: number,
   dpr: number,
   viewportW: number,
-  viewportH: number
+  viewportH: number,
+  images: Map<string, HTMLImageElement | null>
 ): void {
   if (!(diameterPx >= 1)) return
-  if (!diskMeetsViewport(cx, cy, diameterPx, viewportW, viewportH)) return
+  const cullDiameterPx = canvasCullDiameterPx(src, diameterPx)
+  if (!diskMeetsViewport(cx, cy, cullDiameterPx, viewportW, viewportH)) return
+  drawBodyRingsBehind(
+    ctx,
+    src,
+    images,
+    cx,
+    cy,
+    diameterPx,
+    viewportW,
+    viewportH
+  )
   if (!image) {
     const radius = diameterPx / 2
     ctx.beginPath()
     ctx.arc(cx, cy, radius, 0, Math.PI * 2)
     ctx.fillStyle = "rgba(128, 128, 128, 0.45)"
     ctx.fill()
+    drawBodyRingsInFront(
+      ctx,
+      src,
+      images,
+      cx,
+      cy,
+      diameterPx,
+      viewportW,
+      viewportH
+    )
     return
   }
 
@@ -177,6 +203,16 @@ function drawBody(
       viewportW,
       viewportH
     )
+    drawBodyRingsInFront(
+      ctx,
+      src,
+      images,
+      cx,
+      cy,
+      diameterPx,
+      viewportW,
+      viewportH
+    )
     return
   }
 
@@ -190,17 +226,28 @@ function drawBody(
     viewportW,
     viewportH
   )
-  if (!blit) return
-  ctx.drawImage(
-    sprite,
-    blit.sx,
-    blit.sy,
-    blit.sw,
-    blit.sh,
-    blit.dx,
-    blit.dy,
-    blit.dw,
-    blit.dh
+  if (blit) {
+    ctx.drawImage(
+      sprite,
+      blit.sx,
+      blit.sy,
+      blit.sw,
+      blit.sh,
+      blit.dx,
+      blit.dy,
+      blit.dw,
+      blit.dh
+    )
+  }
+  drawBodyRingsInFront(
+    ctx,
+    src,
+    images,
+    cx,
+    cy,
+    diameterPx,
+    viewportW,
+    viewportH
   )
 }
 
@@ -1255,13 +1302,16 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       const missing: string[] = []
       const seenSrc = new Set<string>()
       for (const entry of cachedEntries) {
-        if (seenSrc.has(entry.src)) continue
-        seenSrc.add(entry.src)
-        if (
-          !loadedImagesRef.current.has(entry.src) &&
-          !loadingImagesRef.current.has(entry.src)
-        ) {
-          missing.push(entry.src)
+        const srcs = [entry.src, ...ringSrcsForGlobeSrc(entry.src)]
+        for (const src of srcs) {
+          if (seenSrc.has(src)) continue
+          seenSrc.add(src)
+          if (
+            !loadedImagesRef.current.has(src) &&
+            !loadingImagesRef.current.has(src)
+          ) {
+            missing.push(src)
+          }
         }
       }
       if (missing.length > 0) {
@@ -1413,7 +1463,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
           entry.diameterPx,
           dpr,
           wCss,
-          hCss
+          hCss,
+          loadedImagesRef.current
         )
 
         const stackMode = layoutModeRef.current === "stack"
@@ -1504,7 +1555,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
                 unit.diameterPx,
                 dpr,
                 wCss,
-                hCss
+                hCss,
+                loadedImagesRef.current
               )
             }
             ctx.save()
@@ -1887,7 +1939,7 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     <div
       ref={wrapperRef}
       className={cn(
-        "pointer-events-none overflow-hidden",
+        "pointer-events-none overflow-hidden overflow-x-clip",
         embedded
           ? "relative h-full w-full"
           : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",

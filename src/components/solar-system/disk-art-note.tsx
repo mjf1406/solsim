@@ -14,6 +14,7 @@ import {
   bodiesNeedSideViewNote,
   DISK_ART_BADGE_EXPLANATIONS,
   DISK_ART_BADGES,
+  RING_ART_NOTE,
   SIDE_VIEW_FROM_ABOVE_NOTE,
   type DiskArtBadge,
   type DiskArtNote as DiskArtNoteData,
@@ -206,15 +207,31 @@ export function DiskArtNote({
     if (!compact) return null
     return <div className={cn("h-5 w-full shrink-0", className)} aria-hidden />
   }
+  const ringNote = note.note.includes(RING_ART_NOTE)
   return (
     <div
       className={cn(
         "flex w-full flex-col gap-1",
-        compact && "h-5 shrink-0",
+        compact && !ringNote && "h-5 shrink-0",
+        compact && ringNote && "shrink-0",
         className
       )}
     >
-      <DiskArtBadgeList badges={note.badges} compact={compact} />
+      {note.badges.length > 0 ? (
+        <DiskArtBadgeList badges={note.badges} compact={compact} />
+      ) : compact && !ringNote ? (
+        <div className="h-5 w-full" aria-hidden />
+      ) : null}
+      {ringNote ? (
+        <p
+          className={cn(
+            "text-center leading-snug text-muted-foreground",
+            compact ? "text-[11px]" : "text-sm"
+          )}
+        >
+          {RING_ART_NOTE}
+        </p>
+      ) : null}
     </div>
   )
 }

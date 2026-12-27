@@ -70,6 +70,15 @@ describe("disk art notes", () => {
     expect(fromAboveDiskArtNote("Uranus", "planet")?.badges).toEqual([
       "Inferred",
     ])
+    expect(fromAboveDiskArtNote("Uranus", "planet")?.note).toContain(
+      "Ring sizes to scale."
+    )
+    expect(
+      fromAboveDiskArtNote("Uranus", "planet", { rings: false })?.note
+    ).not.toContain("Ring sizes to scale.")
+    expect(sideDiskArtNote("Saturn", "planet")?.note).toContain(
+      "Ring sizes to scale."
+    )
     expect(sideDiskArtNote("Eris", "dwarf")?.badges).toEqual(["Artist"])
   })
 })

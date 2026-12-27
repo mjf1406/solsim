@@ -78,7 +78,8 @@ export function DayLengthLessonSidebar({
                   ? "dwarf"
                   : body.kind === "moon"
                     ? "moon"
-                    : "planet"
+                    : "planet",
+                { rings: false }
               )}
               className="mt-2"
             />

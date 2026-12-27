@@ -75,7 +75,10 @@ export function isBodyRenderable(
   return getBodyRenderState(diameterKm, sunMm, pxPerMm).renderable
 }
 
-export function clampDiskToCardMax(displayPx: number, cardMaxPx: number): number {
+export function clampDiskToCardMax(
+  displayPx: number,
+  cardMaxPx: number
+): number {
   if (!Number.isFinite(displayPx) || displayPx <= 0) return 0
   return Math.min(displayPx, cardMaxPx)
 }

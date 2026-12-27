@@ -1,3 +1,4 @@
+import { gasGiantRingsForKind } from "@/lib/solar-system/gas-giant-rings"
 import {
   bodyDiskSrc,
   fromAboveDiskSrc,
@@ -39,6 +40,9 @@ export const GENERIC_DISK_NOTE: DiskArtNote = {
   badges: ["Generic", "Invented"],
   note: "One of 3 generic artist impressions was chosen for this world. Invented by the artist. This drawing is not a picture of the real object.",
 }
+
+export const RING_ART_NOTE =
+  "Ring sizes to scale. Brightness and thickness enhanced; side view tilted 5° to show rings."
 
 export const SIDE_VIEW_NOTE =
   "This drawing is a side view. There is no north-pole drawing."
@@ -174,29 +178,62 @@ export function diskArtNoteForSrc(src: string): DiskArtNote | null {
   return null
 }
 
+function withRingNote(
+  name: string,
+  kind: SizeBodyKind,
+  view: "side" | "north",
+  base: DiskArtNote | null
+): DiskArtNote | null {
+  if (!gasGiantRingsForKind(name, kind, view)) return base
+  if (!base) return { badges: [], note: RING_ART_NOTE }
+  if (base.note.includes(RING_ART_NOTE)) return base
+  return {
+    badges: base.badges,
+    note: `${base.note} ${RING_ART_NOTE}`,
+  }
+}
+
 export function sideDiskArtNote(
   name: string,
   kind: SizeBodyKind
 ): DiskArtNote | null {
-  return diskArtNoteForSrc(bodyDiskSrc(name, kind))
+  return withRingNote(
+    name,
+    kind,
+    "side",
+    diskArtNoteForSrc(bodyDiskSrc(name, kind))
+  )
 }
 
 export function fromAboveDiskArtNote(
   name: string,
-  kind: SizeBodyKind
+  kind: SizeBodyKind,
+  options?: { rings?: boolean }
 ): DiskArtNote | null {
   const src = fromAboveDiskSrc(name, kind)
   const base = diskArtNoteForSrc(src)
-  if (!isSideViewOnFromAbove(name, kind)) return base
-  if (!base) {
-    return { badges: ["Side"], note: SIDE_VIEW_NOTE }
+  const includeRings = options?.rings !== false
+  const noteFor = (
+    view: "side" | "north",
+    note: DiskArtNote | null
+  ): DiskArtNote | null =>
+    includeRings ? withRingNote(name, kind, view, note) : note
+
+  if (!isSideViewOnFromAbove(name, kind)) {
+    return noteFor("north", base)
   }
-  return {
+  if (!base) {
+    return noteFor("side", {
+      badges: ["Side"],
+      note: SIDE_VIEW_NOTE,
+    })
+  }
+  return noteFor("side", {
     badges: base.badges.includes("Side")
       ? base.badges
       : [...base.badges, "Side"],
     note: `${base.note} ${SIDE_VIEW_NOTE}`,
-  }
+  })
 }
 
 export function bodiesNeedSideViewNote(

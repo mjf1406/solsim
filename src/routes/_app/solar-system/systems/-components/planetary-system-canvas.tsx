@@ -35,7 +35,9 @@ import {
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { BodyDisk } from "@/components/solar-system/body-disk"
 import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
+import { gasGiantRingsForBody } from "@/lib/solar-system/gas-giant-rings"
 import { diskSrcKeepsRoundClip } from "@/lib/solar-system/placeholders"
 import { cn } from "@/lib/utils"
 
@@ -823,7 +825,7 @@ export function PlanetarySystemCanvas({
     <div
       ref={wrapperRef}
       className={cn(
-        "touch-none overflow-hidden select-none",
+        "touch-none overflow-hidden overflow-x-clip select-none",
         embedded
           ? "relative h-full w-full"
           : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
@@ -946,7 +948,14 @@ export function PlanetarySystemCanvas({
         const selected = body.id === selectedBodyId
         const highlighted = highlightIds.has(body.id)
         const dimmed = highlightActive && !selected && !highlighted
-        const roundClip = body.src ? diskSrcKeepsRoundClip(body.src) : true
+        const rings = body.src
+          ? gasGiantRingsForBody(body.name, body.src)
+          : null
+        const roundClip = rings
+          ? false
+          : body.src
+            ? diskSrcKeepsRoundClip(body.src)
+            : true
         const hostNote = body.hostKind
           ? fromAboveDiskArtNote(body.name, body.hostKind)
           : null
@@ -957,6 +966,7 @@ export function PlanetarySystemCanvas({
               data-body-id={body.id}
               className={cn(
                 "absolute p-0",
+                rings ? "overflow-visible" : null,
                 roundClip ? "rounded-full" : null,
                 (selected || highlighted) && "z-10"
               )}
@@ -979,11 +989,14 @@ export function PlanetarySystemCanvas({
               aria-pressed={selected}
             >
               {body.src ? (
-                <img
+                <BodyDisk
+                  name={body.name}
                   src={body.src}
-                  alt=""
-                  draggable={false}
                   className={cn(
+                    "h-full w-full",
+                    roundClip ? "rounded-full" : "object-contain"
+                  )}
+                  imgClassName={cn(
                     "h-full w-full",
                     roundClip ? "rounded-full" : "object-contain"
                   )}

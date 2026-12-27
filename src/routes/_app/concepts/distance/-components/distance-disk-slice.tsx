@@ -3,12 +3,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { subscribeExportAppearance } from "@/lib/export/export-appearance"
 
 import {
+  canvasCullDiameterPx,
   computeOversizedDiskSlice,
   DiskSpriteCache,
   diskSlicePixelSize,
+  drawBodyRingsBehind,
+  drawBodyRingsInFront,
   MAX_DISK_SPRITE_PX,
   sliceBlitRect,
 } from "@/lib/canvas"
+import {
+  gasGiantRingsForBody,
+  ringSrcsForGlobeSrc,
+} from "@/lib/solar-system/gas-giant-rings"
 import {
   canvasBackingDpr,
   getExportPixelRatio,
@@ -152,6 +159,7 @@ function loadDiskImage(src: string): Promise<HTMLImageElement> {
  */
 export function DistanceDiskSlice({
   src,
+  name,
   canvasId,
   cx,
   cy,
@@ -163,6 +171,7 @@ export function DistanceDiskSlice({
   stackBase,
 }: {
   src: string
+  name: string
   canvasId: string
   cx: number
   cy: number
@@ -178,6 +187,12 @@ export function DistanceDiskSlice({
   if (spritesRef.current == null) spritesRef.current = new DiskSpriteCache()
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [failed, setFailed] = useState(false)
+  const ringImagesRef = useRef(new Map<string, HTMLImageElement | null>())
+  const [, setRingTick] = useState(0)
+  const rings = gasGiantRingsForBody(name, src)
+  const paintDiameterPx = rings
+    ? canvasCullDiameterPx(src, diameterPx)
+    : diameterPx
 
   useEffect(() => {
     let cancelled = false
@@ -189,6 +204,31 @@ export function DistanceDiskSlice({
       },
       () => {
         if (!cancelled) setFailed(true)
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  useEffect(() => {
+    let cancelled = false
+    const srcs = ringSrcsForGlobeSrc(src)
+    ringImagesRef.current = new Map()
+    if (srcs.length === 0) return
+    void Promise.allSettled(srcs.map((ringSrc) => loadDiskImage(ringSrc))).then(
+      (results) => {
+        if (cancelled) return
+        for (let index = 0; index < results.length; index++) {
+          const ringSrc = srcs[index]
+          const result = results[index]
+          if (!ringSrc) continue
+          ringImagesRef.current.set(
+            ringSrc,
+            result?.status === "fulfilled" ? result.value : null
+          )
+        }
+        setRingTick((tick) => tick + 1)
       }
     )
     return () => {
@@ -223,6 +263,14 @@ export function DistanceDiskSlice({
     viewportH,
     dpr
   )
+  const paint = distanceDiskPaintRect(
+    cx,
+    cy,
+    paintDiameterPx,
+    viewportW,
+    viewportH,
+    dpr
+  )
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -246,21 +294,36 @@ export function DistanceDiskSlice({
         viewportH,
         liveDpr
       )
-      if (!slice) return
+      const ringSlice =
+        paintDiameterPx > diameterPx
+          ? computeOversizedDiskSlice(
+              cx,
+              cy,
+              paintDiameterPx,
+              viewportW,
+              viewportH,
+              liveDpr
+            )
+          : slice
+      if (!slice && !ringSlice) return
+      const vis = ringSlice ?? slice
+      if (!vis) return
       const outset = selected ? SELECTION_RING_OUTSET_PX : 0
-      const paintLeft = Math.max(0, slice.dx - outset)
-      const paintTop = Math.max(0, slice.dy - outset)
-      const paintRight = Math.min(viewportW, slice.dx + slice.dw + outset)
-      const paintBottom = Math.min(viewportH, slice.dy + slice.dh + outset)
+      const paintLeft = Math.max(0, vis.dx - outset)
+      const paintTop = Math.max(0, vis.dy - outset)
+      const paintRight = Math.min(viewportW, vis.dx + vis.dw + outset)
+      const paintBottom = Math.min(viewportH, vis.dy + vis.dh + outset)
       const paintW = paintRight - paintLeft
       const paintH = paintBottom - paintTop
       if (!(paintW > 0) || !(paintH > 0)) return
 
-      const pixels = diskSlicePixelSize(
-        slice.bakeR - slice.bakeL,
-        slice.bakeB - slice.bakeT,
-        liveDpr
-      )
+      const pixels = slice
+        ? diskSlicePixelSize(
+            slice.bakeR - slice.bakeL,
+            slice.bakeB - slice.bakeT,
+            liveDpr
+          )
+        : { width: 1, height: 1, pixelScale: liveDpr }
       const backingW = Math.max(1, Math.round(paintW * liveDpr))
       const backingH = Math.max(1, Math.round(paintH * liveDpr))
       if (canvas.width !== backingW || canvas.height !== backingH) {
@@ -275,7 +338,17 @@ export function DistanceDiskSlice({
       const localCx = cx - paintLeft
       const localCy = cy - paintTop
       const radius = diameterPx / 2
-      if (image) {
+      drawBodyRingsBehind(
+        ctx,
+        src,
+        ringImagesRef.current,
+        localCx,
+        localCy,
+        diameterPx,
+        paintW,
+        paintH
+      )
+      if (image && slice) {
         const sliceSprite = sprites.getOversizedSlice(
           src,
           image,
@@ -306,6 +379,16 @@ export function DistanceDiskSlice({
         ctx.fillStyle = FALLBACK_FILL
         ctx.fill()
       }
+      drawBodyRingsInFront(
+        ctx,
+        src,
+        ringImagesRef.current,
+        localCx,
+        localCy,
+        diameterPx,
+        paintW,
+        paintH
+      )
 
       if (selected) {
         drawDistanceSelectionRing(ctx, localCx, localCy, radius, reduced)
@@ -319,15 +402,34 @@ export function DistanceDiskSlice({
       stopped = true
       cancelAnimationFrame(raf)
     }
-  }, [cx, cy, diameterPx, failed, image, selected, src, viewportH, viewportW])
+  }, [
+    cx,
+    cy,
+    diameterPx,
+    failed,
+    image,
+    paintDiameterPx,
+    selected,
+    src,
+    viewportH,
+    viewportW,
+  ])
 
-  if (!hit) return null
+  if (!hit && !paint) return null
 
+  const canvasBox = paint ?? hit
+  if (!canvasBox) return null
   const outset = selected ? SELECTION_RING_OUTSET_PX : 0
-  const paintLeft = Math.max(0, hit.left - outset)
-  const paintTop = Math.max(0, hit.top - outset)
-  const paintRight = Math.min(viewportW, hit.left + hit.width + outset)
-  const paintBottom = Math.min(viewportH, hit.top + hit.height + outset)
+  const paintLeft = Math.max(0, canvasBox.left - outset)
+  const paintTop = Math.max(0, canvasBox.top - outset)
+  const paintRight = Math.min(
+    viewportW,
+    canvasBox.left + canvasBox.width + outset
+  )
+  const paintBottom = Math.min(
+    viewportH,
+    canvasBox.top + canvasBox.height + outset
+  )
 
   return (
     <>
@@ -343,20 +445,22 @@ export function DistanceDiskSlice({
           zIndex: stackBase,
         }}
       />
-      <div
-        data-body-id={canvasId}
-        aria-hidden
-        style={{
-          position: "absolute",
-          left: hit.left,
-          top: hit.top,
-          width: hit.width,
-          height: hit.height,
-          pointerEvents: interactive ? "auto" : "none",
-          cursor: interactive ? "pointer" : "default",
-          zIndex: stackBase,
-        }}
-      />
+      {hit ? (
+        <div
+          data-body-id={canvasId}
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: hit.left,
+            top: hit.top,
+            width: hit.width,
+            height: hit.height,
+            pointerEvents: interactive ? "auto" : "none",
+            cursor: interactive ? "pointer" : "default",
+            zIndex: stackBase,
+          }}
+        />
+      ) : null}
     </>
   )
 }

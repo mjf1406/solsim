@@ -84,6 +84,11 @@ import {
   type SolarSystemJson,
   type SizePageModel,
 } from "../-data"
+import { BodyDisk } from "@/components/solar-system/body-disk"
+import {
+  gasGiantRingsForBody,
+  gasGiantRingsForSrc,
+} from "@/lib/solar-system/gas-giant-rings"
 import {
   bodyDiskSrc,
   diskSrcKeepsRoundClip,
@@ -478,6 +483,7 @@ function DistanceBodyLayers({
       <>
         <DistanceDiskSlice
           src={item.src}
+          name={item.name}
           canvasId={item.canvasId}
           cx={item.cx}
           cy={item.cy}
@@ -537,7 +543,8 @@ function DistanceBodyLayers({
     )
   }
 
-  const roundClip = diskSrcKeepsRoundClip(item.src)
+  const rings = gasGiantRingsForBody(item.name, item.src)
+  const roundClip = !rings && diskSrcKeepsRoundClip(item.src)
   const diskStyle = {
     position: "absolute" as const,
     left: item.cx - r,
@@ -554,16 +561,16 @@ function DistanceBodyLayers({
     <>
       {selected ? <SelectionIndicator style={indicatorStyle} /> : null}
       {!imgFailed ? (
-        <img
+        <BodyDisk
+          name={item.name}
           src={item.src}
-          alt=""
-          draggable={false}
           decoding="async"
           data-body-id={item.canvasId}
           className={cn(
             roundClip ? "object-cover" : "object-contain",
             !interactive && "pointer-events-none"
           )}
+          imgClassName="size-full"
           style={diskStyle}
           onError={() => setImgFailed(true)}
         />
@@ -695,7 +702,8 @@ function OrbitApsisDiskDecor({
     )
   }
 
-  const roundClip = diskSrcKeepsRoundClip(marker.src)
+  const rings = gasGiantRingsForSrc(marker.src)
+  const roundClip = !rings && diskSrcKeepsRoundClip(marker.src)
   const diskStyle: CSSProperties = {
     position: "absolute",
     left: marker.cx - r,
@@ -711,16 +719,15 @@ function OrbitApsisDiskDecor({
   return (
     <>
       {!imgFailed ? (
-        <img
+        <BodyDisk
           src={marker.src}
-          alt=""
-          draggable={false}
           decoding="async"
           className={
             roundClip
               ? "pointer-events-none object-cover"
               : "pointer-events-none object-contain"
           }
+          imgClassName="size-full"
           style={diskStyle}
           onError={() => setImgFailed(true)}
         />
@@ -2139,8 +2146,8 @@ export function DistanceCanvas({
       ref={wrapperRef}
       className={cn(
         embedded
-          ? "relative h-full w-full overflow-hidden"
-          : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-hidden",
+          ? "relative h-full w-full overflow-hidden overflow-x-clip"
+          : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))] overflow-hidden overflow-x-clip",
         transparentBackground ? "bg-transparent" : "bg-[#020617]",
         travelLocksMap ? "touch-none" : "touch-none",
         grabbing ? "cursor-grabbing" : interactive ? "cursor-grab" : undefined

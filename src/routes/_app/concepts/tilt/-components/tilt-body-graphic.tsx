@@ -1,6 +1,8 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from "react"
 
 import { getCanvasLocalCssPoint } from "@/lib/pointer/canvas-client-xy"
+import { BodyDisk } from "@/components/solar-system/body-disk"
+import { gasGiantRingsForSrc } from "@/lib/solar-system/gas-giant-rings"
 import { diskSrcKeepsRoundClip } from "@/lib/solar-system/placeholders"
 import {
   diskRotationDeg,
@@ -80,7 +82,8 @@ export function TiltBodyGraphic({
   const tiltLabel = `${(Math.round(shownTiltDeg * 10) / 10).toFixed(1)}°`
   const labelPx = tiltDiagramLabelPx(disk)
   const canDragAxis = Boolean(onAxisTilt)
-  const roundClip = diskSrcKeepsRoundClip(body.diskSrc)
+  const rings = gasGiantRingsForSrc(body.diskSrc)
+  const roundClip = !rings && diskSrcKeepsRoundClip(body.diskSrc)
   const poleHit = Math.max(northPole, 28)
   const poleDragLabel = (pole: "North" | "South") => {
     const name = axisDragName ? `${axisDragName} ${pole.toLowerCase()}` : pole
@@ -256,7 +259,8 @@ export function TiltBodyGraphic({
       </div>
       <div
         className={cn(
-          "absolute top-1/2 left-1/2 overflow-hidden",
+          "absolute top-1/2 left-1/2",
+          rings ? "overflow-visible" : "overflow-hidden",
           roundClip ? "rounded-full" : null
         )}
         style={{
@@ -265,11 +269,13 @@ export function TiltBodyGraphic({
           transform: "translate(-50%, -50%)",
         }}
       >
-        <img
+        <BodyDisk
           src={body.diskSrc}
-          alt=""
-          draggable={false}
           className={cn(
+            "size-full",
+            roundClip ? "object-cover" : "object-contain"
+          )}
+          imgClassName={cn(
             "size-full",
             roundClip ? "object-cover" : "object-contain"
           )}

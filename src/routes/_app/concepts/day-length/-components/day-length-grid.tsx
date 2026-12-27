@@ -69,7 +69,9 @@ function SpinDisk({
   const countRef = useRef<HTMLSpanElement>(null)
   const meta = metaLine(body)
   const roundClip = diskSrcKeepsRoundClip(body.diskSrc)
-  const artNote = fromAboveDiskArtNote(body.name, diskKind(body.kind))
+  const artNote = fromAboveDiskArtNote(body.name, diskKind(body.kind), {
+    rings: false,
+  })
 
   useEffect(() => {
     const rotator = rotatorRef.current

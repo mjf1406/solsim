@@ -23,34 +23,37 @@ const ORRERY_PLANETS: OrreryPlanet[] = [
 
 export function HomeOrrery() {
   return (
-    <div className="home-orrery" aria-hidden>
-      <div className="home-orrery-sun-glow" />
-      <HomeDisk name="Sun" kind="star" className="home-orrery-sun" />
-      {ORRERY_PLANETS.map((planet) => {
-        const orbitH = planet.orbitPct * 0.42
-        return (
-          <div
-            key={planet.name}
-            className="home-orrery-orbit-layer"
-            style={
-              {
-                "--orbit-w": `${planet.orbitPct}%`,
-                "--orbit-h": `${orbitH}%`,
-                "--orbit-period": `${planet.periodSec}s`,
-                "--orbit-start": `${(planet.startDeg / 360) * 100}%`,
-                "--planet-size": `${planet.sizePx}px`,
-              } as CSSProperties
-            }
-          >
-            <div className="home-orrery-orbit" />
-            <HomeDisk
-              name={planet.name}
-              kind="planet"
-              className="home-orrery-planet"
-            />
-          </div>
-        )
-      })}
+    <div className="home-orrery-wrap">
+      <div className="home-orrery" aria-hidden>
+        <div className="home-orrery-sun-glow" />
+        <HomeDisk name="Sun" kind="star" className="home-orrery-sun" />
+        {ORRERY_PLANETS.map((planet) => {
+          const orbitH = planet.orbitPct * 0.42
+          return (
+            <div
+              key={planet.name}
+              className="home-orrery-orbit-layer"
+              style={
+                {
+                  "--orbit-w": `${planet.orbitPct}%`,
+                  "--orbit-h": `${orbitH}%`,
+                  "--orbit-period": `${planet.periodSec}s`,
+                  "--orbit-start": `${(planet.startDeg / 360) * 100}%`,
+                  "--planet-size": `${planet.sizePx}px`,
+                } as CSSProperties
+              }
+            >
+              <div className="home-orrery-orbit" />
+              <HomeDisk
+                name={planet.name}
+                kind="planet"
+                className="home-orrery-planet"
+              />
+            </div>
+          )
+        })}
+      </div>
+      <p className="home-orrery-note">not to scale</p>
     </div>
   )
 }

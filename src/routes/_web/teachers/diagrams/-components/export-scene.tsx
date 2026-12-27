@@ -41,6 +41,7 @@ import {
 } from "@/lib/solar-system/systems/system-model"
 import { isSystemSlug } from "@/lib/solar-system/systems/system-registry"
 import { initialSystemPxPerKm } from "@/lib/solar-system/systems/system-scale"
+import { BodyDisk } from "@/components/solar-system/body-disk"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   JUNE_SOLSTICE_DAY,
@@ -207,11 +208,21 @@ export function ExportScene({
         className="flex h-full w-full items-center justify-center"
         style={stageStyle}
       >
-        <img
-          src={item.artSrc}
-          alt=""
-          className="h-full w-full object-contain p-8"
-        />
+        {item.artRings ? (
+          <div className="flex h-full w-full items-center justify-center p-8">
+            <BodyDisk
+              src={item.artSrc}
+              fit="rings"
+              className="h-full max-h-full w-auto max-w-full"
+            />
+          </div>
+        ) : (
+          <img
+            src={item.artSrc}
+            alt=""
+            className="h-full w-full object-contain p-8"
+          />
+        )}
       </div>
     )
   }

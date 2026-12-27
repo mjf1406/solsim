@@ -22,11 +22,11 @@ function WorldLink({
       params={{ systemId: slug }}
       className="group flex flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center transition-colors hover:bg-muted/70"
     >
-      <span className="flex size-16 items-center justify-center sm:size-20">
+      <span className="flex size-16 items-center justify-center overflow-visible sm:size-20">
         <HomeDisk
           name={name}
           kind={kind}
-          className="max-h-full max-w-full drop-shadow-md transition-transform duration-300 group-hover:scale-110"
+          className="size-full max-h-full max-w-full drop-shadow-md transition-transform duration-300 group-hover:scale-110"
         />
       </span>
       <span className="font-heading text-sm tracking-wide">{name}</span>

@@ -1,3 +1,5 @@
+import { BodyDisk } from "@/components/solar-system/body-disk"
+import { gasGiantRingsForBody } from "@/lib/solar-system/gas-giant-rings"
 import {
   bodyDiskSrc,
   diskSrcKeepsRoundClip,
@@ -44,10 +46,14 @@ export function ScaledDisk({
   }
 
   const src = bodyDiskSrc(name, kind)
-  const roundClip = diskSrcKeepsRoundClip(src)
+  const rings = gasGiantRingsForBody(name, src)
+  const roundClip = !rings && diskSrcKeepsRoundClip(src)
   return (
     <div
-      className={cn(roundClip ? "overflow-hidden" : null, className)}
+      className={cn(
+        rings ? "overflow-visible" : roundClip ? "overflow-hidden" : null,
+        className
+      )}
       style={{
         width: `${diameterMm}mm`,
         height: `${diameterMm}mm`,
@@ -55,11 +61,15 @@ export function ScaledDisk({
       }}
       aria-hidden
     >
-      <img
+      <BodyDisk
+        name={name}
         src={src}
-        alt=""
-        draggable={false}
         className={
+          roundClip
+            ? "h-full w-full object-cover"
+            : "h-full w-full object-contain"
+        }
+        imgClassName={
           roundClip
             ? "h-full w-full object-cover"
             : "h-full w-full object-contain"
@@ -170,7 +180,8 @@ export function ClippedScaledDiskSvg({
             height={clipHeightMm}
           />
         </clipPath>
-        {artMode === "full" ? (
+        {artMode === "full" &&
+        !gasGiantRingsForBody(name, bodyDiskSrc(name, kind)) ? (
           <clipPath id={circleClipId}>
             <circle cx={centerXMm} cy={centerYMm} r={radius} />
           </clipPath>
@@ -187,16 +198,48 @@ export function ClippedScaledDiskSvg({
             strokeWidth={0.4}
           />
         ) : (
-          <g clipPath={`url(#${circleClipId})`}>
-            <image
-              href={bodyDiskSrc(name, kind)}
-              x={centerXMm - radius}
-              y={centerYMm - radius}
-              width={diameterMm}
-              height={diameterMm}
-              preserveAspectRatio="xMidYMid slice"
-            />
-          </g>
+          (() => {
+            const src = bodyDiskSrc(name, kind)
+            const rings = gasGiantRingsForBody(name, src)
+            const globe = (
+              <image
+                href={src}
+                x={centerXMm - radius}
+                y={centerYMm - radius}
+                width={diameterMm}
+                height={diameterMm}
+                preserveAspectRatio="xMidYMid slice"
+              />
+            )
+            if (!rings) {
+              return <g clipPath={`url(#${circleClipId})`}>{globe}</g>
+            }
+            const ringD = diameterMm * rings.k
+            const ringR = ringD / 2
+            return (
+              <g>
+                {rings.backSrc ? (
+                  <image
+                    href={rings.backSrc}
+                    x={centerXMm - ringR}
+                    y={centerYMm - ringR}
+                    width={ringD}
+                    height={ringD}
+                  />
+                ) : null}
+                {globe}
+                {rings.frontSrc ? (
+                  <image
+                    href={rings.frontSrc}
+                    x={centerXMm - ringR}
+                    y={centerYMm - ringR}
+                    width={ringD}
+                    height={ringD}
+                  />
+                ) : null}
+              </g>
+            )
+          })()
         )}
         {showInsideMarks && radius > 6 ? (
           <circle

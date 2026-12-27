@@ -32,6 +32,8 @@ import {
   type OrbitPathModel,
 } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { angularVelocityRadPerSimSec } from "@/lib/solar-system/orbits/orbit-period"
+import { BodyDisk } from "@/components/solar-system/body-disk"
+import { gasGiantRingsForBody } from "@/lib/solar-system/gas-giant-rings"
 import {
   diskSrcKeepsRoundClip,
   fromAboveDiskSrc,
@@ -269,7 +271,8 @@ function OrbitBodyDisk({
     )
   }
 
-  const roundClip = diskSrcKeepsRoundClip(item.src)
+  const rings = gasGiantRingsForBody(item.name, item.src)
+  const roundClip = !rings && diskSrcKeepsRoundClip(item.src)
   const diskStyle: CSSProperties = {
     position: "absolute",
     left: item.cx - r,
@@ -290,16 +293,16 @@ function OrbitBodyDisk({
         <HighlightIndicator style={indicatorStyle} />
       ) : null}
       {!imgFailed ? (
-        <img
+        <BodyDisk
+          name={item.name}
           src={item.src}
-          alt=""
-          draggable={false}
           decoding="async"
           data-body-id={item.canvasId}
           className={cn(
             roundClip ? "object-cover" : "object-contain",
             !interactive && "pointer-events-none"
           )}
+          imgClassName="size-full"
           style={diskStyle}
           onError={() => setImgFailed(true)}
         />
@@ -881,7 +884,7 @@ export function OrbitsCanvas({
     <div
       ref={wrapperRef}
       className={cn(
-        "touch-none overflow-hidden",
+        "touch-none overflow-hidden overflow-x-clip",
         embedded
           ? "relative h-full w-full"
           : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",

@@ -52,7 +52,7 @@ describe("mainNav", () => {
 
   it("lists teacher pages", () => {
     expect(groupLabels("Teachers")).toEqual([
-      "Scale prints",
+      "Activities",
       "Classroom demos",
       "Diagrams",
       "Worksheets",

@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router"
 import { ExternalLink } from "lucide-react"
 
 import { DiskArtBadgeGlossary } from "@/components/solar-system/disk-art-note"
-import { DISK_ART_NOTE_LIST } from "@/lib/solar-system/disk-art-notes"
+import {
+  DISK_ART_NOTE_LIST,
+  RING_ART_NOTE,
+} from "@/lib/solar-system/disk-art-notes"
 
 import { FooterSection } from "../-home-components/footer"
 import { AboutDonateSection } from "./-components/donation"
@@ -275,6 +278,7 @@ function AboutPage() {
                 a world is shown from the side instead, the site labels that
                 drawing as a side view.
               </p>
+              <p>Jupiter, Saturn, Uranus, and Neptune: {RING_ART_NOTE}</p>
             </div>
 
             <h3 className="font-heading text-lg font-semibold tracking-tight">

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
+import { BodyDisk } from "@/components/solar-system/body-disk"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Button } from "@/components/ui/button"
 import { useDarkTheme } from "@/hooks/use-dark-theme"
@@ -37,7 +38,15 @@ export function ExportCard({
             : "relative aspect-video overflow-hidden bg-white"
         }
       >
-        {item.artSrc ? (
+        {item.artSrc && item.artRings ? (
+          <div className="flex h-full w-full items-center justify-center p-6">
+            <BodyDisk
+              src={item.artSrc}
+              fit="rings"
+              className="h-full max-h-full w-auto max-w-full"
+            />
+          </div>
+        ) : item.artSrc ? (
           <img
             src={item.artSrc}
             alt=""
