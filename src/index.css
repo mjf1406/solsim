@@ -400,6 +400,13 @@
   animation: home-orrery-offset var(--orbit-period) linear infinite;
 }
 
+.home-orrery-disk {
+  display: block;
+  width: 100%;
+  height: 100%;
+  rotate: var(--planet-tilt);
+}
+
 @keyframes home-orrery-offset {
   from {
     offset-distance: var(--orbit-start);
