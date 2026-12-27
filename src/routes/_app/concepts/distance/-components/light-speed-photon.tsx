@@ -19,6 +19,8 @@ export function LightSpeedPhoton({
   }
 
   const showShip = imageStatus === "ready"
+  const crop = craft.crop
+  const cropScale = crop && crop.width > 0 ? craft.widthPx / crop.width : 1
 
   return (
     <div
@@ -30,6 +32,7 @@ export function LightSpeedPhoton({
               top: screenY,
               width: craft.widthPx,
               height: craft.heightPx,
+              overflow: crop ? "hidden" : undefined,
               transform: `translate(calc(-100% + ${craft.frontInsetPx}px), -50%)`,
             }
           : {
@@ -41,14 +44,29 @@ export function LightSpeedPhoton({
       aria-hidden
     >
       {showShip ? (
-        <img
-          src={craft.src}
-          alt=""
-          width={craft.widthPx}
-          height={craft.heightPx}
-          draggable={false}
-          className="block max-w-none"
-        />
+        crop ? (
+          <img
+            src={craft.src}
+            alt=""
+            draggable={false}
+            className="absolute block max-w-none"
+            style={{
+              width: crop.canvasPx * cropScale,
+              height: crop.canvasPx * cropScale,
+              left: -crop.x * cropScale,
+              top: -crop.y * cropScale,
+            }}
+          />
+        ) : (
+          <img
+            src={craft.src}
+            alt=""
+            width={craft.widthPx}
+            height={craft.heightPx}
+            draggable={false}
+            className="block max-w-none"
+          />
+        )
       ) : (
         <div
           className="rounded-full bg-white"

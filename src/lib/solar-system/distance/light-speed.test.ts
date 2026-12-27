@@ -35,11 +35,31 @@ describe("travel speed presets", () => {
 
   it("gives every speed its own ship slot", () => {
     const widths = new Set<number>()
+    const ftlShips: Record<string, string> = {
+      c2: "/assets/spacecraft/fleet/diver.svg",
+      c4: "/assets/spacecraft/fleet/rocket.svg",
+      c8: "/assets/spacecraft/fleet/ringship.svg",
+      c16: "/assets/spacecraft/fleet/glider.svg",
+      c32: "/assets/spacecraft/fleet/sailer.svg",
+      c64: "/assets/spacecraft/fleet/scout.svg",
+      c128: "/assets/spacecraft/fleet/freighter.svg",
+    }
     for (const preset of TRAVEL_SPEED_PRESETS) {
-      expect(preset.craft.src).toBe(`/assets/travel/${preset.id}.png`)
+      const fleetSrc = ftlShips[preset.id]
+      if (fleetSrc) {
+        expect(preset.craft.src).toBe(fleetSrc)
+        expect(preset.craft.crop).toBeDefined()
+        expect(preset.craft.crop?.canvasPx).toBe(512)
+        expect(preset.craft.crop?.width).toBeGreaterThan(0)
+        expect(preset.craft.crop?.height).toBeGreaterThan(0)
+        expect(preset.craft.frontInsetPx).toBeGreaterThanOrEqual(0)
+      } else {
+        expect(preset.craft.src).toBe(`/assets/travel/${preset.id}.png`)
+        expect(preset.craft.crop).toBeUndefined()
+        expect(preset.craft.frontInsetPx).toBe(0)
+      }
       expect(preset.craft.widthPx).toBeGreaterThan(0)
       expect(preset.craft.heightPx).toBeGreaterThan(0)
-      expect(preset.craft.frontInsetPx).toBe(0)
       widths.add(preset.craft.widthPx)
     }
     expect(widths.size).toBeGreaterThan(1)

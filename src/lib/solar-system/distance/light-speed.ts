@@ -33,6 +33,18 @@ export function lightSpeedParticleSpeedPxPerSec(multiplier: number): number {
   return travelParticleSpeedPxPerSec(lightSpeedKmPerSecond(multiplier))
 }
 
+/** Square canvas used by the fleet SVG ships. */
+export const FLEET_CRAFT_CANVAS_PX = 512
+
+/** Source crop inside a square fleet SVG. */
+export type TravelCraftCrop = {
+  x: number
+  y: number
+  width: number
+  height: number
+  canvasPx: number
+}
+
 /** Bitmap drawn at the travel cursor. Sizes are declared so layout does not wait on the file. */
 export type TravelCraftSprite = {
   /** Public path. The glowing disc is used when this file is missing. */
@@ -44,6 +56,8 @@ export type TravelCraftSprite = {
    * 0 means the right edge of the image is the nose.
    */
   frontInsetPx: number
+  /** Present when the file is a square fleet SVG that must be cropped to the ship. */
+  crop?: TravelCraftCrop
 }
 
 export type TravelSpeedPreset = {
@@ -70,7 +84,74 @@ function travelCraft(
   }
 }
 
-/** Layout size for each light multiple. 1× stays the 10px disc until its image exists. */
+/** Extra source pixels around the drawn ship so antialiased edges stay inside the crop. */
+const FLEET_CROP_PAD_PX = 6
+
+type FleetShipId =
+  | "diver"
+  | "rocket"
+  | "ringship"
+  | "glider"
+  | "sailer"
+  | "scout"
+  | "freighter"
+
+/** Visible pixel bounds of each fleet SVG, measured on the 512 canvas. */
+const FLEET_SHIP_BOUNDS: Record<
+  FleetShipId,
+  { minX: number; minY: number; maxX: number; maxY: number }
+> = {
+  diver: { minX: 28, minY: 73, maxX: 461, maxY: 379 },
+  rocket: { minX: 8, minY: 112, maxX: 469, maxY: 399 },
+  ringship: { minX: 18, minY: 117, maxX: 477, maxY: 394 },
+  glider: { minX: 58, minY: 119, maxX: 481, maxY: 386 },
+  sailer: { minX: 58, minY: 92, maxX: 419, maxY: 411 },
+  scout: { minX: 12, minY: 103, maxX: 455, maxY: 382 },
+  freighter: { minX: 8, minY: 194, maxX: 481, maxY: 317 },
+}
+
+/** FTL multiple → fleet ship. 1× stays the photon disc. */
+const FTL_FLEET_SHIPS: Record<Exclude<LightSpeedMultiplier, 1>, FleetShipId> = {
+  2: "diver",
+  4: "rocket",
+  8: "ringship",
+  16: "glider",
+  32: "sailer",
+  64: "scout",
+  128: "freighter",
+}
+
+function fleetCraft(ship: FleetShipId, widthPx: number): TravelCraftSprite {
+  const bounds = FLEET_SHIP_BOUNDS[ship]
+  const x = Math.max(0, bounds.minX - FLEET_CROP_PAD_PX)
+  const y = Math.max(0, bounds.minY - FLEET_CROP_PAD_PX)
+  const right = Math.min(
+    FLEET_CRAFT_CANVAS_PX,
+    bounds.maxX + 1 + FLEET_CROP_PAD_PX
+  )
+  const bottom = Math.min(
+    FLEET_CRAFT_CANVAS_PX,
+    bounds.maxY + 1 + FLEET_CROP_PAD_PX
+  )
+  const cropWidth = right - x
+  const cropHeight = bottom - y
+  const scale = widthPx / cropWidth
+  return {
+    src: `/assets/spacecraft/fleet/${ship}.svg`,
+    widthPx,
+    heightPx: Math.max(1, Math.round(cropHeight * scale)),
+    frontInsetPx: Math.max(0, Math.round((right - (bounds.maxX + 1)) * scale)),
+    crop: {
+      x,
+      y,
+      width: cropWidth,
+      height: cropHeight,
+      canvasPx: FLEET_CRAFT_CANVAS_PX,
+    },
+  }
+}
+
+/** Layout width for each light multiple. 1× stays the 10px disc until its image exists. */
 const LIGHT_CRAFT_PX: Record<
   LightSpeedMultiplier,
   { widthPx: number; heightPx: number }
@@ -95,7 +176,10 @@ const LIGHT_PRESETS: TravelSpeedPreset[] = LIGHT_SPEED_MULTIPLIERS.map(
       shortLabel: `${multiplier}× c`,
       kmPerSecond: LIGHT_SPEED_KM_PER_S * multiplier,
       fasterThanLight: multiplier > 1,
-      craft: travelCraft(id, size.widthPx, size.heightPx),
+      craft:
+        multiplier === 1
+          ? travelCraft(id, size.widthPx, size.heightPx)
+          : fleetCraft(FTL_FLEET_SHIPS[multiplier], size.widthPx),
     }
   }
 )
