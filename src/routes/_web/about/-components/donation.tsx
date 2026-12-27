@@ -12,8 +12,9 @@ const EXPENSE_LINE_ITEMS: ReadonlyArray<{
   category: string
   amount: number
 }> = [
-  { id: "domain", category: "Domain", amount: 7.5 },
-  { id: "art", category: "Art assets", amount: 195.47 },
+  { id: "domain-2025", category: "Domain 2025 (solsim.org)", amount: 7.5 },
+  { id: "domain-2026", category: "Domain 2026 (solsim.org)", amount: 7.5 },
+  { id: "domain-2027", category: "Domain 2027 (solsim.org)", amount: 7.5 },
 ]
 
 /** Individual donations (USD). Dates are ISO `YYYY-MM-DD`. Maintainer: append rows as they come in. */
