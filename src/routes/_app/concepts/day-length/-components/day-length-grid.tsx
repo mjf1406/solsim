@@ -13,6 +13,8 @@ import {
   spinTurns,
   type DayLengthBody,
 } from "@/lib/solar-system/day-length/day-length-model"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { cn } from "@/lib/utils"
 
 type DiskNodes = {
@@ -158,6 +160,7 @@ export function DayLengthGrid({
   selectedId,
   onSelect,
   simTimeSec,
+  transparentBackground = false,
 }: {
   bodies: DayLengthBody[]
   paused: boolean
@@ -167,8 +170,11 @@ export function DayLengthGrid({
   onSelect: (id: string) => void
   /** When paused, freeze the disks at this simulated time. */
   simTimeSec?: number
+  transparentBackground?: boolean
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(rootRef)
   const nodesRef = useRef(new Map<string, DiskNodes>())
   const timeRef = useRef(simTimeSec ?? 0)
   const bodiesRef = useRef(bodies)
@@ -246,7 +252,15 @@ export function DayLengthGrid({
   const rows = Math.ceil(bodies.length / layout.columns)
 
   return (
-    <div className="absolute inset-0 flex min-h-0 flex-col">
+    <div
+      ref={rootRef}
+      className="absolute inset-0 flex min-h-0 flex-col"
+      style={
+        transparentBackground
+          ? { backgroundColor: "transparent" }
+          : exportFigureStyle(false, rootRef.current)
+      }
+    >
       <div
         ref={frameRef}
         className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto"

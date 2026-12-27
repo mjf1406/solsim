@@ -1,0 +1,86 @@
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* Scale prints hide every body child except their own print root. */
+  body > #root {
+    display: block !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .worksheet-print-area,
+  .worksheet-print-area * {
+    visibility: visible !important;
+  }
+
+  .worksheet-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .worksheet-print-page {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: white;
+    color: black;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    box-shadow: none !important;
+  }
+
+  .worksheet-print-page + .worksheet-print-page {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+
+.worksheet-diagram {
+  filter: grayscale(1) contrast(1.08);
+}
+
+.worksheet-diagram img {
+  outline: 1px solid #111;
+  outline-offset: -1px;
+}
+
+.worksheet-diagram .bg-card,
+.worksheet-diagram [class*="bg-card"],
+.worksheet-diagram [class*="bg-[#0f172a]"],
+.worksheet-diagram [class*="bg-[#020617]"] {
+  background-color: #fff !important;
+  color: #111 !important;
+  border-color: #111 !important;
+}
+
+.worksheet-diagram .text-orange-400,
+.worksheet-diagram .text-sky-400,
+.worksheet-diagram .text-amber-500,
+.worksheet-diagram .text-sky-500,
+.worksheet-diagram .text-muted-foreground,
+.worksheet-diagram .text-card-foreground,
+.worksheet-diagram .text-foreground {
+  color: #111 !important;
+}
+
+.worksheet-diagram .fill-amber-400\/35 {
+  fill: #d4d4d4 !important;
+}
+
+.worksheet-diagram .p-6,
+.worksheet-diagram .p-4 {
+  padding: 0.35rem !important;
+}

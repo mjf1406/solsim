@@ -9,24 +9,25 @@ import {
 import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
+import { useExportQueue } from "@/components/export/export-queue-provider"
 import { catalogItemById } from "@/lib/export/catalog"
-import type { ExportCapture } from "@/lib/export/capture-clock"
 import { loadExportData } from "@/lib/export/load-data"
 import {
   copyStillFromNode,
-  downloadAnimation,
   downloadStill,
   EXPORT_STAGE_HEIGHT,
   EXPORT_STAGE_WIDTH,
 } from "@/lib/export/run-export"
-import { stepExportCapture } from "@/lib/export/step-capture"
 import {
-  DEFAULT_ANIMATION_FPS,
-  DEFAULT_ANIMATION_SCALE,
-  DEFAULT_ANIMATION_SPEED,
-  DEFAULT_STILL_SCALE,
-  type AnimationExportSettings,
-  type StillExportSettings,
+  defaultAnimationExportSettings,
+  defaultExportTheme,
+  defaultStillExportSettings,
+  tokensForTheme,
+} from "@/lib/export/export-colors"
+import { exportMediaCapabilities } from "@/lib/export/export-media"
+import type {
+  AnimationExportSettings,
+  StillExportSettings,
 } from "@/lib/export/types"
 import {
   DISTANCE_FIT_ORBIT_PX_OPTIONS,
@@ -74,6 +75,7 @@ export const Route = createFileRoute("/_web/teachers/diagrams/$itemId")({
 
 function DiagramEditorPage() {
   const { item, data } = Route.useLoaderData()
+  const { enqueueAnimation } = useExportQueue()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const previewRef = useRef<HTMLDivElement>(null)
@@ -82,31 +84,35 @@ function DiagramEditorPage() {
   const [state, setState] = useState<SceneState>(() =>
     sceneStateFromSearch(item, search)
   )
-  const [stillSettings, setStillSettings] = useState<StillExportSettings>({
-    format: "png",
-    background: true,
-    scale: DEFAULT_STILL_SCALE,
-  })
+  const [stillSettings, setStillSettings] = useState<StillExportSettings>(() =>
+    defaultStillExportSettings(defaultExportTheme(item))
+  )
   const [animationSettings, setAnimationSettings] =
-    useState<AnimationExportSettings>({
-      format: "webm",
-      background: true,
-      scale: DEFAULT_ANIMATION_SCALE,
-      speed: DEFAULT_ANIMATION_SPEED,
-      fps: DEFAULT_ANIMATION_FPS,
-    })
-  const [capture, setCapture] = useState<ExportCapture | null>(null)
+    useState<AnimationExportSettings>(() =>
+      defaultAnimationExportSettings(defaultExportTheme(item))
+    )
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const background =
-    item.kind === "animation"
-      ? animationSettings.background
-      : stillSettings.background
+  const media = exportMediaCapabilities(item, state)
+  const [mediaMode, setMediaMode] = useState<"image" | "video">(
+    item.kind === "animation" ? "video" : "image"
+  )
+  const exportingVideo = media.video && mediaMode === "video"
+  const background = exportingVideo
+    ? animationSettings.background
+    : stillSettings.background
+  const theme = exportingVideo ? animationSettings.theme : stillSettings.theme
+  const themeFill = tokensForTheme(theme).backgroundColor
 
   useEffect(() => {
     setState(sceneStateFromSearch(item, search))
   }, [item, search])
+
+  useEffect(() => {
+    if (!media.video) setMediaMode("image")
+    else if (!media.image) setMediaMode("video")
+  }, [media.image, media.video])
 
   useLayoutEffect(() => {
     const el = fitRef.current
@@ -158,32 +164,22 @@ function DiagramEditorPage() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Export failed.")
     } finally {
-      setCapture(null)
       setBusy(false)
     }
   }
 
   const download = () => {
+    if (exportingVideo) {
+      enqueueAnimation({
+        item,
+        state,
+        settings: animationSettings,
+      })
+      return
+    }
     void run(async () => {
       const root = previewRoot()
       if (!root) throw new Error("The export preview did not load.")
-      if (item.kind === "animation") {
-        await downloadAnimation(
-          root,
-          item,
-          animationSettings,
-          setProgress,
-          (frameIndex, frameCount) =>
-            stepExportCapture(
-              setCapture,
-              frameIndex,
-              frameCount,
-              animationSettings.fps,
-              animationSettings.speed
-            )
-        )
-        return
-      }
       await downloadStill(root, item, stillSettings)
     })
   }
@@ -217,7 +213,10 @@ function DiagramEditorPage() {
           <div className="space-y-4">
             <div
               ref={fitRef}
-              className="overflow-hidden rounded-2xl border bg-[#020617]"
+              className="overflow-hidden rounded-2xl border"
+              style={{
+                backgroundColor: background ? themeFill : "transparent",
+              }}
             >
               <div
                 style={{
@@ -247,9 +246,9 @@ function DiagramEditorPage() {
                       data={data}
                       state={state}
                       transparentBackground={!background}
+                      theme={theme}
                       interactive
                       onStateChange={applyState}
-                      capture={capture}
                     />
                   </Suspense>
                 </div>
@@ -266,31 +265,53 @@ function DiagramEditorPage() {
           <aside className="h-fit space-y-6 rounded-2xl border bg-card p-4 text-card-foreground shadow-sm">
             <section className="space-y-4">
               <h2 className="font-heading text-lg font-semibold">Export</h2>
-              {item.kind === "still" ? (
-                <StillExportSettingsFields
-                  settings={stillSettings}
-                  onChange={setStillSettings}
-                  backgroundId="editor-background"
-                />
-              ) : (
+              {media.image && media.video ? (
+                <fieldset className="space-y-2">
+                  <p className="text-sm font-medium">Download as</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={mediaMode === "image" ? "default" : "outline"}
+                      onClick={() => setMediaMode("image")}
+                    >
+                      Image
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={mediaMode === "video" ? "default" : "outline"}
+                      onClick={() => setMediaMode("video")}
+                    >
+                      Video
+                    </Button>
+                  </div>
+                </fieldset>
+              ) : null}
+              {exportingVideo ? (
                 <AnimationExportSettingsFields
                   settings={animationSettings}
                   onChange={setAnimationSettings}
                   backgroundId="editor-animation-background"
                 />
+              ) : (
+                <StillExportSettingsFields
+                  settings={stillSettings}
+                  onChange={setStillSettings}
+                  backgroundId="editor-background"
+                />
               )}
               <div className="flex flex-wrap gap-2">
                 <ExportDownloadButton
-                  busy={busy}
+                  busy={exportingVideo ? false : busy}
                   progress={progress}
-                  disabled={busy}
+                  disabled={exportingVideo ? false : busy}
                   size="default"
-                  busyLabel={
-                    item.kind === "animation" ? undefined : "Preparing…"
-                  }
+                  idleLabel={exportingVideo ? "Queue video" : "Download"}
+                  busyLabel="Preparing…"
                   onClick={download}
                 />
-                {item.kind === "still" ? (
+                {!exportingVideo ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -320,6 +341,7 @@ function DiagramEditorPage() {
                 defaultSystemSizePx={defaultSystemSizePx}
                 defaultSystemDistancePx={defaultSystemDistancePx}
                 exportKind={item.kind}
+                item={item}
                 onChange={applyState}
               />
             </section>

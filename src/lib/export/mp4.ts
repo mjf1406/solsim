@@ -6,6 +6,7 @@ const AVC_CODECS = [
   "avc1.640028",
   "avc1.640032",
   "avc1.640033",
+  "avc1.640034",
 ] as const
 
 export function mp4Supported(): boolean {

@@ -1,5 +1,15 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react"
 
+import {
+  exportAppearanceForNode,
+  subscribeExportAppearance,
+} from "@/lib/export/export-appearance"
 import {
   getCanvasLocalCssPoint,
   getLayoutCssSize,
@@ -20,6 +30,10 @@ const GAP_PX = 8
 const DOT_OVERHANG_PX = 12
 /** Movement below this still counts as a click. */
 const DRAG_START_PX = 6
+
+function exportThemeForNode(node: Element | null): "light" | "dark" | null {
+  return exportAppearanceForNode(node)?.theme ?? null
+}
 
 function fitPlanets(width: number, height: number, count: number) {
   if (count <= 0 || width <= 0 || height <= 0) {
@@ -46,15 +60,21 @@ export function TiltCompareCanvas({
   selectedId,
   onSelect,
   onTilt,
+  transparentBackground = false,
 }: {
   bodies: TiltBody[]
   overrides: TiltOverrides
   selectedId: string | null
   onSelect: (catalogId: string) => void
   onTilt: (catalogId: string, degrees: number) => void
+  transparentBackground?: boolean
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
+  const [exportTheme, setExportTheme] = useState<"light" | "dark" | null>(null)
+  const paperExport = exportTheme === "light"
+  const graphicTone = exportTheme === "dark" ? "dark" : "light"
   const dragRef = useRef<{
     pointerId: number
     moved: boolean
@@ -74,6 +94,13 @@ export function TiltCompareCanvas({
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    setExportTheme(exportThemeForNode(rootRef.current))
+    return subscribeExportAppearance(() => {
+      setExportTheme(exportThemeForNode(rootRef.current))
+    })
+  }, [])
+
   const fit = fitPlanets(box.width, box.height, bodies.length)
   const extent = fit.sizePx * TILT_AXIS_SCALE
 
@@ -87,10 +114,17 @@ export function TiltCompareCanvas({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
+    <div
+      ref={rootRef}
+      className="flex h-full min-h-0 flex-1 flex-col"
+      style={
+        transparentBackground ? { backgroundColor: "transparent" } : undefined
+      }
+    >
       <p className="mb-3 shrink-0 text-sm text-muted-foreground">
-        Gold is north. Blue is south. The dashed line is straight up from the
-        orbit.
+        {paperExport
+          ? "The larger tick is north. The smaller tick is south. The dashed line is straight up from the orbit."
+          : "Gold is north. Blue is south. The dashed line is straight up from the orbit."}
       </p>
       <div ref={frameRef} className="min-h-0 flex-1">
         {fit.sizePx > 0 ? (
@@ -160,7 +194,7 @@ export function TiltCompareCanvas({
                           body={body}
                           shownTiltDeg={shown}
                           sizePx={fit.sizePx}
-                          tone="light"
+                          tone={graphicTone}
                           showUpright
                         />
                       </div>

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
+import { useDarkTheme } from "@/hooks/use-dark-theme"
 import { EXPORT_TOPIC_LABEL, type ExportCatalogItem } from "@/lib/export/types"
 
 import { ExportDownloadButton } from "./export-download-button"
@@ -8,6 +9,7 @@ import { ExportDownloadButton } from "./export-download-button"
 export function ExportCard({
   item,
   busy,
+  queued = false,
   progress,
   actionsDisabled,
   onDownload,
@@ -15,26 +17,49 @@ export function ExportCard({
 }: {
   item: ExportCatalogItem
   busy: boolean
+  queued?: boolean
   progress: number
   actionsDisabled: boolean
   onDownload: () => void
   onCopy?: () => void
 }) {
+  const darkTheme = useDarkTheme()
+  const symbol = item.id.startsWith("art-symbol-")
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
-      <div className="relative aspect-video overflow-hidden bg-[#020617]">
+      <div
+        className={
+          darkTheme
+            ? "relative aspect-video overflow-hidden bg-[#020617]"
+            : "relative aspect-video overflow-hidden bg-white"
+        }
+      >
         {item.artSrc ? (
           <img
             src={item.artSrc}
             alt=""
-            className="h-full w-full object-contain p-6"
+            className={
+              symbol && darkTheme
+                ? "h-full w-full object-contain p-6 brightness-110 invert"
+                : "h-full w-full object-contain p-6"
+            }
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-            <p className="font-heading text-sm font-medium text-slate-100">
+            <p
+              className={
+                darkTheme
+                  ? "font-heading text-sm font-medium text-slate-100"
+                  : "font-heading text-sm font-medium text-slate-900"
+              }
+            >
               {item.title}
             </p>
-            <p className="text-xs text-slate-400">
+            <p
+              className={
+                darkTheme ? "text-xs text-slate-400" : "text-xs text-slate-500"
+              }
+            >
               {EXPORT_TOPIC_LABEL[item.topic]}
               {item.kind === "animation" ? " animation" : " diagram"}
             </p>
@@ -54,6 +79,7 @@ export function ExportCard({
         <div className="mt-auto flex flex-wrap gap-2">
           <ExportDownloadButton
             busy={busy}
+            queued={queued}
             progress={progress}
             disabled={actionsDisabled}
             busyLabel={item.kind === "animation" ? undefined : "Preparing…"}

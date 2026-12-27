@@ -15,7 +15,7 @@ describe("EXPORT_CATALOG", () => {
       "distance-default",
       "orbits-default",
       "tilt-default",
-      "seasons-june",
+      "seasons-earth",
       "seasons-zero-tilt",
       "seasons-june-january-pair",
       "seasons-equinox-pair",
@@ -36,6 +36,19 @@ describe("EXPORT_CATALOG", () => {
     ]) {
       expect(ids.has(id)).toBe(true)
     }
+  })
+
+  it("replaces the four season dates and drops the equinox globe", () => {
+    const ids = new Set(EXPORT_CATALOG.map((item) => item.id))
+    expect(ids.has("seasons-earth")).toBe(true)
+    expect(ids.has("seasons-march")).toBe(false)
+    expect(ids.has("seasons-june")).toBe(false)
+    expect(ids.has("seasons-september")).toBe(false)
+    expect(ids.has("seasons-december")).toBe(false)
+    expect(ids.has("seasons-equinox-globe")).toBe(false)
+    expect(ids.has("seasons-june-closeup")).toBe(true)
+    expect(ids.has("seasons-december-closeup")).toBe(true)
+    expect(ids.has("seasons-equinox-pair")).toBe(true)
   })
 
   it("keeps planet symbols on the BY-SA license", () => {

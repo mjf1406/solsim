@@ -303,6 +303,7 @@ export function SunlightCompare({
   floating = false,
   pulseSizes = false,
   fillStage = false,
+  transparentBackground = false,
 }: {
   compact?: boolean
   /** Step 6–7. Small cards over the seasons canvas. */
@@ -311,14 +312,15 @@ export function SunlightCompare({
   pulseSizes?: boolean
   /** Export stage. Stretch the cards and beam figures across the frame. */
   fillStage?: boolean
+  transparentBackground?: boolean
 }) {
   const heading = floating
     ? "font-heading text-lg font-semibold tracking-tight in-data-[layout=bottom]:text-[11px] in-data-[layout=bottom]:leading-tight"
     : compact
       ? "font-heading text-xl font-semibold tracking-tight"
       : "font-heading text-4xl font-semibold tracking-tight"
-  const section = floating
-    ? "flex min-h-0 flex-col gap-1 overflow-hidden rounded-xl border border-white/15 bg-[#0f172a]/90 p-3 text-white shadow-lg backdrop-blur-sm in-data-[layout=bottom]:min-w-0 in-data-[layout=bottom]:gap-0.5 in-data-[layout=bottom]:p-1.5"
+  const exportCard = transparentBackground
+    ? "flex min-h-0 flex-col gap-3 bg-transparent p-4 text-card-foreground"
     : fillStage
       ? compact
         ? "flex min-h-0 flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground"
@@ -326,6 +328,9 @@ export function SunlightCompare({
       : compact
         ? "flex flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground"
         : "flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground"
+  const section = floating
+    ? "flex min-h-0 flex-col gap-1 overflow-hidden rounded-xl border border-white/15 bg-[#0f172a]/90 p-3 text-white shadow-lg backdrop-blur-sm in-data-[layout=bottom]:min-w-0 in-data-[layout=bottom]:gap-0.5 in-data-[layout=bottom]:p-1.5"
+    : exportCard
 
   return (
     <div
@@ -403,12 +408,14 @@ export function SunlightAngleVisual({
   onAngleChange,
   showChrome = true,
   fillStage = false,
+  transparentBackground = false,
 }: {
   angleDeg?: number
   onAngleChange?: (angleDeg: number) => void
   showChrome?: boolean
   /** Export stage. Stretch the figure across the frame. */
   fillStage?: boolean
+  transparentBackground?: boolean
 } = {}) {
   const [internalAngleDeg, setInternalAngleDeg] = useState(DIRECT_SUN_DEG)
   const angleDeg = angleDegProp ?? internalAngleDeg
@@ -481,9 +488,11 @@ export function SunlightAngleVisual({
       ) : null}
       <div
         className={
-          fillStage
-            ? "flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card text-card-foreground"
-            : "overflow-hidden rounded-xl border bg-card text-card-foreground"
+          transparentBackground
+            ? "flex min-h-0 flex-1 overflow-hidden bg-transparent text-card-foreground"
+            : fillStage
+              ? "flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card text-card-foreground"
+              : "overflow-hidden rounded-xl border bg-card text-card-foreground"
         }
       >
         <SunlightBeamFigure

@@ -1,7 +1,8 @@
 import { toCanvas } from "html-to-image"
 
+import { exportRatioForWidth } from "./export-dpr"
 import { fillForExport } from "./raster"
-import type { StillExportSettings } from "./types"
+import { EXPORT_STAGE_WIDTH, type StillExportSettings } from "./types"
 
 export async function snapshotElement(
   node: HTMLElement,
@@ -10,7 +11,7 @@ export async function snapshotElement(
 ): Promise<HTMLCanvasElement> {
   const fill = fillForExport(settings.format, settings.background, sceneFill)
   return toCanvas(node, {
-    pixelRatio: settings.scale,
+    pixelRatio: exportRatioForWidth(settings.width, EXPORT_STAGE_WIDTH),
     cacheBust: true,
     backgroundColor: fill ?? undefined,
     skipFonts: false,

@@ -162,6 +162,7 @@ export const mainNav: MainNavEntry[] = [
       { to: "/teachers/scale-prints", label: "Scale prints" },
       { to: "/teachers/classroom-demos", label: "Classroom demos" },
       { to: "/teachers/diagrams", label: "Diagrams" },
+      { to: "/teachers/worksheets", label: "Worksheets" },
     ],
   },
 ]

@@ -22,14 +22,21 @@ export function subscribeExportPixelRatio(listener: Listener): () => void {
   }
 }
 
-/** Live pages keep their cap. Export can raise the backing store up to 4. */
+/** Live pages keep their cap. Export can raise the backing store to the chosen resolution. */
+export const EXPORT_DPR_CAP = 4
+
 export function canvasBackingDpr(liveCap: number): number {
   if (typeof window === "undefined") return 1
   const live = window.devicePixelRatio ?? 1
   const safeLive = live > 0 && Number.isFinite(live) ? live : 1
   const cappedLive = Math.min(safeLive, liveCap)
   if (exportPixelRatio == null) return cappedLive
-  return Math.min(Math.max(cappedLive, exportPixelRatio), 4)
+  return Math.min(Math.max(cappedLive, exportPixelRatio), EXPORT_DPR_CAP)
+}
+
+export function exportRatioForWidth(width: number, stageWidth: number): number {
+  if (!(stageWidth > 0) || !(width > 0)) return 1
+  return width / stageWidth
 }
 
 export async function withExportPixelRatio<T>(

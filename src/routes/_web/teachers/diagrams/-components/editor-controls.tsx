@@ -52,8 +52,8 @@ import {
   kindLabel,
   type SizePageModel,
 } from "@/routes/_app/concepts/size/-data"
-import type { MoonPhasesCanvasView } from "@/routes/_app/concepts/moon-phases/-components/moon-phases-canvas"
-import type { ExportData } from "@/lib/export/types"
+import { moonViewsForItem } from "@/lib/export/export-media"
+import type { ExportCatalogItem, ExportData } from "@/lib/export/types"
 import type { PlanetarySystemModel } from "@/lib/solar-system/systems/system-model"
 
 import type { SceneState } from "../-scene-state"
@@ -220,6 +220,7 @@ export function EditorControls({
   defaultSystemSizePx,
   defaultSystemDistancePx,
   exportKind,
+  item,
   onChange,
 }: {
   state: SceneState
@@ -230,6 +231,7 @@ export function EditorControls({
   defaultSystemSizePx: number
   defaultSystemDistancePx: number
   exportKind: "still" | "animation"
+  item: ExportCatalogItem
   onChange: (state: SceneState) => void
 }) {
   const showMotion = exportKind === "animation"
@@ -292,25 +294,29 @@ export function EditorControls({
           onCheckedChange={(orbitOn) => onChange({ ...state, orbitOn })}
         />
         {showMotion ? (
-          <ToggleRow
-            id="distance-travel"
-            label="Travel"
-            checked={state.travel}
-            onCheckedChange={(travel) => onChange({ ...state, travel })}
-          />
+          <>
+            <ToggleRow
+              id="distance-travel"
+              label="Travel"
+              checked={state.travel}
+              onCheckedChange={(travel) => onChange({ ...state, travel })}
+            />
+            {state.travel ? (
+              <Field label="Travel speed">
+                <ChoiceRow
+                  value={state.travelPresetId}
+                  options={TRAVEL_SPEED_PRESETS.map((preset) => ({
+                    id: preset.id,
+                    label: preset.shortLabel,
+                  }))}
+                  onChange={(travelPresetId) =>
+                    onChange({ ...state, travelPresetId })
+                  }
+                />
+              </Field>
+            ) : null}
+          </>
         ) : null}
-        <Field label="Travel speed">
-          <ChoiceRow
-            value={state.travelPresetId}
-            options={TRAVEL_SPEED_PRESETS.map((preset) => ({
-              id: preset.id,
-              label: preset.shortLabel,
-            }))}
-            onChange={(travelPresetId) =>
-              onChange({ ...state, travelPresetId })
-            }
-          />
-        </Field>
         <Field label="Ruler unit">
           <select
             className="h-9 w-full rounded-md border bg-background px-2 text-sm"
@@ -541,20 +547,22 @@ export function EditorControls({
           </>
         ) : (
           <>
-            <Field label="Day of year">
-              <Slider
-                min={1}
-                max={TILT_YEAR_DAYS}
-                step={1}
-                value={[Math.round(state.day) || 1]}
-                onValueChange={(next) => {
-                  const day = next[0]
-                  if (day == null) return
-                  onChange({ ...state, day })
-                }}
-              />
-            </Field>
-            {showMotion ? (
+            {state.stationaryQuarters ? null : (
+              <Field label="Day of year">
+                <Slider
+                  min={1}
+                  max={TILT_YEAR_DAYS}
+                  step={1}
+                  value={[Math.round(state.day) || 1]}
+                  onValueChange={(next) => {
+                    const day = next[0]
+                    if (day == null) return
+                    onChange({ ...state, day })
+                  }}
+                />
+              </Field>
+            )}
+            {showMotion && !state.stationaryQuarters ? (
               <ToggleRow
                 id="seasons-playing"
                 label="Play the year"
@@ -584,20 +592,26 @@ export function EditorControls({
                 onChange({ ...state, spreadRays })
               }
             />
-            <ToggleRow
-              id="seasons-color-beams"
-              label="Color the close-up beams"
-              checked={state.colorizeFocusBeams}
-              onCheckedChange={(colorizeFocusBeams) =>
-                onChange({ ...state, colorizeFocusBeams })
-              }
-            />
-            <ToggleRow
-              id="seasons-ray-labels"
-              label="Ray letters"
-              checked={state.labelRays}
-              onCheckedChange={(labelRays) => onChange({ ...state, labelRays })}
-            />
+            {state.spreadRays ? (
+              <>
+                <ToggleRow
+                  id="seasons-color-beams"
+                  label="Color the close-up beams"
+                  checked={state.colorizeFocusBeams}
+                  onCheckedChange={(colorizeFocusBeams) =>
+                    onChange({ ...state, colorizeFocusBeams })
+                  }
+                />
+                <ToggleRow
+                  id="seasons-ray-labels"
+                  label="Ray letters"
+                  checked={state.labelRays}
+                  onCheckedChange={(labelRays) =>
+                    onChange({ ...state, labelRays })
+                  }
+                />
+              </>
+            ) : null}
             <ToggleRow
               id="seasons-omit-sun"
               label="Hide the Sun"
@@ -744,56 +758,65 @@ export function EditorControls({
   }
 
   if (state.scene === "moon-phases") {
-    const views: Array<{ id: MoonPhasesCanvasView; label: string }> = [
-      { id: "overview", label: "Eight phases" },
-      { id: "orbit", label: "Orbit" },
-      { id: "space", label: "From above" },
-      { id: "earth-closeup", label: "Earth close-up" },
-      { id: "shape-teach", label: "Shapes" },
-      { id: "direction-teach", label: "Waxing and waning" },
-      { id: "compare-shadow", label: "Phase or shadow" },
-      { id: "place", label: "Place" },
-    ]
+    const views = moonViewsForItem(item, state.view)
+    const showDay =
+      state.view === "orbit" ||
+      state.view === "space" ||
+      state.view === "earth-closeup"
+    const showSky = state.view !== "space"
+    const showInset = state.view === "orbit"
+    const showPhaseReadouts = state.view === "orbit"
+    const showWaxing = state.view === "orbit"
+    const showCaption = state.view === "orbit" || state.view === "earth-closeup"
+    const showPlay = item.kind === "animation" || state.view === "earth-closeup"
     return (
       <div className="space-y-4">
-        <Field label="View">
-          <ChoiceRow
-            value={state.view}
-            options={views}
-            onChange={(view) => onChange({ ...state, view })}
+        {views.length > 1 ? (
+          <Field label="View">
+            <ChoiceRow
+              value={state.view}
+              options={views}
+              onChange={(view) => onChange({ ...state, view })}
+            />
+          </Field>
+        ) : null}
+        {showDay ? (
+          <>
+            <Field label="Day of the teaching month">
+              <Slider
+                min={0}
+                max={30}
+                step={0.25}
+                value={[state.day]}
+                onValueChange={(next) => {
+                  const day = next[0]
+                  if (day == null) return
+                  onChange({ ...state, day })
+                }}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              {MOON_PHASES.map((phase) => (
+                <Button
+                  key={phase.id}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onChange({ ...state, day: phase.day })}
+                >
+                  {phase.name}
+                </Button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        {showSky ? (
+          <MoonSkyViewToggle
+            view={state.skyView}
+            onViewChange={(skyView) => onChange({ ...state, skyView })}
           />
-        </Field>
-        <Field label="Day of the teaching month">
-          <Slider
-            min={0}
-            max={30}
-            step={0.25}
-            value={[state.day]}
-            onValueChange={(next) => {
-              const day = next[0]
-              if (day == null) return
-              onChange({ ...state, day })
-            }}
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          {MOON_PHASES.map((phase) => (
-            <Button
-              key={phase.id}
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onChange({ ...state, day: phase.day })}
-            >
-              {phase.name}
-            </Button>
-          ))}
-        </div>
-        <MoonSkyViewToggle
-          view={state.skyView}
-          onViewChange={(skyView) => onChange({ ...state, skyView })}
-        />
-        {showMotion ? (
+        ) : null}
+        {showPlay ? (
           <ToggleRow
             id="moon-playing"
             label="Play the month"
@@ -801,46 +824,56 @@ export function EditorControls({
             onCheckedChange={(playing) => onChange({ ...state, playing })}
           />
         ) : null}
-        <ToggleRow
-          id="moon-earth"
-          label="Earth view inset"
-          checked={state.showEarthView}
-          onCheckedChange={(showEarthView) =>
-            onChange({ ...state, showEarthView })
-          }
-        />
-        <ToggleRow
-          id="moon-phase-name"
-          label="Phase name"
-          checked={state.showPhaseName}
-          onCheckedChange={(showPhaseName) =>
-            onChange({ ...state, showPhaseName })
-          }
-        />
-        <ToggleRow
-          id="moon-lit"
-          label="Lit percent"
-          checked={state.showLitPercent}
-          onCheckedChange={(showLitPercent) =>
-            onChange({ ...state, showLitPercent })
-          }
-        />
-        <ToggleRow
-          id="moon-waxing"
-          label="Waxing and waning labels"
-          checked={state.showWaxingWaning}
-          onCheckedChange={(showWaxingWaning) =>
-            onChange({ ...state, showWaxingWaning })
-          }
-        />
-        <Field label="Caption">
-          <Input
-            value={state.caption}
-            onChange={(event) =>
-              onChange({ ...state, caption: event.target.value })
+        {showInset ? (
+          <ToggleRow
+            id="moon-earth"
+            label="Earth view inset"
+            checked={state.showEarthView}
+            onCheckedChange={(showEarthView) =>
+              onChange({ ...state, showEarthView })
             }
           />
-        </Field>
+        ) : null}
+        {showPhaseReadouts ? (
+          <>
+            <ToggleRow
+              id="moon-phase-name"
+              label="Phase name"
+              checked={state.showPhaseName}
+              onCheckedChange={(showPhaseName) =>
+                onChange({ ...state, showPhaseName })
+              }
+            />
+            <ToggleRow
+              id="moon-lit"
+              label="Lit percent"
+              checked={state.showLitPercent}
+              onCheckedChange={(showLitPercent) =>
+                onChange({ ...state, showLitPercent })
+              }
+            />
+          </>
+        ) : null}
+        {showWaxing ? (
+          <ToggleRow
+            id="moon-waxing"
+            label="Waxing and waning labels"
+            checked={state.showWaxingWaning}
+            onCheckedChange={(showWaxingWaning) =>
+              onChange({ ...state, showWaxingWaning })
+            }
+          />
+        ) : null}
+        {showCaption ? (
+          <Field label="Caption">
+            <Input
+              value={state.caption}
+              onChange={(event) =>
+                onChange({ ...state, caption: event.target.value })
+              }
+            />
+          </Field>
+        ) : null}
       </div>
     )
   }
@@ -1093,16 +1126,18 @@ export function EditorControls({
             )}
           </div>
         </Field>
-        <Field label="Compare layout">
-          <ChoiceRow
-            value={state.compareMode}
-            options={[
-              { id: "sideBySide", label: "Side by side" },
-              { id: "concentric", label: "Concentric" },
-            ]}
-            onChange={(compareMode) => onChange({ ...state, compareMode })}
-          />
-        </Field>
+        {state.compareSlugs.length > 0 ? (
+          <Field label="Compare layout">
+            <ChoiceRow
+              value={state.compareMode}
+              options={[
+                { id: "sideBySide", label: "Side by side" },
+                { id: "concentric", label: "Concentric" },
+              ]}
+              onChange={(compareMode) => onChange({ ...state, compareMode })}
+            />
+          </Field>
+        ) : null}
         {classifySatellitePreset(state.filter) === "custom" ? (
           <p className="text-xs text-muted-foreground">
             Custom moon groups are on.

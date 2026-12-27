@@ -25,8 +25,9 @@ describe("still export helpers", () => {
     expect(stillKeepsAlpha("png", true)).toBe(false)
   })
 
-  it("uses white for JPG with background off", () => {
-    expect(fillForExport("jpg", false)).toBe("#ffffff")
+  it("uses the theme fill for JPG with background off", () => {
+    expect(fillForExport("jpg", false, "#020617")).toBe("#020617")
+    expect(fillForExport("jpg", false, "#ffffff")).toBe("#ffffff")
     expect(fillForExport("png", false)).toBeNull()
     expect(fillForExport("png", true)).toBe("#020617")
   })
@@ -35,9 +36,9 @@ describe("still export helpers", () => {
     expect(slugFilename("Full Moon")).toBe("full-moon")
   })
 
-  it("scales small artwork up to the export canvas", () => {
-    expect(artExportSize(16, 16, 2)).toEqual({ width: 2048, height: 2048 })
-    expect(artExportSize(512, 512, 1)).toEqual({ width: 1024, height: 1024 })
+  it("scales small artwork up to the export long edge", () => {
+    expect(artExportSize(16, 16, 2560)).toEqual({ width: 2560, height: 2560 })
+    expect(artExportSize(512, 256, 1280)).toEqual({ width: 1280, height: 640 })
   })
 
   it("uses high lossy still quality", () => {
@@ -64,5 +65,10 @@ describe("animation capture clock", () => {
   it("lengthens the clip at half speed", () => {
     const item = catalogItemById("seasons-year")
     expect(animationFrameCount(item!, { fps: 24, speed: 0.5 })).toBe(384)
+  })
+
+  it("doubles the frame count at 60 fps", () => {
+    const item = catalogItemById("seasons-year")
+    expect(animationFrameCount(item!, { fps: 60, speed: 1 })).toBe(480)
   })
 })

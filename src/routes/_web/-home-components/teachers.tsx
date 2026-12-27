@@ -13,6 +13,7 @@ interface TeacherResourceProps {
     | "/teachers/scale-prints"
     | "/teachers/classroom-demos"
     | "/teachers/diagrams"
+    | "/teachers/worksheets"
 }
 
 const resourceList: TeacherResourceProps[] = [
@@ -34,6 +35,12 @@ const resourceList: TeacherResourceProps[] = [
       "Download lesson diagrams, planet art, and animations as images or video for slides and worksheets.",
     to: "/teachers/diagrams",
   },
+  {
+    title: "Worksheets",
+    description:
+      "Black-and-white print sheets that check the same ideas students learned on the site, with answer keys for teachers.",
+    to: "/teachers/worksheets",
+  },
 ]
 
 export const TeachersSection = () => {
@@ -51,7 +58,7 @@ export const TeachersSection = () => {
         concepts, ready for off-screen learning.
       </h3>
 
-      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[80%] lg:grid-cols-3">
+      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[80%] lg:grid-cols-2">
         {resourceList.map(({ title, description, to }) => (
           <Card
             key={title}

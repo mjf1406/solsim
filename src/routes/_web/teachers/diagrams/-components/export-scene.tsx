@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react"
 
 import {
+  appearanceFromTheme,
+  retainExportAppearance,
+} from "@/lib/export/export-appearance"
+import { tokensForTheme } from "@/lib/export/export-colors"
+
+import {
   DISTANCE_FIT_ORBIT_PX_OPTIONS,
   pxPerKmForFitDistance,
 } from "@/hooks/use-distance-scale"
@@ -11,6 +17,7 @@ import {
   type DayLengthBody,
 } from "@/lib/solar-system/day-length/day-length-model"
 import {
+  captureProgress,
   moonCaptureDay,
   seasonsCaptureDay,
   simCaptureTimeSec,
@@ -18,7 +25,10 @@ import {
   type ExportCapture,
 } from "@/lib/export/capture-clock"
 import { findTravelSpeedPreset } from "@/lib/solar-system/distance/light-speed"
-import { SYNODIC_TEACHING_DAYS } from "@/lib/solar-system/moon/moon-phase-model"
+import {
+  MOON_PHASE_IDS,
+  SYNODIC_TEACHING_DAYS,
+} from "@/lib/solar-system/moon/moon-phase-model"
 import { defaultOrbitsDistancePxPerKm } from "@/lib/solar-system/orbits/orbits-scale"
 import {
   pxPerKmToSliderValueMoonLadder,
@@ -55,7 +65,11 @@ import {
 import { TiltCompareCanvas } from "@/routes/_app/concepts/tilt/-components/tilt-compare-canvas"
 import { SeasonsEquinoxGlobe } from "@/routes/_app/lessons/seasons/-components/seasons-equinox-globe"
 
-import type { ExportCatalogItem, ExportData } from "@/lib/export/types"
+import type {
+  ExportCatalogItem,
+  ExportData,
+  ExportTheme,
+} from "@/lib/export/types"
 
 import type { SceneState } from "../-scene-state"
 
@@ -89,6 +103,7 @@ export function ExportScene({
   data,
   state,
   transparentBackground,
+  theme = "dark",
   width = STAGE_WIDTH,
   interactive = false,
   onStateChange,
@@ -98,6 +113,7 @@ export function ExportScene({
   data: ExportData
   state: SceneState
   transparentBackground: boolean
+  theme?: ExportTheme
   width?: number
   interactive?: boolean
   onStateChange?: (state: SceneState) => void
@@ -150,7 +166,28 @@ export function ExportScene({
       ? seasonsCaptureDay(state.day, capture)
       : liveDay
 
-  const fill = transparentBackground ? "bg-transparent" : "bg-[#020617]"
+  const tokens = tokensForTheme(theme)
+
+  useEffect(() => {
+    return retainExportAppearance(
+      appearanceFromTheme(theme, transparentBackground)
+    )
+  }, [theme, transparentBackground])
+
+  const fill = transparentBackground ? "bg-transparent" : ""
+  const stageStyle = {
+    backgroundColor: transparentBackground
+      ? "transparent"
+      : tokens.backgroundColor,
+    color: tokens.fontColor,
+    ["--export-font-color" as string]: tokens.fontColor,
+    ["--export-muted-font-color" as string]: tokens.mutedFontColor,
+    ["--export-bg-color" as string]: tokens.backgroundColor,
+    ["--export-line-color" as string]: tokens.lineColor,
+    ["--export-chip-fill" as string]: tokens.chipFill,
+    ["--export-chip-border" as string]: tokens.chipBorder,
+    ["--export-label-stroke" as string]: tokens.labelStroke,
+  }
   const selectBody = interactive
     ? (bodyId: string | null) => {
         if (!onStateChange) return
@@ -168,9 +205,10 @@ export function ExportScene({
     return (
       <div
         data-export-root
-        className={`flex h-full w-full items-center justify-center ${
-          transparentBackground ? "bg-transparent" : "bg-white"
-        }`}
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full items-center justify-center"
+        style={stageStyle}
       >
         <img
           src={item.artSrc}
@@ -183,7 +221,13 @@ export function ExportScene({
 
   if (item.scene === "size" && state.scene === "size") {
     return (
-      <div data-export-root className={`relative h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`relative h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <SizeComparisonCanvas
           model={data.sizeModel}
           embedded
@@ -227,7 +271,13 @@ export function ExportScene({
     const pxDistance = state.pxPerKmDistance ?? fit
     const travel = findTravelSpeedPreset(state.travelPresetId)
     return (
-      <div data-export-root className={`relative h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`relative h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <DistanceCanvas
           model={data.sizeModel}
           json={data.json}
@@ -282,7 +332,13 @@ export function ExportScene({
     const pxSize = state.pxPerKmSize ?? fit
     const pxDistance = state.pxPerKmDistance ?? fit
     return (
-      <div data-export-root className={`relative h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`relative h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <OrbitsCanvas
           model={data.sizeModel}
           json={data.json}
@@ -317,13 +373,15 @@ export function ExportScene({
     return (
       <div
         data-export-root
-        className={`flex h-full w-full flex-col p-4 ${
-          transparentBackground ? "bg-transparent" : "bg-background"
-        }`}
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full flex-col p-4"
+        style={stageStyle}
       >
         <TiltCompareCanvas
           bodies={bodies}
           overrides={state.overrides}
+          transparentBackground={transparentBackground}
           selectedId={interactive ? state.selectedId : null}
           onSelect={(catalogId) => {
             if (!interactive || !onStateChange) return
@@ -348,7 +406,13 @@ export function ExportScene({
       data.tiltBodies.find((entry) => entry.catalogId === bodyId) ??
       data.tiltBodies[0]
     if (!body) {
-      return <div data-export-root className="h-full w-full" />
+      return (
+        <div
+          data-export-root
+          data-export-theme={theme}
+          className="h-full w-full"
+        />
+      )
     }
     const tiltDeg = state.tiltDeg ?? shownTiltDeg(body.obliquityDeg, undefined)
     if (state.pair) {
@@ -400,7 +464,10 @@ export function ExportScene({
         return (
           <div
             data-export-root
+            data-export-theme={theme}
+            data-export-transparent={transparentBackground ? "true" : undefined}
             className={`grid h-full w-full grid-cols-2 gap-2 ${fill}`}
+            style={stageStyle}
           >
             {pairBody}
           </div>
@@ -409,7 +476,10 @@ export function ExportScene({
       return (
         <div
           data-export-root
+          data-export-theme={theme}
+          data-export-transparent={transparentBackground ? "true" : undefined}
           className={`grid h-full w-full grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] ${fill}`}
+          style={stageStyle}
         >
           <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
             <p className="shrink-0 px-3 py-3 text-center text-2xl font-semibold text-white">
@@ -494,7 +564,13 @@ export function ExportScene({
       )
     }
     return (
-      <div data-export-root className={`h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <SeasonsCanvas
           body={body}
           shownTiltDeg={tiltDeg}
@@ -524,11 +600,16 @@ export function ExportScene({
     return (
       <div
         data-export-root
-        className={`flex h-full w-full p-6 ${
-          transparentBackground ? "bg-transparent" : "bg-background"
-        }`}
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full p-6"
+        style={stageStyle}
       >
-        <SunlightCompare compact={state.compact} fillStage />
+        <SunlightCompare
+          compact={state.compact}
+          fillStage
+          transparentBackground={transparentBackground}
+        />
       </div>
     )
   }
@@ -537,14 +618,16 @@ export function ExportScene({
     return (
       <div
         data-export-root
-        className={`flex h-full w-full p-6 ${
-          transparentBackground ? "bg-transparent" : "bg-background"
-        }`}
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full p-6"
+        style={stageStyle}
       >
         <SunlightAngleVisual
           angleDeg={state.angleDeg}
           showChrome={state.showChrome}
           fillStage
+          transparentBackground={transparentBackground}
           onAngleChange={
             interactive && onStateChange
               ? (angleDeg) => onStateChange({ ...state, angleDeg })
@@ -557,7 +640,13 @@ export function ExportScene({
 
   if (item.scene === "equinox-globe" && state.scene === "equinox-globe") {
     return (
-      <div data-export-root className={`h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <SeasonsEquinoxGlobe
           tip={state.tip}
           sunOnRight={state.sunOnRight}
@@ -573,7 +662,10 @@ export function ExportScene({
     return (
       <div
         data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
         className={`grid h-full w-full grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] ${fill}`}
+        style={stageStyle}
       >
         <div className="flex h-full min-h-0 flex-col overflow-hidden">
           <p className="shrink-0 px-3 py-3 text-center text-2xl font-semibold text-white">
@@ -621,7 +713,13 @@ export function ExportScene({
 
   if (item.scene === "moon-phases" && state.scene === "moon-phases") {
     return (
-      <div data-export-root className={`h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <MoonPhasesCanvas
           view={state.view}
           day={capturedMoonDay}
@@ -634,6 +732,17 @@ export function ExportScene({
           showWaxingWaning={state.showWaxingWaning}
           caption={state.caption || undefined}
           transparentBackground={transparentBackground}
+          placedPhases={state.view === "place" ? MOON_PHASE_IDS : undefined}
+          freezeTeach={
+            state.view === "direction-teach" &&
+            capture == null &&
+            item.kind !== "animation"
+          }
+          teachProgress={
+            state.view === "direction-teach" && capture
+              ? captureProgress(capture)
+              : null
+          }
         />
       </div>
     )
@@ -643,12 +752,14 @@ export function ExportScene({
     return (
       <div
         data-export-root
-        className={`relative h-full w-full ${
-          transparentBackground ? "bg-transparent" : "bg-background"
-        }`}
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="relative h-full w-full"
+        style={stageStyle}
       >
         <DayLengthGrid
           bodies={visibleDayLengthBodies(data.dayLengthBodies, state)}
+          transparentBackground={transparentBackground}
           paused={capture != null || !state.playing}
           simSecondsPerWallSecond={state.speed}
           lineupToken={state.lineupToken}
@@ -677,7 +788,15 @@ export function ExportScene({
       state.slug
     )
     if (!host) {
-      return <div data-export-root className="h-full w-full bg-[#020617]" />
+      return (
+        <div
+          data-export-root
+          data-export-theme={theme}
+          data-export-transparent={transparentBackground ? "true" : undefined}
+          className="h-full w-full"
+          style={stageStyle}
+        />
+      )
     }
     const models = [
       host,
@@ -698,7 +817,13 @@ export function ExportScene({
       state.pxPerKmDistance ?? initialSystemPxPerKm(host, width)
     const sizePx = state.pxPerKmSize ?? 90 / host.host.diameterKm
     return (
-      <div data-export-root className={`relative h-full w-full ${fill}`}>
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className={`relative h-full w-full ${fill}`}
+        style={stageStyle}
+      >
         <PlanetarySystemCanvas
           systems={models.map((model, index) => ({
             model,
@@ -748,5 +873,7 @@ export function ExportScene({
     )
   }
 
-  return <div data-export-root className="h-full w-full" />
+  return (
+    <div data-export-root data-export-theme={theme} className="h-full w-full" />
+  )
 }

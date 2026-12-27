@@ -1,3 +1,8 @@
+import {
+  exportAppearanceForCanvas,
+  exportLabelStroke,
+} from "@/lib/export/export-appearance"
+
 export const CANVAS_BODY_LABEL_FONT =
   '600 12px "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif'
 
@@ -240,6 +245,18 @@ export type DrawCanvasBodyLabelOptions = {
   sliverClamp?: SliverLabelClamp
   /** Left edge of the label, ignoring disk-relative placement. Used by stack columns. */
   fixedLeftX?: number
+  /** Canvas that owns the label. Export theme applies only on an export stage. */
+  stage?: HTMLCanvasElement | null
+}
+
+function labelPaintForCanvas(
+  canvas: HTMLCanvasElement | OffscreenCanvas | null | undefined
+): { fill: string; stroke: string } {
+  const scoped = exportAppearanceForCanvas(
+    canvas instanceof HTMLCanvasElement ? canvas : null
+  )
+  if (!scoped) return { fill: "#ffffff", stroke: "#000000" }
+  return { fill: scoped.fontColor, stroke: scoped.labelStroke }
 }
 
 export function drawCanvasBodyLabel(
@@ -266,8 +283,10 @@ export function drawCanvasBodyLabel(
   ctx.lineCap = "round"
   ctx.miterLimit = 2
   ctx.lineWidth = CANVAS_BODY_LABEL_STROKE_WIDTH
-  ctx.strokeStyle = "#000000"
-  ctx.fillStyle = "#ffffff"
+  const paint = labelPaintForCanvas(opts?.stage ?? ctx.canvas)
+  const fill = paint.fill
+  ctx.strokeStyle = paint.stroke || exportLabelStroke(fill)
+  ctx.fillStyle = fill
   ctx.textBaseline = "middle"
 
   if (fixedLeftX != null) {
@@ -331,9 +350,18 @@ export class CanvasLabelSpriteCache {
   private readonly sprites = new Map<string, CanvasLabelSprite>()
   private readonly order: string[] = []
   private bytes = 0
+  private inkFill = "#ffffff"
+  private inkStroke = "#000000"
 
   constructor() {
     labelSpriteCaches.add(this)
+  }
+
+  setInk(fill: string, stroke: string): void {
+    if (this.inkFill === fill && this.inkStroke === stroke) return
+    this.inkFill = fill
+    this.inkStroke = stroke
+    this.clear()
   }
 
   clear(): void {
@@ -348,7 +376,9 @@ export class CanvasLabelSpriteCache {
   }
 
   get(font: string, dpr: number, text: string): CanvasLabelSprite {
-    const key = `${font}\0${dpr}\0${text}`
+    const fill = this.inkFill
+    const stroke = this.inkStroke
+    const key = `${font}\0${dpr}\0${fill}\0${stroke}\0${text}`
     const existing = this.sprites.get(key)
     if (existing) {
       this.touch(key)
@@ -376,8 +406,8 @@ export class CanvasLabelSpriteCache {
       ctx.lineCap = "round"
       ctx.miterLimit = 2
       ctx.lineWidth = CANVAS_BODY_LABEL_STROKE_WIDTH
-      ctx.strokeStyle = "#000000"
-      ctx.fillStyle = "#ffffff"
+      ctx.strokeStyle = stroke
+      ctx.fillStyle = fill
       ctx.textBaseline = "middle"
       ctx.textAlign = "left"
       const y = cssHeight / 2

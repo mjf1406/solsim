@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 
 export function ExportDownloadButton({
   busy,
+  queued = false,
   progress,
   disabled,
   size = "sm",
@@ -11,6 +12,7 @@ export function ExportDownloadButton({
   onClick,
 }: {
   busy: boolean
+  queued?: boolean
   progress: number
   disabled?: boolean
   size?: "sm" | "default"
@@ -19,15 +21,16 @@ export function ExportDownloadButton({
   onClick: () => void
 }) {
   const percent = Math.max(0, Math.min(100, Math.round(progress * 100)))
+  const locked = busy || queued
 
   return (
     <Button
       type="button"
       size={size}
-      disabled={disabled || busy}
+      disabled={disabled || locked}
       onClick={onClick}
-      className={cn("relative overflow-hidden", busy && "min-w-32")}
-      aria-live={busy ? "polite" : undefined}
+      className={cn("relative overflow-hidden", locked && "min-w-32")}
+      aria-live={locked ? "polite" : undefined}
     >
       {busy ? (
         <span
@@ -37,7 +40,11 @@ export function ExportDownloadButton({
         />
       ) : null}
       <span className="relative">
-        {busy ? (busyLabel ?? `Packaging ${percent}%`) : idleLabel}
+        {queued
+          ? "Queued"
+          : busy
+            ? (busyLabel ?? `Packaging ${percent}%`)
+            : idleLabel}
       </span>
     </Button>
   )

@@ -11,6 +11,8 @@ import {
 } from "@/lib/solar-system/tilt/focus-sun-beams"
 import { sandboxRayColor } from "@/lib/solar-system/tilt/orbit-sun-beams"
 import { focusNightShade } from "@/lib/solar-system/tilt/tilt-model"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { getLayoutCssSize } from "@/lib/pointer/canvas-client-xy"
 
 import {
@@ -77,6 +79,7 @@ export function SeasonsEquinoxGlobe({
   const reactId = useId().replace(/:/g, "")
   const wideRayGradientId = `seasons-equinox-ray-${reactId}`
   const frameRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(frameRef)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const artSrc =
     tip === "toward" ? EARTH_NORTH_TOWARD_SRC : EARTH_NORTH_AWAY_SRC
@@ -162,6 +165,7 @@ export function SeasonsEquinoxGlobe({
           ? "relative h-full min-h-0 w-full overflow-hidden bg-transparent text-white"
           : "relative h-full min-h-0 w-full overflow-hidden bg-[#020617] text-white"
       }
+      style={exportFigureStyle(transparentBackground, frameRef.current)}
     >
       {focus && wideRay && geom && disk > 0 ? (
         <>
@@ -246,7 +250,7 @@ export function SeasonsEquinoxGlobe({
                 <path
                   d={geom.equator.path}
                   fill="none"
-                  stroke="rgba(255,255,255,0.9)"
+                  stroke="var(--export-font-color, rgba(255,255,255,0.9))"
                   strokeWidth={Math.max(2, disk * 0.008)}
                 />
               </svg>

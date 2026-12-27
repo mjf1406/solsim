@@ -3,18 +3,18 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useExportQueue } from "@/components/export/export-queue-provider"
 import { EXPORT_CATALOG, catalogMatchesQuery } from "@/lib/export/catalog"
-import type { ExportCapture } from "@/lib/export/capture-clock"
 import {
   BY_NC_ATTRIBUTION,
   BY_NC_URL,
   BY_SA_ATTRIBUTION,
   BY_SA_URL,
 } from "@/lib/export/license"
+import { useDarkTheme } from "@/hooks/use-dark-theme"
 import { loadExportData } from "@/lib/export/load-data"
 import {
   copyStillFromNode,
-  downloadAnimation,
   downloadStill,
   downloadStillZip,
   exportStillFromNode,
@@ -22,12 +22,12 @@ import {
   EXPORT_STAGE_WIDTH,
   stillFilename,
 } from "@/lib/export/run-export"
-import { stepExportCapture } from "@/lib/export/step-capture"
 import {
-  DEFAULT_ANIMATION_FPS,
-  DEFAULT_ANIMATION_SCALE,
-  DEFAULT_ANIMATION_SPEED,
-  DEFAULT_STILL_SCALE,
+  defaultAnimationExportSettings,
+  defaultStillExportSettings,
+  symbolShouldInvert,
+} from "@/lib/export/export-colors"
+import {
   EXPORT_TOPIC_LABEL,
   EXPORT_TOPICS,
   type AnimationExportSettings,
@@ -82,20 +82,12 @@ function DiagramsSectionNav({ className }: { className?: string }) {
 
 function DiagramsExportPage() {
   const data = Route.useLoaderData()
-  const [stillSettings, setStillSettings] = useState<StillExportSettings>({
-    format: "png",
-    background: true,
-    scale: DEFAULT_STILL_SCALE,
-  })
+  const { enqueueAnimation, jobForItem } = useExportQueue()
+  const [stillSettings, setStillSettings] = useState<StillExportSettings>(() =>
+    defaultStillExportSettings()
+  )
   const [animationSettings, setAnimationSettings] =
-    useState<AnimationExportSettings>({
-      format: "webm",
-      background: true,
-      scale: DEFAULT_ANIMATION_SCALE,
-      speed: DEFAULT_ANIMATION_SPEED,
-      fps: DEFAULT_ANIMATION_FPS,
-    })
-  const [capture, setCapture] = useState<ExportCapture | null>(null)
+    useState<AnimationExportSettings>(() => defaultAnimationExportSettings())
   const [query, setQuery] = useState("")
   const [topic, setTopic] = useState<ExportTopic | "all">("all")
   const [busy, setBusy] = useState<string | null>(null)
@@ -107,6 +99,7 @@ function DiagramsExportPage() {
   const [stageItem, setStageItem] = useState<ExportCatalogItem | null>(null)
   const [stageState, setStageState] = useState<SceneState | null>(null)
   const [stageTransparent, setStageTransparent] = useState(false)
+  const [stageTheme, setStageTheme] = useState<"light" | "dark">("dark")
 
   const visible = useMemo(() => {
     return EXPORT_CATALOG.filter((item) => {
@@ -122,11 +115,13 @@ function DiagramsExportPage() {
   const mountStage = async (
     item: ExportCatalogItem,
     state: SceneState,
-    transparent: boolean
+    transparent: boolean,
+    theme: StillExportSettings["theme"]
   ) => {
     setStageItem(item)
     setStageState(state)
     setStageTransparent(transparent)
+    setStageTheme(theme)
     const started = Date.now()
     while (Date.now() - started < 8000) {
       await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -163,46 +158,70 @@ function DiagramsExportPage() {
       setBusyItemId(null)
       setStageItem(null)
       setStageState(null)
-      setCapture(null)
     }
+  }
+
+  const darkTheme = useDarkTheme()
+
+  const resolvedStill = (_item: ExportCatalogItem): StillExportSettings => {
+    return stillSettings
+  }
+
+  const resolvedAnimation = (
+    _item: ExportCatalogItem
+  ): AnimationExportSettings => {
+    return animationSettings
   }
 
   const downloadItem = (item: ExportCatalogItem) => {
     const nextState = sceneStateFromItem(item)
+    if (item.kind === "animation") {
+      enqueueAnimation({
+        item,
+        state: nextState,
+        settings: resolvedAnimation(item),
+      })
+      return
+    }
     void run(`Preparing ${item.title}`, item.id, async () => {
+      const settings = resolvedStill(item)
       const root = await mountStage(
         item,
         nextState,
-        item.kind === "animation"
-          ? !animationSettings.background
-          : !stillSettings.background
+        !settings.background,
+        settings.theme
       )
-      if (item.kind === "animation") {
-        await downloadAnimation(
-          root,
-          item,
-          animationSettings,
-          setProgress,
-          (frameIndex, frameCount) =>
-            stepExportCapture(
-              setCapture,
-              frameIndex,
-              frameCount,
-              animationSettings.fps,
-              animationSettings.speed
-            )
-        )
-        return
-      }
-      await downloadStill(root, item, stillSettings)
+      await downloadStill(root, item, settings, {
+        invertArt:
+          item.id.startsWith("art-symbol-") &&
+          symbolShouldInvert({
+            theme: settings.theme,
+            background: settings.background,
+            darkTheme,
+          }),
+      })
     })
   }
 
   const copyItem = (item: ExportCatalogItem) => {
     const nextState = sceneStateFromItem(item)
     void run(`Copying ${item.title}`, item.id, async () => {
-      const root = await mountStage(item, nextState, !stillSettings.background)
-      await copyStillFromNode(root, item, stillSettings)
+      const settings = resolvedStill(item)
+      const root = await mountStage(
+        item,
+        nextState,
+        !settings.background,
+        settings.theme
+      )
+      await copyStillFromNode(root, item, settings, {
+        invertArt:
+          item.id.startsWith("art-symbol-") &&
+          symbolShouldInvert({
+            theme: settings.theme,
+            background: settings.background,
+            darkTheme,
+          }),
+      })
     })
   }
 
@@ -211,14 +230,24 @@ function DiagramsExportPage() {
       const files: Array<{ name: string; data: Uint8Array }> = []
       for (let index = 0; index < stills.length; index += 1) {
         const item = stills[index]!
+        const settings = resolvedStill(item)
         const root = await mountStage(
           item,
           sceneStateFromItem(item),
-          !stillSettings.background
+          !settings.background,
+          settings.theme
         )
-        const blob = await exportStillFromNode(root, item, stillSettings)
+        const blob = await exportStillFromNode(root, item, settings, {
+          invertArt:
+            item.id.startsWith("art-symbol-") &&
+            symbolShouldInvert({
+              theme: settings.theme,
+              background: settings.background,
+              darkTheme,
+            }),
+        })
         files.push({
-          name: stillFilename(item, stillSettings),
+          name: stillFilename(item, settings),
           data: await blobBytes(blob),
         })
         setProgress((index + 1) / stills.length)
@@ -369,16 +398,25 @@ function DiagramsExportPage() {
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {animations.map((item) => (
-                  <ExportCard
-                    key={item.id}
-                    item={item}
-                    busy={busyItemId === item.id}
-                    progress={progress}
-                    actionsDisabled={actionsDisabled}
-                    onDownload={() => downloadItem(item)}
-                  />
-                ))}
+                {animations.map((item) => {
+                  const job = jobForItem(item.id)
+                  const running =
+                    job != null &&
+                    job.status !== "queued" &&
+                    job.status !== "done" &&
+                    job.status !== "error"
+                  return (
+                    <ExportCard
+                      key={item.id}
+                      item={item}
+                      busy={running}
+                      queued={job?.status === "queued"}
+                      progress={job?.progress ?? 0}
+                      actionsDisabled={false}
+                      onDownload={() => downloadItem(item)}
+                    />
+                  )
+                })}
               </div>
             </section>
           </div>
@@ -399,7 +437,7 @@ function DiagramsExportPage() {
                 data={data}
                 state={stageState}
                 transparentBackground={stageTransparent}
-                capture={capture}
+                theme={stageTheme}
               />
             </Suspense>
           </div>

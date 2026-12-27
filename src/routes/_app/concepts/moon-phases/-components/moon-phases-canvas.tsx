@@ -8,7 +8,15 @@ import {
   type ReactNode,
 } from "react"
 
-import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import {
+  exportFigureStyle,
+  exportFrameRadiusClass,
+} from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
+import {
+  bodyDiskSrc,
+  EARTH_NORTH_POLE_SRC,
+} from "@/lib/solar-system/placeholders"
 import {
   MOON_PHASE_IDS,
   MOON_PHASES,
@@ -69,6 +77,8 @@ export function MoonPhasesCanvas({
   onPickSlot,
   skyView = "both",
   transparentBackground = false,
+  teachProgress = null,
+  freezeTeach = false,
 }: {
   view: MoonPhasesCanvasView
   day: number
@@ -93,9 +103,13 @@ export function MoonPhasesCanvas({
   onPickSlot?: (slotId: MoonPhaseId) => void
   skyView?: MoonSkyView
   transparentBackground?: boolean
+  /** 0–1 loop position for waxing/waning export capture. */
+  teachProgress?: number | null
+  freezeTeach?: boolean
 }) {
   const reactId = useId().replace(/:/g, "")
   const frameRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(frameRef)
   const dragging = useRef(false)
   const [box, setBox] = useState({ width: 0, height: 0 })
 
@@ -125,11 +139,12 @@ export function MoonPhasesCanvas({
         })
       : null
   const frameFill = transparentBackground ? "bg-transparent" : "bg-[#020617]"
+  const radius = exportFrameRadiusClass("rounded-xl", frameRef.current)
   const frameClass = fillParent
-    ? `relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
+    ? `relative h-full min-h-0 w-full touch-none overflow-hidden ${radius} ${frameFill} text-white`
     : fillFrame
-      ? `relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
-      : `relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
+      ? `relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden ${radius} ${frameFill} text-white`
+      : `relative h-[min(68vh,620px)] w-full touch-none overflow-hidden ${radius} ${frameFill} text-white`
 
   const seekFromPointer = (event: PointerEvent<HTMLDivElement>) => {
     if (!allowSeek || !onDayChange || view !== "orbit") return
@@ -153,6 +168,8 @@ export function MoonPhasesCanvas({
     <div
       ref={frameRef}
       className={frameClass}
+      style={exportFigureStyle(transparentBackground, frameRef.current)}
+      data-export-transparent={transparentBackground ? "true" : undefined}
       onPointerDown={(event) => {
         if (!allowSeek || view !== "orbit") return
         dragging.current = true
@@ -227,6 +244,8 @@ export function MoonPhasesCanvas({
           height={usableHeight}
           answerRevealed={answerRevealed}
           skyView={skyView}
+          teachProgress={teachProgress}
+          freezeTeach={freezeTeach}
         />
       ) : null}
       {layout?.kind === "closeup" ? (
@@ -694,19 +713,25 @@ function DirectionTeachScene({
   height,
   answerRevealed,
   skyView,
+  teachProgress,
+  freezeTeach,
 }: {
   layout: MoonPhasesFigureLayout
   height: number
   answerRevealed: boolean
   skyView: MoonSkyView
+  teachProgress: number | null
+  freezeTeach: boolean
 }) {
   const [progress, setProgress] = useState(0)
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const frozen = freezeTeach || reduceMotion
+  const driven = teachProgress != null
 
   useEffect(() => {
-    if (reduceMotion) return
+    if (frozen || driven) return
     let frame = 0
     const started = performance.now()
     const tick = (now: number) => {
@@ -715,16 +740,19 @@ function DirectionTeachScene({
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [reduceMotion])
+  }, [driven, frozen])
 
-  const waxingAngle = reduceMotion
+  const loopProgress = driven
+    ? directionTeachProgress(teachProgress * DIRECTION_TEACH_CYCLE_MS)
+    : progress
+  const waxingAngle = frozen
     ? 45
     : WAXING_TEACH_START_DEG +
-      progress * (WAXING_TEACH_END_DEG - WAXING_TEACH_START_DEG)
-  const waningAngle = reduceMotion
+      loopProgress * (WAXING_TEACH_END_DEG - WAXING_TEACH_START_DEG)
+  const waningAngle = frozen
     ? 315
     : WANING_TEACH_START_DEG +
-      progress * (WANING_TEACH_END_DEG - WANING_TEACH_START_DEG)
+      loopProgress * (WANING_TEACH_END_DEG - WANING_TEACH_START_DEG)
 
   return (
     <TeachFigureRow layout={layout} height={height}>
@@ -940,7 +968,7 @@ function OrbitRings({
         rx={layout.rx}
         ry={layout.ry}
         fill="none"
-        stroke="rgba(255,255,255,0.28)"
+        stroke="var(--export-line-color, rgba(255,255,255,0.28))"
         strokeWidth={Math.max(2, Math.round(layout.scale * 2))}
       />
       <title>{reactId}</title>
@@ -964,7 +992,7 @@ function SunAndEarth({ layout }: { layout: MoonPhasesOrbitLayout }) {
         }}
       />
       <img
-        src={bodyDiskSrc("Earth", "planet")}
+        src={EARTH_NORTH_POLE_SRC}
         alt=""
         className="pointer-events-none absolute z-10 max-w-none"
         style={{

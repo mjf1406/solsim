@@ -168,46 +168,47 @@ function AboutPage() {
             </h3>
             <div className="space-y-3 leading-relaxed text-muted-foreground">
               <p>
-                All artwork on the site is either created by me, created by
-                another human, or drawn with code. AI was <b>NOT</b> used to
-                create any art assets in this project.
-              </p>
-              <p>
                 The below is a list of art used on the website that was not made
                 by me.
               </p>
               <ul className="list-inside list-disc space-y-1 pl-1">
                 <li>
-                  <a href="https://github.com/mjf1406/solsim/blob/main/public/sun-with-sunglasses.webp" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="underline inline-flex items-center gap-1">
+                  <a
+                    href="https://github.com/mjf1406/solsim/blob/main/public/sun-with-sunglasses.webp"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 underline"
+                  >
                     Sun with Sunglasses
                     <ExternalLink aria-hidden className="size-3.5 shrink-0" />
-                  </a> by{" "}
+                  </a>{" "}
+                  by{" "}
                   <a
                     href="https://www.magnific.com/free-vector/cool-sun-wearing-sunglasses_132098781.htm"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 underline"
                   >
                     juicy_fish on Magnific
                     <ExternalLink aria-hidden className="size-3.5 shrink-0" />
                   </a>
                 </li>
                 <li>
-                  <a href="https://github.com/mjf1406/solsim/tree/main/public/assets/planet-symbols" 
+                  <a
+                    href="https://github.com/mjf1406/solsim/tree/main/public/assets/planet-symbols"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline inline-flex items-center gap-1">
-                      Planet Symbol SVGs
-                      <ExternalLink aria-hidden className="size-3.5 shrink-0" />
-                  </a> by{" "}
+                    className="inline-flex items-center gap-1 underline"
+                  >
+                    Planet Symbol SVGs
+                    <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+                  </a>{" "}
+                  by{" "}
                   <a
                     href="https://commons.wikimedia.org/w/index.php?curid=113370842"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 underline"
                   >
                     Kwamikagami - Own work, CC BY-SA 4.0
                     <ExternalLink aria-hidden className="size-3.5 shrink-0" />
@@ -215,18 +216,41 @@ function AboutPage() {
                 </li>
                 <li>
                   Icons on the site by{" "}
-                  <a 
-                    href="https://lucide.dev/" 
-                    target="_blank" 
+                  <a
+                    href="https://lucide.dev/"
+                    target="_blank"
                     rel="noopener noreferrer"
-                    className="underline inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 underline"
                   >
                     Lucide
                     <ExternalLink aria-hidden className="size-3.5 shrink-0" />
                     <span className="sr-only">(opens in new tab)</span>
                   </a>
                 </li>
+                <li>
+                  Mercury, Earth, Mars, Moon, Sun, and Charon SVGs by{" "}
+                  <a
+                    href="https://www.fiverr.com/ekaraksasa"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 underline"
+                  >
+                    Ekaraksasa
+                    <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+                    <span className="sr-only">(opens in new tab)</span>
+                  </a>
+                </li>
               </ul>
+              <p>
+                I had paid on Fiverr for her to do all of the pieces, but she
+                ghosted me 😢
+              </p>
+              <p>
+                I then found another Fiverr artist to do it, but he ghosted me
+                after working together for 2 weeks. He completed no pieces in
+                that time.
+              </p>
+              <p>The rest of the art was created by Claude.</p>
             </div>
 
             <h3 className="font-heading text-lg font-semibold tracking-tight">
@@ -234,18 +258,10 @@ function AboutPage() {
             </h3>
             <div className="space-y-3 leading-relaxed text-muted-foreground">
               <p>
-                AI was used to generate some of the code for this project.
-                Specifically, it was used to help to create the UI and UI
-                interactions. To be frank, I could have written this code by
-                myself, but it would have taken me a lot longer and I wanted to
-                launch the site before my students would need it in order to
-                ensure they could use it in class to explore how the Solar
-                System looks and works after learning the standard educational
-                model, so I used AI to help me make this more quickly.
-              </p>
-              <p>
-                I wrote all the Keplerian orbit calculations by myself because I
-                thought it would be fun to learn.
+                AI was used to write nearly all of the code on this site. I
+                could have done it myself, but it would have taken far longer. I
+                was under a time crunch to ensure my students would be able to
+                use the site.
               </p>
             </div>
 
@@ -254,8 +270,9 @@ function AboutPage() {
             </h3>
             <div className="space-y-3 leading-relaxed text-muted-foreground">
               <p>
-                All of the reading content on the site was written by me or
-                another human. Citations make the content stronger and they are
+                All of the content on the site was either written by me, written
+                by me then refined by AI, or written by AI with my personal
+                approval. Citations make the content stronger and they are
                 available where necessary.
               </p>
             </div>

@@ -46,10 +46,10 @@ export function EarthViewInset({
     <div
       className={
         compact
-          ? "flex items-center gap-2 rounded-xl border border-white/15 bg-[#0f172a]/90 px-2 py-1.5 text-white shadow-lg backdrop-blur-sm"
+          ? "flex items-center gap-2 rounded-xl border border-white/15 bg-[#0f172a]/90 px-2 py-1.5 text-white shadow-lg backdrop-blur-sm in-data-[export-transparent=true]:border-transparent in-data-[export-transparent=true]:bg-transparent in-data-[export-transparent=true]:shadow-none"
           : large
-            ? "flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-[#0f172a]/90 px-4 py-4 text-white shadow-lg backdrop-blur-sm"
-            : "flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/90 px-3 py-3 text-white shadow-lg backdrop-blur-sm"
+            ? "flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-[#0f172a]/90 px-4 py-4 text-white shadow-lg backdrop-blur-sm in-data-[export-transparent=true]:border-transparent in-data-[export-transparent=true]:bg-transparent in-data-[export-transparent=true]:shadow-none"
+            : "flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/90 px-3 py-3 text-white shadow-lg backdrop-blur-sm in-data-[export-transparent=true]:border-transparent in-data-[export-transparent=true]:bg-transparent in-data-[export-transparent=true]:shadow-none"
       }
     >
       <EarthViewMoons

@@ -1,5 +1,5 @@
 import { spokenNumberEnUsFromEnUsDisplay } from "@/lib/reading/spoken-number-en-us"
-import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import { fromAboveDiskSrc } from "@/lib/solar-system/placeholders"
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import type { SpokenMeasure } from "@/lib/solar-system/systems/system-format"
 import { rotationOmegaRadPerSimSec } from "@/lib/solar-system/systems/system-time"
@@ -106,7 +106,7 @@ function pushBodies(
       parentName,
       rotationPeriodH,
       sunDistanceAu,
-      diskSrc: bodyDiskSrc(body.name, diskKind(kind)),
+      diskSrc: fromAboveDiskSrc(body.name, diskKind(kind)),
     })
   }
 }

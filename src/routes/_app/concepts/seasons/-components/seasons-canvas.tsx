@@ -11,6 +11,11 @@ import {
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import {
+  exportFigureStyle,
+  exportFrameRadiusClass,
+} from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
+import {
   getCanvasLocalCssPoint,
   getLayoutCssSize,
 } from "@/lib/pointer/canvas-client-xy"
@@ -382,7 +387,7 @@ function SeasonOrbitBands({
         rx={rx}
         ry={ry}
         fill="none"
-        stroke="rgba(255,255,255,0.18)"
+        stroke="var(--export-line-color, rgba(255,255,255,0.18))"
         strokeWidth="2"
       />
       {rings.map((ring) =>
@@ -833,6 +838,7 @@ export function SeasonsCanvas({
   const reactId = useId().replace(/:/g, "")
   const wideRayGradientId = `seasons-wide-ray-${reactId}`
   const frameRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(frameRef)
   const floatingRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [sideBand, setSideBand] = useState(0)
@@ -1002,14 +1008,15 @@ export function SeasonsCanvas({
         ? focusNightShade(sunOnRight)
         : earthFacingNightShade(state.lambdaDeg)
   const frameFill = transparentBackground ? "bg-transparent" : "bg-[#020617]"
+  const radius = exportFrameRadiusClass("rounded-xl", frameRef.current)
   const frameClass =
     pair || fillParent
-      ? `relative h-full min-h-0 w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
+      ? `relative h-full min-h-0 w-full touch-none overflow-hidden ${radius} ${frameFill} text-white`
       : fillFrame
-        ? `relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
+        ? `relative h-[calc(100svh-var(--app-header-h)-2rem)] w-full touch-none overflow-hidden ${radius} ${frameFill} text-white`
         : spreadRays
-          ? `relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]`
-          : `relative h-[min(68vh,620px)] w-full touch-none overflow-hidden rounded-xl ${frameFill} text-white`
+          ? `relative h-[calc(100svh-var(--app-header-h)-3rem-3.75rem)] w-full touch-none overflow-hidden ${radius} ${frameFill} text-white md:h-[calc(100svh-var(--app-header-h)-3rem)]`
+          : `relative h-[min(68vh,620px)] w-full touch-none overflow-hidden ${radius} ${frameFill} text-white`
 
   return (
     <div
@@ -1052,6 +1059,8 @@ export function SeasonsCanvas({
       <div
         ref={frameRef}
         className={frameClass}
+        style={exportFigureStyle(transparentBackground, frameRef.current)}
+        data-export-transparent={transparentBackground ? "true" : undefined}
         onPointerDown={(event) => {
           if (!allowSeek || event.button !== 0) return
           if ((event.target as HTMLElement).closest("button")) return
@@ -1212,7 +1221,7 @@ export function SeasonsCanvas({
                       rx={rx}
                       ry={ry}
                       fill="none"
-                      stroke="rgba(255,255,255,0.35)"
+                      stroke="var(--export-line-color, rgba(255,255,255,0.35))"
                       strokeWidth="2"
                     />
                   )}
@@ -1380,10 +1389,10 @@ export function SeasonsCanvas({
               <div
                 className={
                   colorizeFocusBeams
-                    ? "pointer-events-none absolute z-30 flex max-w-full items-center rounded-full border border-white/15 bg-[#0f172a]/85 text-white/90 backdrop-blur-sm"
+                    ? "pointer-events-none absolute z-30 flex max-w-full items-center rounded-full border border-white/15 bg-[#0f172a]/85 text-white/90 backdrop-blur-sm in-data-[export-transparent=true]:border-transparent in-data-[export-transparent=true]:bg-transparent"
                     : bottomInset > 0
-                      ? "pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm"
-                      : "pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm"
+                      ? "pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm in-data-[export-transparent=true]:border-transparent in-data-[export-transparent=true]:bg-transparent"
+                      : "pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-[#0f172a]/85 px-3 py-1 text-xs text-white/85 backdrop-blur-sm in-data-[export-transparent=true]:border-transparent in-data-[export-transparent=true]:bg-transparent"
                 }
                 style={
                   colorizeFocusBeams

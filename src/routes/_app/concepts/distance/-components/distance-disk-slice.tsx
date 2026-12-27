@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
+import { subscribeExportAppearance } from "@/lib/export/export-appearance"
+
 import {
   computeOversizedDiskSlice,
   DiskSpriteCache,
@@ -7,7 +9,11 @@ import {
   MAX_DISK_SPRITE_PX,
   sliceBlitRect,
 } from "@/lib/canvas"
-import { canvasBackingDpr } from "@/lib/export/export-dpr"
+import {
+  canvasBackingDpr,
+  getExportPixelRatio,
+  subscribeExportPixelRatio,
+} from "@/lib/export/export-dpr"
 
 /** Caps backing-store pixels the same way the size canvas does. */
 const DISTANCE_DISK_MAX_DPR = 2
@@ -47,7 +53,9 @@ export function distanceDiskUsesSlice(
 ): boolean {
   if (!(diameterPx > 0)) return false
   const safeDpr = dpr > 0 && Number.isFinite(dpr) ? dpr : 1
-  return diameterPx * safeDpr > MAX_DISK_SPRITE_PX
+  const spriteCap =
+    getExportPixelRatio() != null ? MAX_DISK_SPRITE_PX * 4 : MAX_DISK_SPRITE_PX
+  return diameterPx * safeDpr > spriteCap
 }
 
 /**
@@ -192,6 +200,17 @@ export function DistanceDiskSlice({
     const sprites = spritesRef.current
     return () => {
       sprites?.clear()
+    }
+  }, [])
+
+  const [, setExportTick] = useState(0)
+  useEffect(() => {
+    const bump = () => setExportTick((tick) => tick + 1)
+    const unsubDpr = subscribeExportPixelRatio(bump)
+    const unsubAppearance = subscribeExportAppearance(bump)
+    return () => {
+      unsubDpr()
+      unsubAppearance()
     }
   }, [])
 

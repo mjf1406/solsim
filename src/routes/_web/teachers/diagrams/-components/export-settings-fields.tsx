@@ -1,15 +1,15 @@
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import type {
   AnimationExportSettings,
   AnimationFps,
-  AnimationScale,
   AnimationSpeed,
-  ExportScale,
+  ExportTheme,
+  ExportWidth,
   StillExportSettings,
   StillFormat,
 } from "@/lib/export/types"
+import { EXPORT_WIDTHS } from "@/lib/export/types"
 
 function ChoiceButtons<T extends string | number>({
   value,
@@ -37,14 +37,93 @@ function ChoiceButtons<T extends string | number>({
   )
 }
 
+const WIDTH_OPTIONS = EXPORT_WIDTHS.map((width) => ({
+  id: width,
+  label:
+    width === 1280
+      ? "1280×720"
+      : width === 1920
+        ? "1920×1080"
+        : width === 2560
+          ? "2560×1440"
+          : "3840×2160",
+}))
+
+function ResolutionField({
+  width,
+  onChange,
+}: {
+  width: ExportWidth
+  onChange: (width: ExportWidth) => void
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <Label>Output resolution</Label>
+      <ChoiceButtons
+        value={width}
+        options={WIDTH_OPTIONS}
+        onChange={onChange}
+      />
+    </fieldset>
+  )
+}
+
+function BackgroundThemeFields({
+  background,
+  theme,
+  backgroundId,
+  noBackgroundNote,
+  onBackgroundChange,
+  onThemeChange,
+}: {
+  background: boolean
+  theme: ExportTheme
+  backgroundId: string
+  noBackgroundNote: string
+  onBackgroundChange: (background: boolean) => void
+  onThemeChange: (theme: ExportTheme) => void
+}) {
+  return (
+    <>
+      <fieldset className="space-y-2">
+        <Label id={backgroundId}>Background</Label>
+        <ChoiceButtons
+          value={background ? "bg" : "none"}
+          options={[
+            { id: "bg", label: "BG" },
+            { id: "none", label: "No BG" },
+          ]}
+          onChange={(value) => onBackgroundChange(value === "bg")}
+        />
+        {background ? null : (
+          <p className="text-sm text-muted-foreground">{noBackgroundNote}</p>
+        )}
+      </fieldset>
+      <fieldset className="space-y-2">
+        <Label>Theme</Label>
+        <ChoiceButtons
+          value={theme}
+          options={[
+            { id: "light", label: "Light" },
+            { id: "dark", label: "Dark" },
+          ]}
+          onChange={onThemeChange}
+        />
+      </fieldset>
+    </>
+  )
+}
+
 export function StillExportSettingsFields({
   settings,
   onChange,
   backgroundId,
+  formats = ["png", "jpg", "webp"],
 }: {
   settings: StillExportSettings
   onChange: (settings: StillExportSettings) => void
   backgroundId: string
+  formats?: StillFormat[]
 }) {
   return (
     <div className="grid gap-4">
@@ -52,45 +131,31 @@ export function StillExportSettingsFields({
         <Label>Image format</Label>
         <ChoiceButtons
           value={settings.format}
-          options={[
-            { id: "png", label: "PNG" },
-            { id: "jpg", label: "JPG" },
-            { id: "webp", label: "WEBP" },
-          ]}
+          options={formats.map((format) => ({
+            id: format,
+            label: format.toUpperCase(),
+          }))}
           onChange={(format: StillFormat) => onChange({ ...settings, format })}
         />
       </fieldset>
-      <fieldset className="space-y-2">
-        <Label htmlFor={backgroundId}>Background</Label>
-        <div className="flex items-center gap-2">
-          <Switch
-            id={backgroundId}
-            checked={settings.background}
-            onCheckedChange={(background) =>
-              onChange({ ...settings, background })
-            }
-          />
-          <span className="text-sm text-muted-foreground">
-            {settings.background
-              ? "On"
-              : settings.format === "jpg"
-                ? "Off, JPG uses white"
-                : "Off, transparent"}
-          </span>
-        </div>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <Label>Size</Label>
-        <ChoiceButtons
-          value={settings.scale}
-          options={[
-            { id: 1, label: "Screen" },
-            { id: 2, label: "2x" },
-            { id: 4, label: "4x" },
-          ]}
-          onChange={(scale: ExportScale) => onChange({ ...settings, scale })}
-        />
-      </fieldset>
+      <BackgroundThemeFields
+        background={settings.background}
+        theme={settings.theme}
+        backgroundId={backgroundId}
+        noBackgroundNote={
+          settings.format === "jpg"
+            ? "JPG cannot be transparent, so it uses the theme fill"
+            : "Transparent PNG or WEBP"
+        }
+        onBackgroundChange={(background) =>
+          onChange({ ...settings, background })
+        }
+        onThemeChange={(theme) => onChange({ ...settings, theme })}
+      />
+      <ResolutionField
+        width={settings.width}
+        onChange={(width) => onChange({ ...settings, width })}
+      />
     </div>
   )
 }
@@ -118,36 +183,20 @@ export function AnimationExportSettingsFields({
           onChange={(format) => onChange({ ...settings, format })}
         />
       </fieldset>
-      <fieldset className="space-y-2">
-        <Label htmlFor={backgroundId}>Background</Label>
-        <div className="flex items-center gap-2">
-          <Switch
-            id={backgroundId}
-            checked={settings.background}
-            onCheckedChange={(background) =>
-              onChange({ ...settings, background })
-            }
-          />
-          <span className="text-sm text-muted-foreground">
-            {settings.background
-              ? "On"
-              : settings.format === "gif"
-                ? "Off, GIF uses the scene fill"
-                : "Off, transparent"}
-          </span>
-        </div>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <Label>Size</Label>
-        <ChoiceButtons
-          value={settings.scale}
-          options={[
-            { id: 1, label: "Screen" },
-            { id: 2, label: "2x" },
-          ]}
-          onChange={(scale: AnimationScale) => onChange({ ...settings, scale })}
-        />
-      </fieldset>
+      <BackgroundThemeFields
+        background={settings.background}
+        theme={settings.theme}
+        backgroundId={backgroundId}
+        noBackgroundNote="Video uses the theme fill"
+        onBackgroundChange={(background) =>
+          onChange({ ...settings, background })
+        }
+        onThemeChange={(theme) => onChange({ ...settings, theme })}
+      />
+      <ResolutionField
+        width={settings.width}
+        onChange={(width) => onChange({ ...settings, width })}
+      />
       <fieldset className="space-y-2">
         <Label>Speed</Label>
         <ChoiceButtons
@@ -168,6 +217,7 @@ export function AnimationExportSettingsFields({
             { id: 12, label: "12" },
             { id: 24, label: "24" },
             { id: 30, label: "30" },
+            { id: 60, label: "60" },
           ]}
           onChange={(fps: AnimationFps) => onChange({ ...settings, fps })}
         />

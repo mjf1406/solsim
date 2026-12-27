@@ -1,3 +1,4 @@
+import { LIGHT_EXPORT_BACKGROUND } from "./export-colors"
 import type { ExportCatalogItem } from "./types"
 
 export function sceneFillForItem(item: ExportCatalogItem): string | undefined {
@@ -5,9 +6,10 @@ export function sceneFillForItem(item: ExportCatalogItem): string | undefined {
     item.topic === "tilt" ||
     item.topic === "day-length" ||
     item.scene === "sunlight-compare" ||
-    item.scene === "sunlight-angle"
+    item.scene === "sunlight-angle" ||
+    item.scene === "art"
   ) {
-    return "#ffffff"
+    return LIGHT_EXPORT_BACKGROUND
   }
   return undefined
 }

@@ -31,7 +31,9 @@ import {
   type OrbitPathModel,
 } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { angularVelocityRadPerSimSec } from "@/lib/solar-system/orbits/orbit-period"
-import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import { fromAboveDiskSrc } from "@/lib/solar-system/placeholders"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { cn } from "@/lib/utils"
 
 import {
@@ -180,7 +182,7 @@ function BodyNameLabel({
         left: item.cx,
         top,
         transform: "translateX(-50%)",
-        WebkitTextStroke: "2px #000",
+        WebkitTextStroke: "2px var(--export-label-stroke, #000)",
         paintOrder: "stroke fill",
         zIndex: 11,
         pointerEvents: interactive ? "auto" : "none",
@@ -372,6 +374,7 @@ export function OrbitsCanvas({
   transparentBackground?: boolean
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(wrapperRef)
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
   const [orbitPolylines, setOrbitPolylines] = useState<OrbitPolylineLayout[]>(
     []
@@ -504,7 +507,7 @@ export function OrbitsCanvas({
           return {
             canvasId: b.canvasId,
             name: b.row.name,
-            src: bodyDiskSrc(b.row.name, b.kind),
+            src: fromAboveDiskSrc(b.row.name, b.kind),
             kind: b.kind,
             drawDiameterPx,
             isProxyDisk,
@@ -787,6 +790,7 @@ export function OrbitsCanvas({
           : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
         transparentBackground ? "bg-transparent" : "bg-[#020617]"
       )}
+      style={exportFigureStyle(transparentBackground, wrapperRef.current)}
       aria-label="Top-down polar view of orbits around the Sun. Drag to pan; click a body, its label, or its orbit to select."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -842,7 +846,7 @@ export function OrbitsCanvas({
             left: m.cx,
             top: m.cy - 20,
             transform: "translateX(-50%)",
-            WebkitTextStroke: "2px #000",
+            WebkitTextStroke: "2px var(--export-label-stroke, #000)",
             paintOrder: "stroke fill",
             zIndex: 8,
           }}

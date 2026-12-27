@@ -1,5 +1,5 @@
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
-import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import { bodyDiskSrc, fromAboveDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   massKgFromPhysical,
   sphereSizeFromPhysical,
@@ -434,7 +434,7 @@ export function buildPlanetarySystemModel(
     hostKind: entry.hostKind,
     unrenderedMoonCount,
     symbolHref: systemSymbolHref(entry),
-    diskSrc: bodyDiskSrc(entry.name, diskKind),
+    diskSrc: fromAboveDiskSrc(entry.name, diskKind),
     host: {
       catalogId: entry.catalogId,
       name: entry.name,

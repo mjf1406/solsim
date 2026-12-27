@@ -55,6 +55,7 @@ describe("mainNav", () => {
       "Scale prints",
       "Classroom demos",
       "Diagrams",
+      "Worksheets",
     ])
   })
 

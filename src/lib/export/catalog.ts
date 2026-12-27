@@ -6,7 +6,6 @@ import {
   JUNE_SOLSTICE_DAY,
   MARCH_EQUINOX_DAY,
   PERIHELION_DAY,
-  SEPTEMBER_EQUINOX_DAY,
 } from "@/lib/solar-system/tilt/tilt-model"
 
 import type { ExportCatalogItem } from "./types"
@@ -14,9 +13,48 @@ import type { ExportCatalogItem } from "./types"
 const ART_DISKS: Array<{ id: string; title: string; src: string }> = [
   { id: "art-sun", title: "Sun", src: "/assets/stars/Sun.svg" },
   { id: "art-mercury", title: "Mercury", src: "/assets/planets/Mercury.svg" },
+  {
+    id: "art-mercury-north-pole",
+    title: "Mercury, north pole",
+    src: "/assets/planets/Mercury_north-pole.svg",
+  },
+  { id: "art-venus", title: "Venus", src: "/assets/planets/Venus.svg" },
+  {
+    id: "art-venus-north-pole",
+    title: "Venus, north pole",
+    src: "/assets/planets/Venus_north-pole.svg",
+  },
   { id: "art-earth", title: "Earth", src: "/assets/planets/Earth.svg" },
+  {
+    id: "art-earth-north-pole",
+    title: "Earth, north pole",
+    src: "/assets/planets/Earth_north-pole.svg",
+  },
   { id: "art-mars", title: "Mars", src: "/assets/planets/Mars.svg" },
+  {
+    id: "art-mars-north-pole",
+    title: "Mars, north pole",
+    src: "/assets/planets/Mars_north-pole.svg",
+  },
+  { id: "art-jupiter", title: "Jupiter", src: "/assets/planets/Jupiter.svg" },
+  {
+    id: "art-jupiter-north-pole",
+    title: "Jupiter, north pole",
+    src: "/assets/planets/Jupiter_north-pole.svg",
+  },
+  { id: "art-saturn", title: "Saturn", src: "/assets/planets/Saturn.svg" },
+  {
+    id: "art-saturn-north-pole",
+    title: "Saturn, north pole",
+    src: "/assets/planets/Saturn_north-pole.svg",
+  },
   { id: "art-uranus", title: "Uranus", src: "/assets/planets/Uranus.svg" },
+  { id: "art-neptune", title: "Neptune", src: "/assets/planets/Neptune.svg" },
+  {
+    id: "art-neptune-north-pole",
+    title: "Neptune, north pole",
+    src: "/assets/planets/Neptune_north-pole.svg",
+  },
   { id: "art-moon", title: "Moon", src: "/assets/natural-satellites/Moon.svg" },
 ]
 
@@ -273,40 +311,13 @@ export const EXPORT_CATALOG: readonly ExportCatalogItem[] = [
     keywords: ["tilt", "axis"],
   }),
   still({
-    id: "seasons-march",
-    title: "March equinox",
+    id: "seasons-earth",
+    title: "Earth seasons",
     topic: "seasons",
     scene: "seasons",
     customizable: true,
-    keywords: ["seasons", "march", "equinox"],
+    keywords: ["seasons", "earth", "equinox", "solstice"],
     preset: { day: MARCH_EQUINOX_DAY, stationaryQuarters: true },
-  }),
-  still({
-    id: "seasons-june",
-    title: "June solstice",
-    topic: "seasons",
-    scene: "seasons",
-    customizable: true,
-    keywords: ["seasons", "june", "solstice"],
-    preset: { day: JUNE_SOLSTICE_DAY, stationaryQuarters: true },
-  }),
-  still({
-    id: "seasons-september",
-    title: "September equinox",
-    topic: "seasons",
-    scene: "seasons",
-    customizable: true,
-    keywords: ["seasons", "september", "equinox"],
-    preset: { day: SEPTEMBER_EQUINOX_DAY, stationaryQuarters: true },
-  }),
-  still({
-    id: "seasons-december",
-    title: "December solstice",
-    topic: "seasons",
-    scene: "seasons",
-    customizable: true,
-    keywords: ["seasons", "december", "solstice"],
-    preset: { day: DECEMBER_SOLSTICE_DAY, stationaryQuarters: true },
   }),
   still({
     id: "seasons-zero-tilt",
@@ -338,15 +349,6 @@ export const EXPORT_CATALOG: readonly ExportCatalogItem[] = [
     scene: "sunlight-angle",
     customizable: true,
     keywords: ["sunlight", "angle"],
-  }),
-  still({
-    id: "seasons-equinox-globe",
-    title: "Equinox globe",
-    topic: "seasons",
-    scene: "equinox-globe",
-    customizable: true,
-    keywords: ["equinox", "globe"],
-    preset: { tip: "toward", sunOnRight: true },
   }),
   still({
     id: "seasons-june-closeup",
@@ -398,12 +400,12 @@ export const EXPORT_CATALOG: readonly ExportCatalogItem[] = [
   }),
   still({
     id: "moon-space",
-    title: "Moon phases from above",
+    title: "Eight phases",
     topic: "moon-phases",
     scene: "moon-phases",
     customizable: true,
-    keywords: ["moon", "space", "orbit"],
-    preset: { view: "space", day: 0 },
+    keywords: ["moon", "phases", "eight"],
+    preset: { view: "overview", day: 0 },
   }),
   ...moonPhaseStills,
   still({
@@ -473,7 +475,7 @@ export const EXPORT_CATALOG: readonly ExportCatalogItem[] = [
   }),
   animation({
     id: "seasons-year",
-    title: "Earth’s year",
+    title: "Earth’s seasons",
     topic: "seasons",
     scene: "seasons",
     customizable: true,

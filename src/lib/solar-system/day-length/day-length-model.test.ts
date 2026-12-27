@@ -58,10 +58,10 @@ describe("buildDayLengthModel", () => {
       "Moon",
     ])
     expect(model.bodies.find((item) => item.name === "Earth")?.diskSrc).toBe(
-      "/assets/planets/Earth.svg"
+      "/assets/planets/Earth_north-pole.svg"
     )
     expect(model.bodies.find((item) => item.name === "Venus")?.diskSrc).toBe(
-      "/assets/placeholders/venus.svg"
+      "/assets/planets/Venus_north-pole.svg"
     )
     expect(
       model.bodies.find((item) => item.name === "Moon")?.sunDistanceAu
@@ -113,18 +113,27 @@ describe("buildDayLengthModel", () => {
       "Neptune",
     ])
     const earth = model.bodies.find((item) => item.name === "Earth")
+    const mars = model.bodies.find((item) => item.name === "Mars")
+    const mercury = model.bodies.find((item) => item.name === "Mercury")
+    const venus = model.bodies.find((item) => item.name === "Venus")
     const moon = model.bodies.find((item) => item.name === "Moon")
     const jupiter = model.bodies.find((item) => item.name === "Jupiter")
+    const saturn = model.bodies.find((item) => item.name === "Saturn")
+    const neptune = model.bodies.find((item) => item.name === "Neptune")
     expect(moon?.sunDistanceAu).toBe(earth?.sunDistanceAu)
-    expect(earth?.diskSrc).toBe("/assets/planets/Earth.svg")
+    expect(earth?.diskSrc).toBe("/assets/planets/Earth_north-pole.svg")
+    expect(mars?.diskSrc).toBe("/assets/planets/Mars_north-pole.svg")
+    expect(mercury?.diskSrc).toBe("/assets/planets/Mercury_north-pole.svg")
+    expect(venus?.diskSrc).toBe("/assets/planets/Venus_north-pole.svg")
+    expect(jupiter?.diskSrc).toBe("/assets/planets/Jupiter_north-pole.svg")
+    expect(saturn?.diskSrc).toBe("/assets/planets/Saturn_north-pole.svg")
+    expect(neptune?.diskSrc).toBe("/assets/planets/Neptune_north-pole.svg")
     expect(formatRotationPeriod(jupiter!.rotationPeriodH)).toBe(
       "9 hr 55 min 30 sec"
     )
     expect(formatRotationPeriod(earth!.rotationPeriodH)).toBe(
       "23 hr 56 min 4 sec"
     )
-    const venus = model.bodies.find((item) => item.name === "Venus")
-    const mercury = model.bodies.find((item) => item.name === "Mercury")
     expect(formatRotationPeriod(venus!.rotationPeriodH)).toBe("243 days 36 min")
     expect(formatRotationPeriod(mercury!.rotationPeriodH)).toBe(
       "58 days 15 hr 30 min"

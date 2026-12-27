@@ -28,13 +28,16 @@ export type ExportLicense = "by-nc-4.0" | "by-sa-4.0"
 
 export type StillFormat = "png" | "jpg" | "webp"
 export type AnimationFormat = "mp4" | "gif" | "webm"
-export type ExportScale = 1 | 2 | 4
-export type AnimationScale = 1 | 2
+export type ExportWidth = 1280 | 1920 | 2560 | 3840
 export type AnimationSpeed = 0.5 | 1 | 2
-export type AnimationFps = 12 | 24 | 30
+export type AnimationFps = 12 | 24 | 30 | 60
+export type ExportTheme = "light" | "dark"
 
-export const DEFAULT_STILL_SCALE: ExportScale = 2
-export const DEFAULT_ANIMATION_SCALE: AnimationScale = 1
+export const EXPORT_STAGE_WIDTH = 1280
+export const EXPORT_STAGE_HEIGHT = 720
+export const EXPORT_WIDTHS: readonly ExportWidth[] = [1280, 1920, 2560, 3840]
+export const DEFAULT_STILL_WIDTH: ExportWidth = 2560
+export const DEFAULT_ANIMATION_WIDTH: ExportWidth = 1280
 export const DEFAULT_ANIMATION_FPS: AnimationFps = 24
 export const DEFAULT_ANIMATION_SPEED: AnimationSpeed = 1
 export const STILL_LOSSY_QUALITY = 0.95
@@ -42,15 +45,17 @@ export const STILL_LOSSY_QUALITY = 0.95
 export type StillExportSettings = {
   format: StillFormat
   background: boolean
-  scale: ExportScale
+  width: ExportWidth
+  theme: ExportTheme
 }
 
 export type AnimationExportSettings = {
   format: AnimationFormat
   background: boolean
-  scale: AnimationScale
+  width: ExportWidth
   speed: AnimationSpeed
   fps: AnimationFps
+  theme: ExportTheme
 }
 
 export type SceneId =

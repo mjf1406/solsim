@@ -1,5 +1,14 @@
+import { getExportPixelRatio } from "@/lib/export/export-dpr"
+
 /** Largest full-disk bitmap. Bigger disks use a screen-resolution visible slice. */
 export const MAX_DISK_SPRITE_PX = 1024
+
+/** During export, allow sharper full-disk sprites for high output resolutions. */
+export function maxDiskSpritePx(): number {
+  return getExportPixelRatio() != null
+    ? MAX_DISK_SPRITE_PX * 4
+    : MAX_DISK_SPRITE_PX
+}
 
 /**
  * Longest edge of a visible-slice bitmap, in device pixels.
@@ -16,7 +25,7 @@ export const DISK_SLICE_GRID_PX = 128
 /** About 48 MB of RGBA pixels, enough for one sharp sun slice plus small disks. */
 const MAX_SPRITE_BYTES = 48 * 1024 * 1024
 
-const DISK_SPRITE_BUCKETS = [32, 64, 128, 256, 512, MAX_DISK_SPRITE_PX] as const
+const DISK_SPRITE_BUCKETS = [32, 64, 128, 256, 512, 1024, 2048, 4096] as const
 
 export type SpriteCanvas = HTMLCanvasElement | OffscreenCanvas
 
@@ -58,10 +67,12 @@ export function pickSpriteBucketSize(physicalDiameterPx: number): number {
   const need = Number.isFinite(physicalDiameterPx)
     ? Math.ceil(physicalDiameterPx)
     : 1
+  const cap = maxDiskSpritePx()
   for (const bucket of DISK_SPRITE_BUCKETS) {
+    if (bucket > cap) break
     if (need <= bucket) return bucket
   }
-  return MAX_DISK_SPRITE_PX
+  return cap
 }
 
 /**

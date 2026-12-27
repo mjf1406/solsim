@@ -74,6 +74,8 @@ import {
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
 import { sizeBodyKindToBodyClass } from "@/lib/solar-system/body-class"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { cn } from "@/lib/utils"
 
 import {
@@ -364,8 +366,8 @@ function LabelHitArea({
           left: innerLeft,
           top: innerTop,
           font: CANVAS_BODY_LABEL_FONT_LARGE,
-          color: "#ffffff",
-          WebkitTextStroke: "3px #000000",
+          color: "var(--export-font-color, #ffffff)",
+          WebkitTextStroke: "3px var(--export-label-stroke, #000000)",
           paintOrder: "stroke fill",
           lineHeight: 1,
         }}
@@ -416,7 +418,7 @@ function DistanceLabelLeaderSvg({
       <polyline
         fill="none"
         points={points}
-        stroke="#000000"
+        stroke="var(--export-label-stroke, #000000)"
         strokeWidth={3}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -424,7 +426,7 @@ function DistanceLabelLeaderSvg({
       <polyline
         fill="none"
         points={points}
-        stroke="#ffffff"
+        stroke="var(--export-font-color, #ffffff)"
         strokeWidth={1.25}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -673,8 +675,8 @@ function OrbitApsisDiskDecor({
             left: marker.labelLeft,
             top: marker.labelTop,
             font: CANVAS_BODY_LABEL_FONT_LARGE,
-            color: "#ffffff",
-            WebkitTextStroke: "3px #000000",
+            color: "var(--export-font-color, #ffffff)",
+            WebkitTextStroke: "3px var(--export-label-stroke, #000000)",
             paintOrder: "stroke fill",
             lineHeight: 1,
             zIndex: zLabel,
@@ -728,8 +730,8 @@ function OrbitApsisDiskDecor({
           left: marker.labelLeft,
           top: marker.labelTop,
           font: CANVAS_BODY_LABEL_FONT_LARGE,
-          color: "#ffffff",
-          WebkitTextStroke: "3px #000000",
+          color: "var(--export-font-color, #ffffff)",
+          WebkitTextStroke: "3px var(--export-label-stroke, #000000)",
           paintOrder: "stroke fill",
           lineHeight: 1,
           zIndex: zLabel,
@@ -888,8 +890,10 @@ function DistanceRegionStrip({
             className="whitespace-nowrap select-none"
             style={{
               font: CANVAS_BODY_LABEL_FONT_LARGE,
-              color: selected ? "#7dd3fc" : "#ffffff",
-              WebkitTextStroke: selected ? "3px #0c4a6e" : "3px #000000",
+              color: selected ? "#7dd3fc" : "var(--export-font-color, #ffffff)",
+              WebkitTextStroke: selected
+                ? "3px #0c4a6e"
+                : "3px var(--export-label-stroke, #000000)",
               paintOrder: "stroke fill",
               lineHeight: 1,
             }}
@@ -964,9 +968,11 @@ const STORY_NOTE_CARD_PAD_Y_PX = 8
 function DistanceStoryNotes({
   notes,
   top,
+  transparentBackground = false,
 }: {
   notes: StoryNoteView[]
   top: number
+  transparentBackground?: boolean
 }) {
   if (notes.length === 0) return null
   return (
@@ -990,7 +996,9 @@ function DistanceStoryNotes({
             padding: note.highlighted
               ? `${STORY_NOTE_CARD_PAD_Y_PX}px ${STORY_NOTE_CARD_PAD_X_PX}px`
               : undefined,
-            textShadow: "0 1px 2px #000000, 0 0 14px rgba(2, 6, 23, 0.95)",
+            textShadow: transparentBackground
+              ? undefined
+              : "0 1px 2px #000000, 0 0 14px rgba(2, 6, 23, 0.95)",
           }}
         >
           {note.text}
@@ -1138,6 +1146,7 @@ export function DistanceCanvas({
   const layoutSourceRef = useRef(layoutSource)
   layoutSourceRef.current = layoutSource
   const wrapperRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(wrapperRef)
   const cameraRef = useRef(0)
   const cameraReadyRef = useRef(false)
   const homeFollowPxRef = useRef(false)
@@ -2124,6 +2133,8 @@ export function DistanceCanvas({
         travelLocksMap ? "touch-none" : "touch-none",
         grabbing ? "cursor-grabbing" : interactive ? "cursor-grab" : undefined
       )}
+      style={exportFigureStyle(transparentBackground, wrapperRef.current)}
+      data-export-transparent={transparentBackground ? "true" : undefined}
       aria-label={
         travelLocksMap
           ? "Travel visualizer is moving the map. Pause it to pan yourself."
@@ -2162,6 +2173,7 @@ export function DistanceCanvas({
         {scene.orbit ? <OrbitUnderlay overlay={scene.orbit} /> : null}
         <DistanceStoryNotes
           notes={scene.storyNotes}
+          transparentBackground={transparentBackground}
           top={Math.max(
             travelActive ? 118 : 64,
             Math.min(view.midY - 168, Math.round(view.viewportH * 0.22))

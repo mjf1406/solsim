@@ -7,7 +7,17 @@ import {
   type PointerEvent,
 } from "react"
 
-import { canvasBackingDpr } from "@/lib/export/export-dpr"
+import {
+  exportAppearanceForCanvas,
+  exportAppearanceForNode,
+  subscribeExportAppearance,
+} from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
+import {
+  canvasBackingDpr,
+  getExportPixelRatio,
+  subscribeExportPixelRatio,
+} from "@/lib/export/export-dpr"
 import {
   bodyCircleLabelRect,
   CanvasLabelSpriteCache,
@@ -152,7 +162,9 @@ function drawBody(
   }
 
   const physical = diameterPx * dpr
-  if (physical > MAX_DISK_SPRITE_PX) {
+  const spriteCap =
+    getExportPixelRatio() != null ? MAX_DISK_SPRITE_PX * 4 : MAX_DISK_SPRITE_PX
+  if (physical > spriteCap) {
     drawOversizedBody(
       ctx,
       sprites,
@@ -603,16 +615,29 @@ function diskWasDragged(
   return drag != null && (drag.x !== 0 || drag.y !== 0)
 }
 
+function stackLineColor(
+  ctx: CanvasRenderingContext2D,
+  stage: HTMLCanvasElement | null
+): string {
+  const scoped =
+    exportAppearanceForCanvas(stage) ??
+    exportAppearanceForCanvas(
+      ctx.canvas instanceof HTMLCanvasElement ? ctx.canvas : null
+    )
+  return scoped?.lineColor ?? "rgba(248, 250, 252, 0.35)"
+}
+
 function drawStackDiskRing(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  radius: number
+  radius: number,
+  stage: HTMLCanvasElement | null = null
 ): void {
   if (!(radius > 0)) return
   ctx.beginPath()
   ctx.arc(cx, cy, radius, 0, Math.PI * 2)
-  ctx.strokeStyle = "rgba(248, 250, 252, 0.35)"
+  ctx.strokeStyle = stackLineColor(ctx, stage)
   ctx.lineWidth = 1.5
   ctx.stroke()
 }
@@ -622,7 +647,8 @@ function drawStackLeader(
   fromX: number,
   fromY: number,
   labelX: number,
-  labelY: number
+  labelY: number,
+  stage: HTMLCanvasElement | null = null
 ): void {
   const endX = labelX - 4
   const startX = Math.min(fromX, endX - 8)
@@ -630,7 +656,7 @@ function drawStackLeader(
   ctx.beginPath()
   ctx.moveTo(startX, fromY)
   ctx.lineTo(endX, labelY)
-  ctx.strokeStyle = "rgba(248, 250, 252, 0.45)"
+  ctx.strokeStyle = stackLineColor(ctx, stage)
   ctx.lineWidth = 1
   ctx.stroke()
 }
@@ -641,7 +667,8 @@ function drawMeasureRatioPill(
   x: number,
   y: number,
   labelWidth: number,
-  labelHeight: number
+  labelHeight: number,
+  stage: HTMLCanvasElement | null = null
 ): void {
   const padX = 8
   const padY = 4
@@ -651,11 +678,16 @@ function drawMeasureRatioPill(
   const height = labelHeight + padY * 2
   ctx.beginPath()
   ctx.roundRect(left, top, width, height, height / 2)
-  ctx.fillStyle = "rgba(2, 6, 23, 0.82)"
+  const scoped =
+    exportAppearanceForCanvas(stage) ??
+    exportAppearanceForCanvas(
+      ctx.canvas instanceof HTMLCanvasElement ? ctx.canvas : null
+    )
+  ctx.fillStyle = scoped ? scoped.chipFill : "rgba(2, 6, 23, 0.82)"
   ctx.fill()
   ctx.textAlign = "center"
   ctx.textBaseline = "bottom"
-  ctx.fillStyle = "rgba(248, 250, 252, 0.96)"
+  ctx.fillStyle = scoped ? scoped.fontColor : "rgba(248, 250, 252, 0.96)"
   ctx.fillText(text, x, y)
 }
 
@@ -747,6 +779,7 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  useExportStageAppearance(wrapperRef)
   const transparentBackgroundRef = useRef(transparentBackground)
   transparentBackgroundRef.current = transparentBackground
   const layoutHitRef = useRef<HitLayoutSnapshot | null>(null)
@@ -1014,6 +1047,7 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     let staticCanvas: HTMLCanvasElement | null = null
     let staticCtx: CanvasRenderingContext2D | null = null
     let staticValid = false
+    let lastTransparentBackground = transparentBackgroundRef.current
     let mainCtx: CanvasRenderingContext2D | null = null
     let paintRaf = 0
     let cancelled = false
@@ -1133,7 +1167,7 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       if (!canvas) return null
       if (!mainCtx) {
         mainCtx = canvas.getContext("2d", {
-          alpha: transparentBackgroundRef.current,
+          alpha: true,
         })
         if (mainCtx) mainCtx.imageSmoothingQuality = "high"
       }
@@ -1146,7 +1180,7 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       if (!staticCanvas) {
         staticCanvas = document.createElement("canvas")
         staticCtx = staticCanvas.getContext("2d", {
-          alpha: transparentBackgroundRef.current,
+          alpha: true,
         })
         if (staticCtx) staticCtx.imageSmoothingQuality = "high"
       }
@@ -1159,8 +1193,9 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     }
 
     function blitStatic(ctx: CanvasRenderingContext2D) {
-      if (!staticCanvas) return
+      if (!staticCanvas || !canvas) return
       ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.drawImage(staticCanvas, 0, 0)
     }
 
@@ -1345,12 +1380,17 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       rebuildLabels: boolean
     ) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      if (transparentBackgroundRef.current) {
+      const scoped = exportAppearanceForCanvas(canvas)
+      if (transparentBackgroundRef.current || scoped?.transparent) {
         ctx.clearRect(0, 0, wCss, hCss)
       } else {
-        ctx.fillStyle = SPACE_FLAT_FILL
+        ctx.fillStyle = scoped?.backgroundColor ?? SPACE_FLAT_FILL
         ctx.fillRect(0, 0, wCss, hCss)
       }
+      labelSprites.setInk(
+        scoped?.fontColor ?? "#ffffff",
+        scoped?.labelStroke ?? "#000000"
+      )
 
       if (rebuildLabels) labelRectById.clear()
       const overlay = bodyMeasureOverlayRef.current
@@ -1377,7 +1417,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
         )
 
         const stackMode = layoutModeRef.current === "stack"
-        if (stackMode) drawStackDiskRing(ctx, placed.cx, placed.cy, radius)
+        if (stackMode)
+          drawStackDiskRing(ctx, placed.cx, placed.cy, radius, canvas)
 
         if (!shouldDrawBodyLabel(labelModeNow, selectedNow, entry.canvasId)) {
           continue
@@ -1403,7 +1444,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
             placed.cx + radius,
             placed.cy,
             labelOpts.draw.fixedLeftX,
-            placed.cy + labelOpts.cyOffset
+            placed.cy + labelOpts.cyOffset,
+            canvas
           )
         }
         if (rebuildLabels) {
@@ -1488,7 +1530,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
               labelPoint.x,
               labelPoint.y,
               labelWidth,
-              labelHeight
+              labelHeight,
+              canvas
             )
             ctx.restore()
           }
@@ -1564,6 +1607,10 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       const dpr = canvasDpr()
       const scale = pxPerKmRef.current ?? 1 / moonKm
       const entries = rebuildEntries(scale)
+      if (lastTransparentBackground !== transparentBackgroundRef.current) {
+        lastTransparentBackground = transparentBackgroundRef.current
+        staticValid = false
+      }
       const backing = backingStoreRef.current
       if (backing.w !== wCss || backing.h !== hCss || backing.dpr !== dpr) {
         canvas.style.width = `${wCss}px`
@@ -1709,6 +1756,18 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     }
     document.addEventListener("transitionend", onSidebarTransitionEnd)
 
+    const unsubscribeExport = subscribeExportPixelRatio(() => {
+      staticValid = false
+      labelSprites.clear()
+      diskSprites.clear()
+      schedulePaint()
+    })
+    const unsubscribeAppearance = subscribeExportAppearance(() => {
+      staticValid = false
+      labelSprites.clear()
+      schedulePaint()
+    })
+
     redrawRef.current = schedulePaint
     paintPulseRef.current = paintPulse
     fullPaintRef.current = paintFrame
@@ -1724,6 +1783,8 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       paintPulseRef.current = null
       fullPaintRef.current = null
       unsubscribeFonts()
+      unsubscribeExport()
+      unsubscribeAppearance()
       labelSprites.dispose()
       diskSprites.clear()
       hudObserver?.disconnect()
@@ -1736,7 +1797,7 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
       mutationObserver.disconnect()
       if (paintRaf) cancelAnimationFrame(paintRaf)
     }
-  }, [model])
+  }, [model, transparentBackground])
 
   useLayoutEffect(() => {
     labelModeRef.current = labelMode
@@ -1816,6 +1877,10 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
     redrawRef.current?.()
   }, [pxPerKm])
 
+  useLayoutEffect(() => {
+    fullPaintRef.current?.()
+  }, [transparentBackground])
+
   const canvasInteractive = Boolean(onBodySelect || onMeasurePick)
 
   return (
@@ -1826,8 +1891,17 @@ export const SizeComparisonCanvas = memo(function SizeComparisonCanvas({
         embedded
           ? "relative h-full w-full"
           : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
-        transparentBackground ? "bg-transparent" : "bg-[#020617]"
+        transparentBackground ? "bg-transparent" : undefined
       )}
+      style={
+        transparentBackground
+          ? undefined
+          : {
+              backgroundColor:
+                exportAppearanceForNode(wrapperRef.current)?.backgroundColor ??
+                "#020617",
+            }
+      }
     >
       <canvas
         ref={canvasRef}

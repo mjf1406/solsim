@@ -33,6 +33,8 @@ import {
   stablePhaseRad,
 } from "@/lib/solar-system/systems/system-time"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { cn } from "@/lib/utils"
 
 const ORBIT_STEPS = 72
@@ -315,6 +317,7 @@ export function PlanetarySystemCanvas({
   }, [exampleLocalIds])
 
   const wrapperRef = useRef<HTMLDivElement>(null)
+  useExportStageAppearance(wrapperRef)
   const [viewport, setViewport] = useState({ w: 0, h: 0 })
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [simTimeSec, setSimTimeSec] = useState(simTimeSecProp ?? 0)
@@ -821,6 +824,7 @@ export function PlanetarySystemCanvas({
           : "fixed inset-x-0 top-(--app-header-h) z-1 h-[calc(100svh-var(--app-header-h))]",
         transparentBackground ? "bg-transparent" : "bg-[#020617]"
       )}
+      style={exportFigureStyle(transparentBackground, wrapperRef.current)}
       aria-label="Top-down view of a planetary system. Drag to pan. Pinch, or Ctrl-scroll, to zoom distance. Click a body or its orbit to select it."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -840,7 +844,7 @@ export function PlanetarySystemCanvas({
                   cy={origin.cy}
                   r={origin.wobbleR}
                   fill="none"
-                  stroke="#e2e8f0"
+                  stroke="var(--export-line-color, #e2e8f0)"
                   strokeOpacity={0.45}
                   strokeDasharray="3 4"
                   strokeWidth={1}
@@ -848,7 +852,7 @@ export function PlanetarySystemCanvas({
               ) : null}
               <path
                 d={`M ${origin.cx - 7} ${origin.cy} H ${origin.cx + 7} M ${origin.cx} ${origin.cy - 7} V ${origin.cy + 7}`}
-                stroke="#e2e8f0"
+                stroke="var(--export-line-color, #e2e8f0)"
                 strokeWidth={1.25}
                 strokeOpacity={0.85}
               />
@@ -911,7 +915,7 @@ export function PlanetarySystemCanvas({
               y1={body.cy}
               x2={body.lockX}
               y2={body.lockY}
-              stroke="#f8fafc"
+              stroke="var(--export-font-color, #f8fafc)"
               strokeWidth={1.5}
               strokeOpacity={0.85}
             />
@@ -991,7 +995,9 @@ export function PlanetarySystemCanvas({
                   left: body.cx,
                   top: body.cy + body.diameterPx / 2 + 4,
                   transform: "translateX(-50%)",
-                  WebkitTextStroke: "2px #020617",
+                  WebkitTextStroke: transparentBackground
+                    ? "2px transparent"
+                    : "2px var(--export-bg-color, #020617)",
                   paintOrder: "stroke fill",
                 }}
               >

@@ -85,7 +85,7 @@ export function seasonsPageExportTarget(opts: {
       search: { day: opts.day, playing: true },
     }
   }
-  return { itemId: "seasons-march" }
+  return { itemId: "seasons-earth" }
 }
 
 export function moonPhasesPageExportTarget(opts: {
@@ -150,7 +150,8 @@ export function moonLessonExportTarget(
 ): PageExportTarget {
   if (step === 1) return { itemId: "moon-shape-teach", search: { sky } }
   if (step === 2) return { itemId: "moon-compare-shadow", search: { sky } }
-  if (step === 3) return { itemId: "moon-space", search: { sky } }
+  if (step === 3)
+    return { itemId: "moon-space", search: { sky, view: "space" } }
   if (step === 4) return { itemId: "moon-direction-teach", search: { sky } }
   if (step === 11) return { itemId: "moon-place", search: { sky } }
   return { itemId: "moon-month", search: { sky, playing: true } }
