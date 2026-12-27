@@ -25,6 +25,12 @@ const GENERIC_COMET_SRCS = [
   `${GENERICS_BASE}/Comet_3.svg`,
 ] as const
 
+const GENERIC_DWARF_SRCS = [
+  `${DWARF_PLANETS_BASE}/DwarfPlanet_1.svg`,
+  `${DWARF_PLANETS_BASE}/DwarfPlanet_2.svg`,
+  `${DWARF_PLANETS_BASE}/DwarfPlanet_3.svg`,
+] as const
+
 /** Stable index from a body name so the same world always gets the same generic drawing. */
 function genericDiskSrc(name: string, srcs: readonly string[]): string {
   const key = name.trim().toLowerCase()
@@ -65,7 +71,31 @@ const DWARF_DISK_SRC: Record<string, string> = {
 }
 
 /** Display names with real disk SVGs under `public/assets/natural-satellites/`. */
-const MOON_DISK_NAMES = new Set(["Moon", "Charon"])
+const MOON_DISK_NAMES = new Set([
+  "Moon",
+  "Phobos",
+  "Deimos",
+  "Charon",
+  "Io",
+  "Europa",
+  "Ganymede",
+  "Callisto",
+  "Tethys",
+  "Dione",
+  "Rhea",
+  "Titan",
+  "Iapetus",
+  "Miranda",
+  "Ariel",
+  "Umbriel",
+  "Titania",
+  "Oberon",
+  "Triton",
+  "Proteus",
+])
+
+/** Irregular moons whose drawings are not circular. */
+const IRREGULAR_MOON_DISK_NAMES = new Set(["Phobos", "Deimos", "Proteus"])
 
 /** Earth disk seen from above the north pole, for top-down and spin views. */
 export const EARTH_NORTH_POLE_SRC = `${PLANETS_BASE}/Earth_north-pole.svg`
@@ -154,9 +184,15 @@ export function isSideViewOnFromAbove(
   return fromAboveDiskSrc(name, kind) === bodyDiskSrc(name, kind)
 }
 
-/** Haumea is drawn as an ellipse, so circular crops would hide its outline. */
+/**
+ * Haumea is drawn as an ellipse, and Phobos, Deimos, and Proteus are irregular,
+ * so circular crops would hide their outlines.
+ */
 export function diskKeepsRoundClip(name: string): boolean {
-  return name.trim() !== "Haumea"
+  const displayName = name.trim()
+  if (displayName === "Haumea") return false
+  if (IRREGULAR_MOON_DISK_NAMES.has(displayName)) return false
+  return true
 }
 
 /** Same outline rule, keyed by the disk URL used on canvas sprites. */
@@ -164,6 +200,9 @@ export function diskSrcKeepsRoundClip(src: string): boolean {
   if (src.includes("/dwarf-planets/Haumea")) return false
   if (src.includes("/assets/generics/Asteroid_")) return false
   if (src.includes("/assets/generics/Comet_")) return false
+  if (src.includes("/natural-satellites/Phobos")) return false
+  if (src.includes("/natural-satellites/Deimos")) return false
+  if (src.includes("/natural-satellites/Proteus")) return false
   return true
 }
 
@@ -175,7 +214,7 @@ export function placeholderSrc(name: string, kind: SizeBodyKind): string {
     return genericDiskSrc(name, GENERIC_ASTEROID_SRCS)
   }
   if (kind === "comet") return genericDiskSrc(name, GENERIC_COMET_SRCS)
-  if (kind === "dwarf") return `${PLACEHOLDER_BASE}/dwarf-planet.svg`
+  if (kind === "dwarf") return genericDiskSrc(name, GENERIC_DWARF_SRCS)
   if (kind === "planet") {
     const map: Record<string, string> = {
       mercury: "mercury",

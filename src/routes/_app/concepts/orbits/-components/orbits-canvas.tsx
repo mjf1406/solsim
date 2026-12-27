@@ -9,6 +9,7 @@ import {
   type PointerEvent,
 } from "react"
 
+import { usePinchZoom, type PinchZoomCenter } from "@/hooks/use-pinch-zoom"
 import { BODY_CLASS_STYLE } from "@/lib/constants"
 import { screenDeltaToLayoutCss } from "@/lib/pointer/canvas-client-xy"
 import {
@@ -359,6 +360,9 @@ export function OrbitsCanvas({
   simTimeSec,
   centerOnBodyId = null,
   centerOnBodyToken = 0,
+  onPinchZoomStart,
+  onPinchZoomTo,
+  onPinchZoomEnd,
   embedded = false,
   transparentBackground = false,
 }: {
@@ -377,6 +381,9 @@ export function OrbitsCanvas({
   simTimeSec?: number
   centerOnBodyId?: string | null
   centerOnBodyToken?: number
+  onPinchZoomStart?: () => void
+  onPinchZoomTo?: (factor: number) => void
+  onPinchZoomEnd?: () => void
   embedded?: boolean
   transparentBackground?: boolean
 }) {
@@ -418,10 +425,26 @@ export function OrbitsCanvas({
   const pausedRef = useRef(paused)
   const simSpeedRef = useRef(simSpeedSecondsPerWallSecond)
   const viewportRef = useRef({ w: 0, h: 0 })
+  const gestureLiveRef = useRef(false)
+  const zoomAnchorRef = useRef<{
+    xKm: number
+    yKm: number
+    offsetX: number
+    offsetY: number
+  } | null>(null)
+  const onPinchZoomStartRef = useRef(onPinchZoomStart)
+  const onPinchZoomToRef = useRef(onPinchZoomTo)
+  const onPinchZoomEndRef = useRef(onPinchZoomEnd)
 
   useLayoutEffect(() => {
     panOffsetRef.current = panOffset
   }, [panOffset])
+
+  useLayoutEffect(() => {
+    onPinchZoomStartRef.current = onPinchZoomStart
+    onPinchZoomToRef.current = onPinchZoomTo
+    onPinchZoomEndRef.current = onPinchZoomEnd
+  }, [onPinchZoomEnd, onPinchZoomStart, onPinchZoomTo])
 
   useLayoutEffect(() => {
     pausedRef.current = paused
@@ -445,6 +468,71 @@ export function OrbitsCanvas({
   const clearFollow = useCallback(() => {
     followBodyIdRef.current = null
   }, [])
+
+  const setZoomAnchor = useCallback((center: PinchZoomCenter) => {
+    const px = pxPerKmDistanceRef.current
+    const view = viewportRef.current
+    const panNow = panOffsetRef.current
+    if (!(px > 0) || !(view.w > 0) || !(view.h > 0)) return
+    zoomAnchorRef.current = {
+      xKm: (center.offsetX - view.w / 2 - panNow.x) / px,
+      yKm: (center.offsetY - view.h / 2 - panNow.y) / px,
+      offsetX: center.offsetX,
+      offsetY: center.offsetY,
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const anchor = zoomAnchorRef.current
+    const px = pxPerKmDistance
+    const view = viewportRef.current
+    if (!anchor || !(px > 0) || !(view.w > 0)) return
+    const next = {
+      x: anchor.offsetX - view.w / 2 - anchor.xKm * px,
+      y: anchor.offsetY - view.h / 2 - anchor.yKm * px,
+    }
+    setPanOffset((prev) => {
+      if (
+        Math.abs(prev.x - next.x) < 0.01 &&
+        Math.abs(prev.y - next.y) < 0.01
+      ) {
+        return prev
+      }
+      return next
+    })
+    if (!gestureLiveRef.current) zoomAnchorRef.current = null
+  }, [pxPerKmDistance])
+
+  usePinchZoom(wrapperRef, {
+    enabled: Boolean(onPinchZoomTo),
+    wheelZoomCtrlKey: true,
+    wheelZoomMetaKey: true,
+    onGestureStart: (center) => {
+      gestureLiveRef.current = true
+      panDragRef.current = null
+      clearFollow()
+      setZoomAnchor(center)
+      onPinchZoomStartRef.current?.()
+    },
+    onZoomTo: (factor, center) => {
+      const anchor = zoomAnchorRef.current
+      if (anchor) {
+        zoomAnchorRef.current = {
+          ...anchor,
+          offsetX: center.offsetX,
+          offsetY: center.offsetY,
+        }
+      }
+      onPinchZoomToRef.current?.(factor)
+    },
+    onGestureEnd: () => {
+      gestureLiveRef.current = false
+      onPinchZoomEndRef.current?.()
+      requestAnimationFrame(() => {
+        if (!gestureLiveRef.current) zoomAnchorRef.current = null
+      })
+    },
+  })
 
   const worldToScreen = useCallback(
     (xKm: number, yKm: number, vw: number, vh: number) => {
@@ -717,6 +805,7 @@ export function OrbitsCanvas({
 
   const onPointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
+      if (!e.isPrimary || gestureLiveRef.current) return
       const t = e.target
       if (t instanceof Element) {
         const el = t.closest("[data-body-id]")
@@ -765,6 +854,7 @@ export function OrbitsCanvas({
 
   const onWheel = useCallback(
     (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return
       e.preventDefault()
       clearFollow()
       const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1
@@ -798,7 +888,7 @@ export function OrbitsCanvas({
         transparentBackground ? "bg-transparent" : "bg-[#020617]"
       )}
       style={exportFigureStyle(transparentBackground, wrapperRef.current)}
-      aria-label="Top-down polar view of orbits around the Sun. Drag to pan; click a body, its label, or its orbit to select."
+      aria-label="Top-down polar view of orbits around the Sun. Drag to pan. Pinch, or Ctrl-scroll, to zoom distance. Click a body, its label, or its orbit to select."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -808,57 +898,83 @@ export function OrbitsCanvas({
         className="absolute inset-0 h-full w-full overflow-visible"
         aria-hidden
       >
-        {orbitPolylines.map((pl) => {
-          const selected = pl.canvasId === selectedBodyId
-          const highlighted = highlightIds.has(pl.canvasId)
-          const dimmed = highlightActive && !selected && !highlighted
-          return (
-            <g key={`orbit-${pl.canvasId}`}>
-              <polyline
-                fill="none"
-                points={pl.hitPoints}
-                stroke="transparent"
-                strokeWidth={Math.max(ORBIT_HIT_PAD_MIN_PX, pl.strokeWidth + 6)}
-                strokeOpacity={0}
-                className="cursor-pointer"
-                data-body-id={pl.canvasId}
-                style={{ pointerEvents: interactive ? "stroke" : "none" }}
-              />
-              <polyline
-                fill="none"
-                points={pl.points}
-                stroke={highlighted ? "#fbbf24" : pl.stroke}
-                strokeWidth={
-                  highlighted ? pl.strokeWidth + 0.8 : pl.strokeWidth
-                }
-                strokeOpacity={
-                  dimmed ? pl.strokeOpacity * 0.28 : pl.strokeOpacity
-                }
-                strokeDasharray={pl.strokeDasharray}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="pointer-events-none"
-              />
-            </g>
-          )
-        })}
+        {[...orbitPolylines]
+          .sort((a, b) => {
+            const aSelected = a.canvasId === selectedBodyId ? 1 : 0
+            const bSelected = b.canvasId === selectedBodyId ? 1 : 0
+            return aSelected - bSelected
+          })
+          .map((pl) => {
+            const selected = pl.canvasId === selectedBodyId
+            const highlighted = highlightIds.has(pl.canvasId)
+            const dimmed = highlightActive && !selected && !highlighted
+            const emphasized = selected || highlighted
+            return (
+              <g key={`orbit-${pl.canvasId}`}>
+                <polyline
+                  fill="none"
+                  points={pl.hitPoints}
+                  stroke="transparent"
+                  strokeWidth={Math.max(
+                    ORBIT_HIT_PAD_MIN_PX,
+                    pl.strokeWidth + 6
+                  )}
+                  strokeOpacity={0}
+                  className="cursor-pointer"
+                  data-body-id={pl.canvasId}
+                  style={{ pointerEvents: interactive ? "stroke" : "none" }}
+                />
+                <polyline
+                  fill="none"
+                  points={pl.points}
+                  stroke={
+                    highlighted ? "#fbbf24" : selected ? "#38bdf8" : pl.stroke
+                  }
+                  strokeWidth={
+                    emphasized ? pl.strokeWidth + 0.8 : pl.strokeWidth
+                  }
+                  strokeOpacity={
+                    dimmed
+                      ? pl.strokeOpacity * 0.28
+                      : emphasized
+                        ? 0.95
+                        : pl.strokeOpacity
+                  }
+                  strokeDasharray={pl.strokeDasharray}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="pointer-events-none"
+                />
+              </g>
+            )
+          })}
       </svg>
 
       {apsisMarkers.map((m, i) => (
-        <span
-          key={`apsis-${i}`}
-          aria-hidden
-          className="pointer-events-none absolute text-xs whitespace-nowrap text-white select-none"
-          style={{
-            left: m.cx,
-            top: m.cy - 20,
-            transform: "translateX(-50%)",
-            WebkitTextStroke: "2px var(--export-label-stroke, #000)",
-            paintOrder: "stroke fill",
-            zIndex: 8,
-          }}
-        >
-          {m.label}
+        <span key={`apsis-${i}`} aria-hidden>
+          <span
+            className="pointer-events-none absolute rounded-full bg-white shadow-[0_0_8px_rgba(248,250,252,0.85)]"
+            style={{
+              left: m.cx - 3.5,
+              top: m.cy - 3.5,
+              width: 7,
+              height: 7,
+              zIndex: 8,
+            }}
+          />
+          <span
+            className="pointer-events-none absolute text-xs whitespace-nowrap text-white select-none"
+            style={{
+              left: m.cx,
+              top: m.cy - 20,
+              transform: "translateX(-50%)",
+              WebkitTextStroke: "2px var(--export-label-stroke, #000)",
+              paintOrder: "stroke fill",
+              zIndex: 8,
+            }}
+          >
+            {m.label}
+          </span>
         </span>
       ))}
 

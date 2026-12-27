@@ -1130,6 +1130,7 @@ export function SeasonsCanvas({
                           sizePx={gridEarth}
                           tone="dark"
                           showEquator
+                          lean="counterclockwise"
                           nightCss={earthFacingNightShade(
                             orbitAngleFromMarchEquinoxDeg(quarter.day)
                           )}
@@ -1298,6 +1299,7 @@ export function SeasonsCanvas({
                         sizePx={orbitEarthSizePx}
                         tone="dark"
                         showEquator
+                        lean="counterclockwise"
                         nightCss={earthFacingNightShade(
                           orbitAngleFromMarchEquinoxDeg(quarter.day)
                         )}
@@ -1327,6 +1329,7 @@ export function SeasonsCanvas({
                   showUpright
                   showEquator
                   showTiltLabels={showTiltLabels}
+                  lean={focus ? "clockwise" : "counterclockwise"}
                   nightCss={nightCss}
                   onAxisTilt={onAxisTilt}
                   axisTiltMax={axisTiltMax}

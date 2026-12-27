@@ -6,6 +6,7 @@ import {
   SYNODIC_TEACHING_DAYS,
   dayFromMoonOrbitPointer,
   dayFromPhaseAngle,
+  earthSpinDegFromDay,
   earthViewAngleForHemisphere,
   earthViewLitSide,
   illuminatedFraction,
@@ -44,6 +45,16 @@ describe("phaseAngleFromDay", () => {
     expect(phaseAngleFromDay(SYNODIC_TEACHING_DAYS / 2)).toBe(180)
     expect(phaseAngleFromDay(SYNODIC_TEACHING_DAYS)).toBe(0)
     expect(wrapMoonDay(-1)).toBe(29)
+  })
+})
+
+describe("earthSpinDegFromDay", () => {
+  it("turns Earth once per teaching day", () => {
+    expect(earthSpinDegFromDay(NEW_MOON_DAY)).toBe(0)
+    expect(earthSpinDegFromDay(0.5)).toBe(180)
+    expect(earthSpinDegFromDay(1)).toBe(0)
+    expect(earthSpinDegFromDay(7.5)).toBe(180)
+    expect(earthSpinDegFromDay(SYNODIC_TEACHING_DAYS)).toBe(0)
   })
 })
 

@@ -102,6 +102,12 @@ describe("bodyDiskSrc", () => {
     expect(fromAboveDiskSrc("Charon", "moon")).toBe(
       "/assets/natural-satellites/Charon.svg"
     )
+    expect(fromAboveDiskSrc("Io", "moon")).toBe(
+      "/assets/natural-satellites/Io.svg"
+    )
+    expect(fromAboveDiskSrc("Phobos", "moon")).toBe(
+      "/assets/natural-satellites/Phobos.svg"
+    )
     expect(fromAboveDiskSrc("Eris", "dwarf")).toBe(
       "/assets/dwarf-planets/Eris.svg"
     )
@@ -120,17 +126,36 @@ describe("bodyDiskSrc", () => {
     expect(isSideViewOnFromAbove("Moon", "moon")).toBe(true)
     expect(isSideViewOnFromAbove("Sun", "star")).toBe(false)
     expect(diskKeepsRoundClip("Haumea")).toBe(false)
+    expect(diskKeepsRoundClip("Phobos")).toBe(false)
+    expect(diskKeepsRoundClip("Deimos")).toBe(false)
+    expect(diskKeepsRoundClip("Proteus")).toBe(false)
     expect(diskKeepsRoundClip("Earth")).toBe(true)
+    expect(diskKeepsRoundClip("Io")).toBe(true)
     expect(diskSrcKeepsRoundClip("/assets/dwarf-planets/Haumea.svg")).toBe(
       false
     )
     expect(
       diskSrcKeepsRoundClip("/assets/dwarf-planets/Haumea_north-pole.svg")
     ).toBe(false)
+    expect(diskSrcKeepsRoundClip("/assets/natural-satellites/Phobos.svg")).toBe(
+      false
+    )
+    expect(diskSrcKeepsRoundClip("/assets/natural-satellites/Deimos.svg")).toBe(
+      false
+    )
+    expect(
+      diskSrcKeepsRoundClip("/assets/natural-satellites/Proteus.svg")
+    ).toBe(false)
     expect(diskSrcKeepsRoundClip("/assets/planets/Earth.svg")).toBe(true)
+    expect(diskSrcKeepsRoundClip("/assets/natural-satellites/Io.svg")).toBe(
+      true
+    )
     expect(diskSrcKeepsRoundClip("/assets/generics/Moon_1.svg")).toBe(true)
     expect(diskSrcKeepsRoundClip("/assets/generics/Asteroid_1.svg")).toBe(false)
     expect(diskSrcKeepsRoundClip("/assets/generics/Comet_2.svg")).toBe(false)
+    expect(
+      diskSrcKeepsRoundClip("/assets/dwarf-planets/DwarfPlanet_1.svg")
+    ).toBe(true)
   })
 
   it("uses real moon disk when available", () => {
@@ -140,16 +165,30 @@ describe("bodyDiskSrc", () => {
     expect(bodyDiskSrc("Charon", "moon")).toBe(
       "/assets/natural-satellites/Charon.svg"
     )
+    expect(bodyDiskSrc("Io", "moon")).toBe("/assets/natural-satellites/Io.svg")
+    expect(bodyDiskSrc("Titan", "moon")).toBe(
+      "/assets/natural-satellites/Titan.svg"
+    )
+    expect(bodyDiskSrc("Phobos", "moon")).toBe(
+      "/assets/natural-satellites/Phobos.svg"
+    )
+    expect(bodyDiskSrc("Proteus", "moon")).toBe(
+      "/assets/natural-satellites/Proteus.svg"
+    )
+    expect(bodyDiskSrc("Europa", "asteroid")).toMatch(
+      /^\/assets\/generics\/Asteroid_[123]\.svg$/
+    )
   })
 
   it("falls back to placeholders for bodies without real art", () => {
-    expect(bodyDiskSrc("Io", "moon")).toMatch(
+    expect(bodyDiskSrc("Metis", "moon")).toMatch(
       /^\/assets\/generics\/Moon_[123]\.svg$/
     )
-    expect(bodyDiskSrc("Io", "moon")).toBe(bodyDiskSrc("Io", "moon"))
-    expect(bodyDiskSrc("Sedna", "dwarf")).toBe(
-      "/assets/placeholders/dwarf-planet.svg"
+    expect(bodyDiskSrc("Metis", "moon")).toBe(bodyDiskSrc("Metis", "moon"))
+    expect(bodyDiskSrc("Sedna", "dwarf")).toMatch(
+      /^\/assets\/dwarf-planets\/DwarfPlanet_[123]\.svg$/
     )
+    expect(bodyDiskSrc("Sedna", "dwarf")).toBe(bodyDiskSrc("Sedna", "dwarf"))
     expect(bodyDiskSrc("Halley's Comet", "comet")).toMatch(
       /^\/assets\/generics\/Comet_[123]\.svg$/
     )
@@ -171,6 +210,7 @@ describe("placeholderSrc", () => {
     expect(placeholderSrc("Moon", "moon")).toMatch(
       /^\/assets\/generics\/Moon_[123]\.svg$/
     )
+    expect(placeholderSrc("Sedna", "dwarf")).toBe(bodyDiskSrc("Sedna", "dwarf"))
     expect(placeholderSrc("Halley's Comet", "comet")).toBe(
       bodyDiskSrc("Halley's Comet", "comet")
     )

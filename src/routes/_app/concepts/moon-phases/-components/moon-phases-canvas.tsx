@@ -21,6 +21,7 @@ import {
   MOON_PHASE_IDS,
   MOON_PHASES,
   dayFromMoonOrbitPointer,
+  earthSpinDegFromDay,
   moonOrbitPoint,
   moonPhaseFromDay,
   phaseAngleFromDay,
@@ -512,7 +513,7 @@ function OrbitScene({
       {showOrbitLabels && layout.ry >= 64 ? (
         <OrbitDirectionLabels layout={layout} />
       ) : null}
-      <SunAndEarth layout={layout} />
+      <SunAndEarth layout={layout} day={day} />
       {showAllMoons ? (
         MOON_PHASES.map((item) => {
           const point = moonOrbitPoint(
@@ -976,7 +977,14 @@ function OrbitRings({
   )
 }
 
-function SunAndEarth({ layout }: { layout: MoonPhasesOrbitLayout }) {
+function SunAndEarth({
+  layout,
+  day,
+}: {
+  layout: MoonPhasesOrbitLayout
+  day?: number
+}) {
+  const earthSpinDeg = day == null ? 0 : earthSpinDegFromDay(day)
   return (
     <>
       <img
@@ -1000,7 +1008,7 @@ function SunAndEarth({ layout }: { layout: MoonPhasesOrbitLayout }) {
           top: layout.cy,
           width: layout.earthSize,
           height: layout.earthSize,
-          transform: "translate(-50%, -50%)",
+          transform: `translate(-50%, -50%) rotate(${earthSpinDeg}deg)`,
         }}
       />
       <span

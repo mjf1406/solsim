@@ -32,7 +32,15 @@ export function isOrbitsTopicId(value: string): value is OrbitsTopicId {
   return (ORBITS_TOPIC_IDS as readonly string[]).includes(value)
 }
 
-export type OrbitsLessonKeyword = "eccentricity" | "orbital period"
+export type OrbitsLessonKeyword =
+  | "eccentricity"
+  | "orbital period"
+  | "perihelion"
+  | "aphelion"
+  | "Perihelion"
+  | "Aphelion"
+  | "periapsis"
+  | "apoapsis"
 
 export type OrbitsLessonPiece =
   | { kind: "text"; text: string }
@@ -261,8 +269,8 @@ function eccentricityTopic(
     },
     paragraphs: [
       pieces`${keyword("eccentricity", "Eccentricity")} describes how round or stretched an orbit is. An eccentricity of 0 is a perfect circle.`,
-      pieces`${startName(venus.name)} is close to a circle, with an eccentricity of ${eccentricity(venus.eccentricity)}. ${startName(sedna.name)} has an eccentricity of ${eccentricity(sedna.eccentricity)}. It comes as close as ${length(sedna.perihelionKm)} and swings out to ${length(sedna.aphelionKm)}.`,
-      pieces`The paths are drawn as real ovals. Look for where ${runningName(sedna.name)} comes closest to the Sun.`,
+      pieces`${startName(venus.name)} is close to a circle, with an eccentricity of ${eccentricity(venus.eccentricity)}. ${startName(sedna.name)} has an eccentricity of ${eccentricity(sedna.eccentricity)}. Its closest point, called ${keyword("perihelion")}, is ${length(sedna.perihelionKm)} from the Sun. Its farthest point, called ${keyword("aphelion")}, is ${length(sedna.aphelionKm)} from the Sun.`,
+      pieces`The paths are drawn as real ovals. Look for the labeled ${keyword("perihelion")} and ${keyword("aphelion")} marks on ${runningName(sedna.name)}'s oval.`,
     ],
   }
 }
@@ -371,15 +379,17 @@ function moonLesson(input: OrbitsBodyLessonInput): OrbitsLessonPiece[][] {
           : `That stretched path means the distance from ${parent} changes.`
       }`
     )
-    if (
-      usableNumber(input.perihelionKm) &&
-      usableNumber(input.aphelionKm) &&
-      !round
-    ) {
-      paragraphs.push(
-        pieces`As ${running} travels around ${parent}, it comes as close as ${length(input.perihelionKm)} and swings out to ${length(input.aphelionKm)}.`
-      )
-    }
+  }
+  if (usableNumber(input.perihelionKm) && usableNumber(input.aphelionKm)) {
+    paragraphs.push(
+      pieces`As ${running} travels around ${parent}, its distance from ${parent} changes.`
+    )
+    paragraphs.push(
+      pieces`The farthest point is called ${keyword("apoapsis")}. ${start}'s apoapsis is ${length(input.aphelionKm)} from ${parent}.`
+    )
+    paragraphs.push(
+      pieces`The closest point is called ${keyword("periapsis")}. ${start}'s periapsis is ${length(input.perihelionKm)} from ${parent}.`
+    )
   }
   if (usableNumber(input.periodDays) && input.periodDays > 0) {
     paragraphs.push(
@@ -399,7 +409,16 @@ function sunOrbiterLesson(input: OrbitsBodyLessonInput): OrbitsLessonPiece[][] {
     )
     if (usableNumber(input.perihelionKm) && usableNumber(input.aphelionKm)) {
       paragraphs.push(
-        pieces`As ${running} travels around the Sun, it comes as close as ${length(input.perihelionKm)} and swings out to ${length(input.aphelionKm)}.`
+        pieces`As ${running} travels along its orbit, its distance from the Sun changes.`
+      )
+      paragraphs.push(
+        pieces`The farthest point is called ${keyword("aphelion")}. ${start}'s aphelion is ${length(input.aphelionKm)} from the Sun.`
+      )
+      paragraphs.push(
+        pieces`The closest point is called ${keyword("perihelion")}. ${start}'s perihelion is ${length(input.perihelionKm)} from the Sun.`
+      )
+      paragraphs.push(
+        pieces`Remember: ${keyword("Aphelion")} starts with A, just like Away! ${keyword("Aphelion")} is the point where an object is farthest from the Sun. ${keyword("Perihelion")} is the point where it is closest.`
       )
     }
   } else {

@@ -37,6 +37,7 @@ import {
 } from "@/lib/solar-system/orbits/orbits-scale"
 import {
   pxPerKmToSliderValue,
+  sliderValueForPinchFactor,
   sliderValueToPxPerKm,
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
@@ -313,6 +314,49 @@ function SolarSystemOrbitsPage() {
     if (next != null) setDistanceSliderValue(next)
   }, [distanceScale, scaleLinked, setDistanceSliderValue])
 
+  const pinchStartPxRef = useRef(distanceScale.pxPerKm)
+  const pinchingRef = useRef(false)
+  const [pinchLive, setPinchLive] = useState(false)
+
+  const onPinchZoomStart = useCallback(() => {
+    pinchingRef.current = true
+    pinchStartPxRef.current = distanceScale.pxPerKm
+    setPinchLive(true)
+  }, [distanceScale.pxPerKm])
+
+  const onPinchZoomTo = useCallback(
+    (factor: number) => {
+      setDistanceSliderValue(
+        sliderValueForPinchFactor(
+          pinchStartPxRef.current,
+          factor,
+          distanceScale.range
+        )
+      )
+    },
+    [distanceScale.range, setDistanceSliderValue]
+  )
+
+  const onPinchZoomEnd = useCallback(() => {
+    pinchingRef.current = false
+  }, [])
+
+  useEffect(() => {
+    if (!pinchLive || pinchingRef.current) return
+    if (
+      sizeScale.pxPerKm === sizeScale.debouncedPxPerKm &&
+      distanceScale.pxPerKm === distanceScale.debouncedPxPerKm
+    ) {
+      setPinchLive(false)
+    }
+  }, [
+    distanceScale.debouncedPxPerKm,
+    distanceScale.pxPerKm,
+    pinchLive,
+    sizeScale.debouncedPxPerKm,
+    sizeScale.pxPerKm,
+  ])
+
   const searchRef = useRef(search)
   useEffect(() => {
     searchRef.current = search
@@ -500,13 +544,20 @@ function SolarSystemOrbitsPage() {
           selectedBodyId={selectedBodyId}
           highlightedBodyIds={highlightedBodyIds}
           bodyDisplayFilter={bodyDisplayFilter}
-          pxPerKmSize={sizeScale.debouncedPxPerKm}
-          pxPerKmDistance={distanceScale.debouncedPxPerKm}
+          pxPerKmSize={
+            pinchLive ? sizeScale.pxPerKm : sizeScale.debouncedPxPerKm
+          }
+          pxPerKmDistance={
+            pinchLive ? distanceScale.pxPerKm : distanceScale.debouncedPxPerKm
+          }
           orbitModel={orbitModel}
           paused={paused}
           simSpeedSecondsPerWallSecond={simSpeedSecondsPerWallSecond}
           centerOnBodyId={centerOnBodyId}
           centerOnBodyToken={centerOnBodyToken}
+          onPinchZoomStart={onPinchZoomStart}
+          onPinchZoomTo={onPinchZoomTo}
+          onPinchZoomEnd={onPinchZoomEnd}
         />
 
         <CanvasBottomHudStack aria-label="Jump to a major body by symbol">

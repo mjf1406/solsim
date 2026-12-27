@@ -34,16 +34,30 @@ describe("disk art notes", () => {
     expect(diskArtNoteForSrc("/assets/generics/Asteroid_3.svg")?.note).toBe(
       "One of 3 generic artist impressions was chosen for this world. Invented by the artist. This drawing is not a picture of the real object."
     )
-    expect(sideDiskArtNote("Io", "moon")?.badges).toEqual([
+    expect(
+      diskArtNoteForSrc("/assets/dwarf-planets/DwarfPlanet_2.svg")?.badges
+    ).toEqual(["Generic", "Invented"])
+    expect(sideDiskArtNote("Metis", "moon")?.badges).toEqual([
       "Generic",
       "Invented",
     ])
-    expect(fromAboveDiskArtNote("Io", "moon")?.badges).toEqual([
+    expect(fromAboveDiskArtNote("Metis", "moon")?.badges).toEqual([
+      "Generic",
+      "Invented",
+      "Side",
+    ])
+    expect(sideDiskArtNote("Sedna", "dwarf")?.badges).toEqual([
+      "Generic",
+      "Invented",
+    ])
+    expect(fromAboveDiskArtNote("Sedna", "dwarf")?.badges).toEqual([
       "Generic",
       "Invented",
       "Side",
     ])
     expect(sideDiskArtNote("Charon", "moon")).toBeNull()
+    expect(sideDiskArtNote("Io", "moon")).toBeNull()
+    expect(sideDiskArtNote("Ceres", "dwarf")).toBeNull()
   })
 
   it("labels from-above side drawings", () => {
@@ -52,6 +66,7 @@ describe("disk art notes", () => {
       "Side",
     ])
     expect(fromAboveDiskArtNote("Moon", "moon")?.badges).toEqual(["Side"])
+    expect(fromAboveDiskArtNote("Io", "moon")?.badges).toEqual(["Side"])
     expect(fromAboveDiskArtNote("Uranus", "planet")?.badges).toEqual([
       "Inferred",
     ])

@@ -60,9 +60,16 @@ function jargonFree(blob: string) {
   expect(text).not.toContain("kepler")
   expect(text).not.toContain("precession")
   expect(text).not.toContain("diameter")
+  expect(text).not.toContain("semi-major")
+}
+
+function withoutApsisNames(blob: string) {
+  const text = blob.toLowerCase()
+  jargonFree(blob)
   expect(text).not.toContain("perihelion")
   expect(text).not.toContain("aphelion")
-  expect(text).not.toContain("semi-major")
+  expect(text).not.toContain("periapsis")
+  expect(text).not.toContain("apoapsis")
 }
 
 describe("orbits lesson", () => {
@@ -96,7 +103,7 @@ describe("orbits lesson", () => {
     expect(text).toContain("Venus has a nearly circular path")
     expect(text).toContain("Sedna has a long oval")
     expect(text).toContain("Explore topics")
-    jargonFree(text)
+    withoutApsisNames(text)
   })
 
   it("teaches eccentricity with Venus and Sedna", () => {
@@ -110,10 +117,12 @@ describe("orbits lesson", () => {
     expect(text).toContain("perfect circle")
     expect(text).toContain("Venus is close to a circle")
     expect(text).toContain("Sedna has an eccentricity of")
-    expect(text).toContain("comes as close as")
+    expect(text).toContain("perihelion")
+    expect(text).toContain("aphelion")
     expect(text).toContain("real ovals")
+    expect(text).toContain("labeled perihelion and aphelion marks")
     jargonFree(text)
-    jargonFree(Object.values(topic?.objectNotes ?? {}).join(" "))
+    withoutApsisNames(Object.values(topic?.objectNotes ?? {}).join(" "))
   })
 
   it("teaches orbital period with Mercury and Neptune", () => {
@@ -132,7 +141,7 @@ describe("orbits lesson", () => {
     expect(text).toContain("years")
     expect(text).toContain("A longer path usually takes more time")
     expect(text).toContain("Press play")
-    jargonFree(text)
+    withoutApsisNames(text)
   })
 
   it("teaches a selected planet from its own eccentricity and year", () => {
@@ -140,15 +149,21 @@ describe("orbits lesson", () => {
     expect(earth).toContain("Earth's eccentricity is")
     expect(earth).toContain("orbital period")
     expect(earth).toContain("this world's year")
+    expect(earth).toContain("The farthest point is called aphelion.")
+    expect(earth).toContain("The closest point is called perihelion.")
+    expect(earth).toContain("starts with A, just like Away")
     jargonFree(earth)
 
     const venus = bodyText("Venus")
     expect(venus).toContain("nearly circular orbit")
+    expect(venus).toContain("perihelion")
+    expect(venus).toContain("aphelion")
     jargonFree(venus)
 
     const sedna = bodyText("Sedna")
     expect(sedna).toContain("stretched orbit")
-    expect(sedna).toContain("comes as close as")
+    expect(sedna).toContain("The closest point is called perihelion.")
+    expect(sedna).toContain("The farthest point is called aphelion.")
     jargonFree(sedna)
   })
 
@@ -158,6 +173,10 @@ describe("orbits lesson", () => {
     expect(moon).toContain("does not orbit the Sun")
     expect(moon).toContain("eccentricity")
     expect(moon).toContain("trip around Earth")
+    expect(moon).toContain("The farthest point is called apoapsis.")
+    expect(moon).toContain("The closest point is called periapsis.")
+    expect(moon.toLowerCase()).not.toContain("aphelion")
+    expect(moon.toLowerCase()).not.toContain("perihelion")
     jargonFree(moon)
   })
 
@@ -166,6 +185,6 @@ describe("orbits lesson", () => {
     expect(sun).toContain("The Sun is what the other worlds orbit")
     expect(sun.toLowerCase()).not.toContain("eccentricity")
     expect(sun.toLowerCase()).not.toContain("orbital period")
-    jargonFree(sun)
+    withoutApsisNames(sun)
   })
 })

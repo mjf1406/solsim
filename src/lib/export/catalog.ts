@@ -95,9 +95,91 @@ const ART_DISKS: Array<{ id: string; title: string; src: string }> = [
   },
   { id: "art-moon", title: "Moon", src: "/assets/natural-satellites/Moon.svg" },
   {
+    id: "art-phobos",
+    title: "Phobos",
+    src: "/assets/natural-satellites/Phobos.svg",
+  },
+  {
+    id: "art-deimos",
+    title: "Deimos",
+    src: "/assets/natural-satellites/Deimos.svg",
+  },
+  {
     id: "art-charon",
     title: "Charon",
     src: "/assets/natural-satellites/Charon.svg",
+  },
+  { id: "art-io", title: "Io", src: "/assets/natural-satellites/Io.svg" },
+  {
+    id: "art-europa",
+    title: "Europa",
+    src: "/assets/natural-satellites/Europa.svg",
+  },
+  {
+    id: "art-ganymede",
+    title: "Ganymede",
+    src: "/assets/natural-satellites/Ganymede.svg",
+  },
+  {
+    id: "art-callisto",
+    title: "Callisto",
+    src: "/assets/natural-satellites/Callisto.svg",
+  },
+  {
+    id: "art-tethys",
+    title: "Tethys",
+    src: "/assets/natural-satellites/Tethys.svg",
+  },
+  {
+    id: "art-dione",
+    title: "Dione",
+    src: "/assets/natural-satellites/Dione.svg",
+  },
+  { id: "art-rhea", title: "Rhea", src: "/assets/natural-satellites/Rhea.svg" },
+  {
+    id: "art-titan",
+    title: "Titan",
+    src: "/assets/natural-satellites/Titan.svg",
+  },
+  {
+    id: "art-iapetus",
+    title: "Iapetus",
+    src: "/assets/natural-satellites/Iapetus.svg",
+  },
+  {
+    id: "art-miranda",
+    title: "Miranda",
+    src: "/assets/natural-satellites/Miranda.svg",
+  },
+  {
+    id: "art-ariel",
+    title: "Ariel",
+    src: "/assets/natural-satellites/Ariel.svg",
+  },
+  {
+    id: "art-umbriel",
+    title: "Umbriel",
+    src: "/assets/natural-satellites/Umbriel.svg",
+  },
+  {
+    id: "art-titania",
+    title: "Titania",
+    src: "/assets/natural-satellites/Titania.svg",
+  },
+  {
+    id: "art-oberon",
+    title: "Oberon",
+    src: "/assets/natural-satellites/Oberon.svg",
+  },
+  {
+    id: "art-triton",
+    title: "Triton",
+    src: "/assets/natural-satellites/Triton.svg",
+  },
+  {
+    id: "art-proteus",
+    title: "Proteus",
+    src: "/assets/natural-satellites/Proteus.svg",
   },
 ]
 
@@ -146,6 +228,21 @@ const GENERIC_DISKS: Array<{ id: string; title: string; src: string }> = [
     id: "art-generic-comet-3",
     title: "Generic comet 3",
     src: "/assets/generics/Comet_3.svg",
+  },
+  {
+    id: "art-generic-dwarf-1",
+    title: "Generic dwarf planet 1",
+    src: "/assets/dwarf-planets/DwarfPlanet_1.svg",
+  },
+  {
+    id: "art-generic-dwarf-2",
+    title: "Generic dwarf planet 2",
+    src: "/assets/dwarf-planets/DwarfPlanet_2.svg",
+  },
+  {
+    id: "art-generic-dwarf-3",
+    title: "Generic dwarf planet 3",
+    src: "/assets/dwarf-planets/DwarfPlanet_3.svg",
   },
 ]
 

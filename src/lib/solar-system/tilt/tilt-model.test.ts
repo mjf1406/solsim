@@ -235,11 +235,11 @@ describe("earthFacingNightShade", () => {
 
   it("starts night soon after September and keeps it until March", () => {
     const afterSeptember = seasonState({
-      dayOfYear: SEPTEMBER_EQUINOX_DAY + 8,
+      dayOfYear: SEPTEMBER_EQUINOX_DAY + 9,
       obliquityDeg: 23.4,
     })
     const beforeMarch = seasonState({
-      dayOfYear: MARCH_EQUINOX_DAY - 8,
+      dayOfYear: MARCH_EQUINOX_DAY - 9,
       obliquityDeg: 23.4,
     })
     expect(earthFacingNightShade(afterSeptember.lambdaDeg)).not.toBe(
@@ -261,14 +261,15 @@ describe("earthFacingNightShade", () => {
         }).lambdaDeg
       )
     )
-    const afterMatch = /transparent (\d+)%, rgba\(2,6,23,0.72\) (\d+)%/.exec(
-      earthFacingNightShade(afterSeptember.lambdaDeg)
-    )
+    const afterMatch =
+      /rgba\(2,6,23,0.72\) (-?\d+)%, transparent (-?\d+)%/.exec(
+        earthFacingNightShade(afterSeptember.lambdaDeg)
+      )
     expect(afterMatch).not.toBeNull()
-    expect(Number(afterMatch?.[1])).toBeLessThan(100)
+    expect(Number(afterMatch?.[2])).toBeGreaterThan(4)
   })
 
-  it("keeps June bright on the right and December bright on the left", () => {
+  it("keeps June bright on the left and December bright on the right", () => {
     const june = seasonState({
       dayOfYear: JUNE_SOLSTICE_DAY,
       obliquityDeg: 23.4,
@@ -278,10 +279,10 @@ describe("earthFacingNightShade", () => {
       obliquityDeg: 23.4,
     })
     expect(earthFacingNightShade(june.lambdaDeg)).toBe(
-      "linear-gradient(90deg, rgba(2,6,23,0.72) 46%, transparent 54%)"
+      "linear-gradient(90deg, transparent 46%, rgba(2,6,23,0.72) 54%)"
     )
     expect(earthFacingNightShade(december.lambdaDeg)).toBe(
-      "linear-gradient(90deg, transparent 46%, rgba(2,6,23,0.72) 54%)"
+      "linear-gradient(90deg, rgba(2,6,23,0.72) 46%, transparent 54%)"
     )
   })
 

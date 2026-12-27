@@ -154,16 +154,23 @@ export const DISK_ART_NOTE_LIST: ReadonlyArray<{
     note: NOTES_BY_SRC["/assets/dwarf-planets/Ceres_north-pole.svg"]!.note,
   },
   {
-    title: "Generic moons, asteroids, and comets",
+    title: "Generic moons, asteroids, comets, and dwarf planets",
     src: "/assets/generics/Moon_1.svg",
     note: GENERIC_DISK_NOTE.note,
   },
 ]
 
+function isGenericDiskSrc(src: string): boolean {
+  return (
+    src.startsWith("/assets/generics/") ||
+    /\/assets\/dwarf-planets\/DwarfPlanet_[123]\.svg$/.test(src)
+  )
+}
+
 export function diskArtNoteForSrc(src: string): DiskArtNote | null {
   const named = NOTES_BY_SRC[src]
   if (named) return named
-  if (src.startsWith("/assets/generics/")) return GENERIC_DISK_NOTE
+  if (isGenericDiskSrc(src)) return GENERIC_DISK_NOTE
   return null
 }
 

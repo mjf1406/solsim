@@ -11,6 +11,7 @@ import {
   type OrbitsTopicLesson,
 } from "@/lib/solar-system/orbits/orbits-lesson"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
+import { formatStudentLength } from "@/lib/solar-system/size/size-lesson"
 import { formatEccentricity } from "@/lib/solar-system/systems/system-format"
 
 import {
@@ -232,6 +233,28 @@ export function OrbitsSelectedBodySidebarContent({
                       <dd className="mt-0.5 font-medium text-sidebar-foreground">
                         {periodDays != null && periodDays > 0
                           ? orbitPeriodDisplay(periodDays)
+                          : "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sidebar-foreground/60">
+                        {detail.kind === "moon" ? "Periapsis" : "Perihelion"}
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
+                        {detail.perihelionKm != null &&
+                        Number.isFinite(detail.perihelionKm)
+                          ? formatStudentLength(detail.perihelionKm)
+                          : "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sidebar-foreground/60">
+                        {detail.kind === "moon" ? "Apoapsis" : "Aphelion"}
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
+                        {detail.aphelionKm != null &&
+                        Number.isFinite(detail.aphelionKm)
+                          ? formatStudentLength(detail.aphelionKm)
                           : "—"}
                       </dd>
                     </div>

@@ -451,7 +451,11 @@ export function earthFacingNightShade(lambdaDeg: number): string {
   const wrapped = ((lambdaDeg % 360) + 360) % 360
   const lambda = (wrapped * Math.PI) / 180
   const lit = Math.min(1, Math.max(0, (1 - Math.cos(lambda)) / 2))
-  const sunOnRight = Math.sin(lambda) >= 0
+  /**
+   * June is on the right, so the Sun is on Earth's left.
+   * Use the wrapped angle, not sin, so September stays the day face.
+   */
+  const sunOnRight = wrapped === 0 || wrapped >= 180
   const night = "rgba(2,6,23,0.72)"
   const band = 8
   /** Terminator center travels across the disk, so night starts as soon as Earth leaves September. */

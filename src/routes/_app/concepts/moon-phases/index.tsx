@@ -27,6 +27,11 @@ import {
   type MoonSkyView,
 } from "@/lib/solar-system/moon/moon-phase-model"
 import { MoonPhasesCanvas } from "./-components/moon-phases-canvas"
+import {
+  DEFAULT_MOON_PLAY_SPEED,
+  MoonPlaySpeedToggle,
+  type MoonPlaySpeed,
+} from "./-components/moon-play-speed-toggle"
 import { MoonSkyViewToggle } from "./-components/moon-sky-view-toggle"
 import {
   moonPhasesDayFromSearch,
@@ -89,6 +94,7 @@ function MoonPhasesPage() {
 
   const [day, setDay] = useState(searchDay)
   const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState<MoonPlaySpeed>(DEFAULT_MOON_PLAY_SPEED)
   const dayRef = useRef(day)
   const orbitRef = useRef(orbiting)
   const viewRef = useRef<MoonSkyView>("both")
@@ -151,13 +157,13 @@ function MoonPhasesPage() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       setDay((current) =>
-        wrapMoonDay(current + dt * MONTH_PLAY_DAYS_PER_SECOND)
+        wrapMoonDay(current + dt * MONTH_PLAY_DAYS_PER_SECOND * speed)
       )
       frame = window.requestAnimationFrame(tick)
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [playing, orbiting])
+  }, [playing, orbiting, speed])
 
   useEffect(() => {
     if (!orbiting) return
@@ -238,6 +244,10 @@ function MoonPhasesPage() {
             name={phase.name}
             className="text-sm text-muted-foreground sm:hidden"
           />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">Speed</span>
+            <MoonPlaySpeedToggle speed={speed} onSpeedChange={setSpeed} />
+          </div>
           <div className="flex min-h-6 shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [@media(min-height:521px)]:flex-wrap [@media(min-height:521px)]:overflow-visible [@media(min-height:521px)]:pb-0">
             {MOON_PHASES.map((item) => (
               <Button

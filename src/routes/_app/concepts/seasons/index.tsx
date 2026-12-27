@@ -30,6 +30,11 @@ import type { SeasonsLessonRouteSearch } from "@/routes/_app/lessons/seasons/-ur
 import { fetchSolarSystemJson } from "../size/-data"
 import { SeasonsCanvas } from "./-components/seasons-canvas"
 import {
+  DEFAULT_SEASONS_PLAY_SPEED,
+  SeasonsPlaySpeedToggle,
+  type SeasonsPlaySpeed,
+} from "./-components/seasons-play-speed-toggle"
+import {
   parseSeasonsRouteSearch,
   seasonsDayFromSearch,
   seasonsOrbitFromSearch,
@@ -86,6 +91,9 @@ function SeasonsPage() {
 
   const [day, setDay] = useState(searchDay)
   const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState<SeasonsPlaySpeed>(
+    DEFAULT_SEASONS_PLAY_SPEED
+  )
   const dayRef = useRef(day)
   const orbitRef = useRef(orbiting)
   dayRef.current = day
@@ -134,7 +142,7 @@ function SeasonsPage() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       setDay((current) => {
-        let next = current + dt * YEAR_PLAY_DAYS_PER_SECOND
+        let next = current + dt * YEAR_PLAY_DAYS_PER_SECOND * speed
         if (next > TILT_YEAR_DAYS) next -= TILT_YEAR_DAYS
         if (next < 1) next += TILT_YEAR_DAYS
         return next
@@ -143,7 +151,7 @@ function SeasonsPage() {
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [playing, orbiting])
+  }, [playing, orbiting, speed])
 
   useEffect(() => {
     if (!orbiting) return
@@ -163,7 +171,7 @@ function SeasonsPage() {
       />
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         {orbiting ? (
-          <div className="flex min-w-56 flex-1 items-center gap-2">
+          <div className="flex min-w-56 flex-1 flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -172,8 +180,10 @@ function SeasonsPage() {
               {playing ? <Pause /> : <Play />}
               {playing ? "Pause" : "Play"}
             </Button>
+            <SeasonsPlaySpeedToggle speed={speed} onSpeedChange={setSpeed} />
             <Slider
               aria-label="Day of year"
+              className="w-auto min-w-40 flex-1"
               min={1}
               max={TILT_YEAR_DAYS}
               step={1}

@@ -68,6 +68,15 @@ export function phaseAngleFromDay(day: number): number {
   return (wrapMoonDay(day) / SYNODIC_TEACHING_DAYS) * 360
 }
 
+/**
+ * Earth spin for the north-pole orbit view.
+ * One teaching day is one solar rotation. Positive CSS degrees match
+ * the Moon’s clockwise on-screen orbit.
+ */
+export function earthSpinDegFromDay(day: number): number {
+  return (wrapMoonDay(day) * 360) % 360
+}
+
 export function dayFromPhaseAngle(angleDeg: number): number {
   return (wrapPhaseAngleDeg(angleDeg) / 360) * SYNODIC_TEACHING_DAYS
 }

@@ -33,6 +33,7 @@ export function TiltBodyGraphic({
   onAxisTilt,
   axisTiltMax = 180,
   axisDragName,
+  lean = "clockwise",
 }: {
   body: TiltBody
   shownTiltDeg: number
@@ -50,24 +51,32 @@ export function TiltBodyGraphic({
   axisTiltMax?: number
   /** Month name, so two diagrams on one page have distinct slider names. */
   axisDragName?: string
+  /**
+   * Clockwise leans north to the right, matching a close-up with the Sun on the right.
+   * Counterclockwise leans north to the left, matching the seasons orbit with June on the right.
+   */
+  lean?: "clockwise" | "counterclockwise"
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
-  const rotation = diskRotationDeg(shownTiltDeg, body.artTiltDeg)
+  const leanSign = lean === "counterclockwise" ? -1 : 1
+  const drawnTiltDeg = shownTiltDeg * leanSign
+  const rotation = diskRotationDeg(drawnTiltDeg, body.artTiltDeg)
   const axis = sizePx * TILT_AXIS_SCALE
   const disk = sizePx * TILT_DISK_SCALE
   const radius = axis / 2
-  const theta = (shownTiltDeg * Math.PI) / 180
+  const theta = (drawnTiltDeg * Math.PI) / 180
   const arcEndX = radius + radius * Math.sin(theta)
   const arcEndY = radius - radius * Math.cos(theta)
   const showArc = Boolean(showUpright) && shownTiltDeg >= 1
   const axisWidth = Math.max(2, sizePx * 0.016)
   const northPole = Math.max(10, sizePx * 0.08)
   const southPole = northPole * 0.8
-  const halfTilt = (shownTiltDeg * Math.PI) / 360
+  const halfTilt = (drawnTiltDeg * Math.PI) / 360
   const arcLabelR = radius * 0.72
   const arcLabelX = radius + arcLabelR * Math.sin(halfTilt)
   const arcLabelY = radius - arcLabelR * Math.cos(halfTilt)
+  const arcSweep = leanSign > 0 ? 1 : 0
   const tiltLabel = `${(Math.round(shownTiltDeg * 10) / 10).toFixed(1)}°`
   const labelPx = tiltDiagramLabelPx(disk)
   const canDragAxis = Boolean(onAxisTilt)
@@ -143,7 +152,7 @@ export function TiltBodyGraphic({
           />
           {showArc ? (
             <path
-              d={`M ${radius} 0 A ${radius} ${radius} 0 ${shownTiltDeg > 180 ? 1 : 0} 1 ${arcEndX} ${arcEndY}`}
+              d={`M ${radius} 0 A ${radius} ${radius} 0 ${shownTiltDeg > 180 ? 1 : 0} ${arcSweep} ${arcEndX} ${arcEndY}`}
               fill="none"
               stroke="currentColor"
               className="text-amber-400"
@@ -170,7 +179,7 @@ export function TiltBodyGraphic({
         style={{
           width: axisWidth,
           height: axis,
-          transform: `translate(-50%, -50%) rotate(${shownTiltDeg}deg)`,
+          transform: `translate(-50%, -50%) rotate(${drawnTiltDeg}deg)`,
         }}
       >
         <div
@@ -290,7 +299,7 @@ export function TiltBodyGraphic({
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
-            style={{ transform: `rotate(${shownTiltDeg}deg)` }}
+            style={{ transform: `rotate(${drawnTiltDeg}deg)` }}
           >
             <div className="absolute top-1/2 left-0 h-0.5 w-full -translate-y-1/2 bg-white/90" />
           </div>
@@ -302,7 +311,7 @@ export function TiltBodyGraphic({
           style={{
             width: disk,
             height: disk,
-            transform: `translate(-50%, -50%) rotate(${shownTiltDeg}deg)`,
+            transform: `translate(-50%, -50%) rotate(${drawnTiltDeg}deg)`,
           }}
         >
           <span

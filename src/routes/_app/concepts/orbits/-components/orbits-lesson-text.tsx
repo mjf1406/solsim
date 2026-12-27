@@ -1,5 +1,6 @@
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { ReadingNumberButton } from "@/components/reading/reading-number-button"
+import { EducationDiagramFigure } from "@/components/solar-system/body-diameter-stats-section"
 import { useReadingUnitSystem } from "@/hooks/use-reading-unit-system"
 import {
   formatStudentLength,
@@ -23,6 +24,71 @@ const GLOSSARY: Record<OrbitsLessonKeyword, string> = {
     "How stretched an orbit is. 0 is a perfect circle. A larger number means a longer oval.",
   "orbital period":
     "The time one full trip around the Sun takes. For a moon, it is the trip around its planet.",
+  perihelion: "The closest point in an orbit around the Sun.",
+  Perihelion: "The closest point in an orbit around the Sun.",
+  aphelion: "The farthest point in an orbit around the Sun.",
+  Aphelion: "The farthest point in an orbit around the Sun.",
+  periapsis:
+    "The closest point in an orbit around a planet, dwarf planet, or other body that is not the Sun.",
+  apoapsis:
+    "The farthest point in an orbit around a planet, dwarf planet, or other body that is not the Sun.",
+}
+
+const APSIS_DIAGRAM: Partial<
+  Record<OrbitsLessonKeyword, { src: string; alt: string; caption: string }>
+> = {
+  perihelion: {
+    src: "/assets/education/perihelion.svg",
+    alt: "Diagram of an orbit around the Sun marking perihelion as the closest point",
+    caption:
+      "Visual explanation of perihelion as the closest point in an orbit around the Sun.",
+  },
+  Perihelion: {
+    src: "/assets/education/perihelion.svg",
+    alt: "Diagram of an orbit around the Sun marking perihelion as the closest point",
+    caption:
+      "Visual explanation of perihelion as the closest point in an orbit around the Sun.",
+  },
+  aphelion: {
+    src: "/assets/education/aphelion.svg",
+    alt: "Diagram of an orbit around the Sun marking aphelion as the farthest point",
+    caption:
+      "Visual explanation of aphelion as the farthest point in an orbit around the Sun.",
+  },
+  Aphelion: {
+    src: "/assets/education/aphelion.svg",
+    alt: "Diagram of an orbit around the Sun marking aphelion as the farthest point",
+    caption:
+      "Visual explanation of aphelion as the farthest point in an orbit around the Sun.",
+  },
+  periapsis: {
+    src: "/assets/education/periapsis.svg",
+    alt: "Diagram of an orbit around a planet marking periapsis as the closest point",
+    caption:
+      "Visual explanation of periapsis as the closest point in an orbit around a body that is not the Sun.",
+  },
+  apoapsis: {
+    src: "/assets/education/apoapsis.svg",
+    alt: "Diagram of an orbit around a planet marking apoapsis as the farthest point",
+    caption:
+      "Visual explanation of apoapsis as the farthest point in an orbit around a body that is not the Sun.",
+  },
+}
+
+function KeywordPopover({ word }: { word: OrbitsLessonKeyword }) {
+  const diagram = APSIS_DIAGRAM[word]
+  return (
+    <div className="max-w-xs">
+      {diagram ? (
+        <EducationDiagramFigure
+          src={diagram.src}
+          alt={diagram.alt}
+          caption={diagram.caption}
+        />
+      ) : null}
+      <p className="text-sm leading-snug">{GLOSSARY[word]}</p>
+    </div>
+  )
 }
 
 function LessonPiece({ piece }: { piece: OrbitsLessonPiece }) {
@@ -33,11 +99,7 @@ function LessonPiece({ piece }: { piece: OrbitsLessonPiece }) {
     return (
       <ReadingKeyword
         variant="inline"
-        popoverContent={
-          <p className="max-w-xs text-sm leading-snug">
-            {GLOSSARY[piece.word]}
-          </p>
-        }
+        popoverContent={<KeywordPopover word={piece.word} />}
         popoverContentProps={{
           side: "bottom",
           align: "start",
