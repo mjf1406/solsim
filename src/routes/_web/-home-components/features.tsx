@@ -49,12 +49,12 @@ const featureList: FeaturesProps[] = [
 
 export const FeaturesSection = () => {
   return (
-    <section id="features" className="container py-24 sm:py-32">
-      <h2 className="mb-2 text-center text-lg tracking-wider text-primary">
+    <section id="features" className="container px-4 py-20 sm:py-28 lg:px-8">
+      <h2 className="mb-2 text-center text-lg tracking-wider text-link">
         Features
       </h2>
 
-      <h2 className="mb-4 text-center text-3xl font-bold md:text-4xl">
+      <h2 className="mb-4 text-center font-heading text-3xl font-semibold tracking-tight md:text-4xl">
         Features that help you learn and teach
       </h2>
 
@@ -67,7 +67,7 @@ export const FeaturesSection = () => {
         {featureList.map(({ icon, title, description }) => (
           <Card
             key={title}
-            className="h-full transition-shadow hover:shadow-md"
+            className="h-full transition-all hover:-translate-y-0.5 hover:shadow-lg hover:ring-primary/25"
           >
             <CardHeader className="flex flex-col items-center text-center">
               <div className="mb-1 inline-flex items-center justify-center rounded-full bg-primary/20 p-2 ring-8 ring-primary/10">

@@ -21,7 +21,7 @@ export function FooterSection({
     <footer
       id="footer"
       className={cn(
-        "w-full py-24 sm:py-32",
+        "w-full py-16 sm:py-24",
         layout === "wide" && "container mx-auto",
         layout === "narrow" && "max-w-3xl self-center px-6 lg:px-8",
         className
@@ -38,7 +38,7 @@ export function FooterSection({
               className="mr-2 h-9 w-9 shrink-0 rounded-lg object-contain select-none"
             />
 
-            <h3 className="text-2xl">{APP_NAME}</h3>
+            <h3 className="font-heading text-2xl">{APP_NAME}</h3>
           </Link>
 
           <div className="flex flex-col gap-8 sm:flex-row sm:gap-12 md:gap-16">

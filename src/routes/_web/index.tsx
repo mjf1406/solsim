@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { HeroSection } from "./-home-components/hero"
+import { WorldsSection } from "./-home-components/worlds"
 import { PagesSection } from "./-home-components/pages"
 import { TeachersSection } from "./-home-components/teachers"
 import { FeaturesSection } from "./-home-components/features"
@@ -12,13 +13,14 @@ export const Route = createFileRoute("/_web/")({
 
 function Index() {
   return (
-    <div className="mx-auto flex w-full flex-col items-center justify-center gap-4">
+    <div className="mx-auto flex w-full flex-col items-center justify-center">
       <HeroSection />
+      <WorldsSection />
       <PagesSection />
       <TeachersSection />
       <FeaturesSection />
-      <FAQSection />
-      <FooterSection />
+      <FAQSection className="px-4 lg:px-8" />
+      <FooterSection className="px-4 lg:px-8" />
     </div>
   )
 }

@@ -7,15 +7,20 @@ import {
 } from "@/components/ui/accordion"
 import { ExternalLink } from "lucide-react"
 
-export const FAQSection = () => {
+import { cn } from "@/lib/utils"
+
+export const FAQSection = ({ className }: { className?: string }) => {
   return (
-    <section id="faq" className="container py-24 sm:py-32 md:w-[700px]">
+    <section
+      id="faq"
+      className={cn("container py-20 sm:py-28 md:w-[700px]", className)}
+    >
       <div className="mb-8 text-center">
-        <h2 className="mb-2 text-center text-lg tracking-wider text-primary">
+        <h2 className="mb-2 text-center text-lg tracking-wider text-link">
           FAQS
         </h2>
 
-        <h2 className="text-center text-3xl font-bold md:text-4xl">
+        <h2 className="text-center font-heading text-3xl font-semibold tracking-tight md:text-4xl">
           Common Questions
         </h2>
       </div>

@@ -242,6 +242,154 @@
   animation: selection-attention-beam-draw 520ms ease-out forwards;
 }
 
+.home-starfield {
+  background-color: #050814;
+  background-image:
+    radial-gradient(
+      ellipse 80% 60% at 70% 45%,
+      rgb(56 120 200 / 0.22),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 18% 80%,
+      rgb(168 85 247 / 0.12),
+      transparent 55%
+    ),
+    radial-gradient(
+      1.4px 1.4px at 12% 18%,
+      rgb(255 255 255 / 0.9),
+      transparent
+    ),
+    radial-gradient(1px 1px at 28% 72%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(
+      1.2px 1.2px at 46% 24%,
+      rgb(255 255 255 / 0.8),
+      transparent
+    ),
+    radial-gradient(1px 1px at 63% 81%, rgb(255 255 255 / 0.65), transparent),
+    radial-gradient(
+      1.5px 1.5px at 81% 16%,
+      rgb(255 255 255 / 0.85),
+      transparent
+    ),
+    radial-gradient(1px 1px at 91% 58%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 8% 48%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(
+      1.3px 1.3px at 37% 91%,
+      rgb(255 255 255 / 0.75),
+      transparent
+    ),
+    radial-gradient(1px 1px at 54% 8%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(
+      1.2px 1.2px at 73% 39%,
+      rgb(255 255 255 / 0.8),
+      transparent
+    ),
+    radial-gradient(1px 1px at 19% 33%, rgb(186 230 253 / 0.8), transparent),
+    radial-gradient(1px 1px at 86% 88%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 22% 58%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(
+      1.2px 1.2px at 68% 12%,
+      rgb(255 255 255 / 0.75),
+      transparent
+    ),
+    radial-gradient(1px 1px at 41% 44%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(1px 1px at 95% 28%, rgb(186 230 253 / 0.7), transparent);
+  background-size:
+    auto,
+    auto,
+    180px 180px,
+    220px 220px,
+    160px 160px,
+    240px 240px,
+    200px 200px,
+    190px 190px,
+    210px 210px,
+    170px 170px,
+    230px 230px,
+    150px 150px,
+    260px 260px,
+    140px 140px,
+    250px 250px,
+    175px 175px,
+    205px 205px,
+    185px 185px;
+}
+
+.home-orrery {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+}
+
+.home-orrery-sun-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28%;
+  height: 28%;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgb(251 191 36 / 0.55) 0%,
+    rgb(249 115 22 / 0.18) 42%,
+    transparent 70%
+  );
+  filter: blur(10px);
+}
+
+.home-orrery-sun {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 16%;
+  height: 16%;
+  translate: -50% -50%;
+}
+
+.home-orrery-orbit-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.home-orrery-orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--orbit-w);
+  height: var(--orbit-h);
+  margin-top: calc(var(--orbit-h) / -2);
+  margin-left: calc(var(--orbit-w) / -2);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 50%;
+}
+
+.home-orrery-planet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--planet-size);
+  height: var(--planet-size);
+  filter: drop-shadow(0 0 8px rgb(255 255 255 / 0.18));
+  offset-path: ellipse(
+    calc(var(--orbit-w) / 2) calc(var(--orbit-h) / 2) at 50% 50%
+  );
+  offset-rotate: 0deg;
+  offset-distance: var(--orbit-start);
+  animation: home-orrery-offset var(--orbit-period) linear infinite;
+}
+
+@keyframes home-orrery-offset {
+  from {
+    offset-distance: var(--orbit-start);
+  }
+  to {
+    offset-distance: calc(var(--orbit-start) + 100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .selection-attention-beam-line {
     animation: none !important;
@@ -254,6 +402,10 @@
   }
 
   .seasons-lit-ground-pulse {
+    animation: none !important;
+  }
+
+  .home-orrery-planet {
     animation: none !important;
   }
 }

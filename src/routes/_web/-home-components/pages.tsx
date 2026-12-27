@@ -13,10 +13,16 @@ import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/tilt/-url-
 import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/seasons/-url-search"
 import { MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/moon-phases/-url-search"
 import { ORBITS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/orbits/-url-search"
+import { SEASONS_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/seasons/-url-search"
+import { MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/moon-phases/-url-search"
+import type { ExportData } from "@/lib/export/types"
+
+import { HomeDiagram, useHomeExportData } from "./home-diagram"
 
 interface LearningPageProps {
   title: string
   description: string
+  catalogId: string
   to:
     | "/concepts/size"
     | "/concepts/distance"
@@ -25,6 +31,8 @@ interface LearningPageProps {
     | "/concepts/seasons"
     | "/concepts/moon-phases"
     | "/concepts/day-length"
+    | "/lessons/seasons"
+    | "/lessons/moon-phases"
   search:
     | typeof SIZE_PAGE_DEFAULT_LINK_SEARCH
     | typeof DISTANCE_PAGE_DEFAULT_LINK_SEARCH
@@ -33,13 +41,16 @@ interface LearningPageProps {
     | typeof SEASONS_PAGE_DEFAULT_LINK_SEARCH
     | typeof MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH
     | typeof DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH
+    | typeof SEASONS_LESSON_DEFAULT_LINK_SEARCH
+    | typeof MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH
 }
 
-const pageList: LearningPageProps[] = [
+const conceptList: LearningPageProps[] = [
   {
     title: "Solar System Size",
     description:
       "Compare planets, moons, and the Sun at different scales to build intuition for sizes.",
+    catalogId: "size-default",
     to: "/concepts/size",
     search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
   },
@@ -47,6 +58,7 @@ const pageList: LearningPageProps[] = [
     title: "Solar System Distance",
     description:
       "Explore how far apart objects are and how distance scales change what you notice.",
+    catalogId: "distance-default",
     to: "/concepts/distance",
     search: DISTANCE_PAGE_DEFAULT_LINK_SEARCH,
   },
@@ -54,12 +66,14 @@ const pageList: LearningPageProps[] = [
     title: "Solar System Orbits",
     description:
       "See planet orbits to scale, compare round and stretched paths, and watch how long each year lasts.",
+    catalogId: "orbits-default",
     to: "/concepts/orbits",
     search: ORBITS_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Axial tilt",
     description: "Compare how far each world leans.",
+    catalogId: "tilt-default",
     to: "/concepts/tilt",
     search: TILT_PAGE_DEFAULT_LINK_SEARCH,
   },
@@ -67,6 +81,7 @@ const pageList: LearningPageProps[] = [
     title: "Seasons",
     description:
       "Follow Earth's year and see why tilt, not distance, changes the seasons.",
+    catalogId: "seasons-earth",
     to: "/concepts/seasons",
     search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
   },
@@ -74,6 +89,7 @@ const pageList: LearningPageProps[] = [
     title: "Moon phases",
     description:
       "See why the Moon looks new, crescent, quarter, gibbous, and full as it goes around Earth.",
+    catalogId: "moon-overview",
     to: "/concepts/moon-phases",
     search: MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
   },
@@ -81,19 +97,67 @@ const pageList: LearningPageProps[] = [
     title: "Day length",
     description:
       "Compare how long each world takes to spin, from real time to a faster clock.",
+    catalogId: "day-length-default",
     to: "/concepts/day-length",
     search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
   },
 ]
 
-export const PagesSection = () => {
+const lessonList: LearningPageProps[] = [
+  {
+    title: "Seasons lesson",
+    description:
+      "A guided reading that walks through why Earth has seasons, with the same ideas as the orbit model.",
+    catalogId: "seasons-earth",
+    to: "/lessons/seasons",
+    search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
+  },
+  {
+    title: "Moon phases lesson",
+    description:
+      "A guided reading that shows why the Moon changes shape as it goes around Earth.",
+    catalogId: "moon-overview",
+    to: "/lessons/moon-phases",
+    search: MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH,
+  },
+]
+
+function LearningCard({
+  title,
+  description,
+  catalogId,
+  to,
+  search,
+  exportData,
+}: LearningPageProps & { exportData: ExportData | null }) {
   return (
-    <section id="pages" className="container py-24 sm:py-32">
-      <h2 className="mb-2 text-center text-lg tracking-wider text-primary">
+    <Card
+      asChild
+      className="h-full bg-muted/60 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:ring-primary/25 dark:bg-card"
+    >
+      <Link to={to} search={search}>
+        <span className="block px-4 pt-4">
+          <HomeDiagram catalogId={catalogId} data={exportData} />
+        </span>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription className="mt-1.5">{description}</CardDescription>
+        </CardHeader>
+      </Link>
+    </Card>
+  )
+}
+
+export const PagesSection = () => {
+  const exportData = useHomeExportData()
+
+  return (
+    <section id="pages" className="container px-4 py-20 sm:py-28 lg:px-8">
+      <h2 className="mb-2 text-center text-lg tracking-wider text-link">
         Learn
       </h2>
 
-      <h2 className="mb-4 text-center text-3xl font-bold md:text-4xl">
+      <h2 className="mb-4 text-center font-heading text-3xl font-semibold tracking-tight md:text-4xl">
         Choose what to learn
       </h2>
       <h3 className="mx-auto mb-8 text-center text-xl text-muted-foreground md:w-1/2">
@@ -101,20 +165,18 @@ export const PagesSection = () => {
         Solar System.
       </h3>
 
-      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[70%]">
-        {pageList.map(({ title, description, to, search }) => (
-          <Card
-            key={title}
-            asChild
-            className="h-full bg-muted/60 transition-shadow hover:shadow-lg dark:bg-card"
-          >
-            <Link to={to} search={search}>
-              <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-              </CardHeader>
-            </Link>
-          </Card>
+      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[78%]">
+        {conceptList.map((page) => (
+          <LearningCard key={page.title} {...page} exportData={exportData} />
+        ))}
+      </div>
+
+      <h3 className="mt-12 mb-4 text-center font-heading text-xl font-semibold tracking-tight">
+        Guided lessons
+      </h3>
+      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[78%]">
+        {lessonList.map((page) => (
+          <LearningCard key={page.title} {...page} exportData={exportData} />
         ))}
       </div>
     </section>
