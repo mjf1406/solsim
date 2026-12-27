@@ -6,7 +6,7 @@ import {
   type SizePageModel,
   type SizeRow,
   type SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 function asteroidRow(body: CatalogBody): SizeRow | null {
   const d = diameterKm(body.physical)

@@ -46,13 +46,13 @@ import {
   sliderTiltDeg,
   type TiltBody,
 } from "@/lib/solar-system/tilt/tilt-model"
-import { MoonSkyViewToggle } from "@/routes/_app/solar-system/moon-phases/-components/moon-sky-view-toggle"
-import { SizeLayoutBar } from "@/routes/_app/solar-system/size/-components/size-layout-bar"
+import { MoonSkyViewToggle } from "@/routes/_app/concepts/moon-phases/-components/moon-sky-view-toggle"
+import { SizeLayoutBar } from "@/routes/_app/concepts/size/-components/size-layout-bar"
 import {
   kindLabel,
   type SizePageModel,
-} from "@/routes/_app/solar-system/size/-data"
-import type { MoonPhasesCanvasView } from "@/routes/_app/solar-system/moon-phases/-components/moon-phases-canvas"
+} from "@/routes/_app/concepts/size/-data"
+import type { MoonPhasesCanvasView } from "@/routes/_app/concepts/moon-phases/-components/moon-phases-canvas"
 import type { ExportData } from "@/lib/export/types"
 import type { PlanetarySystemModel } from "@/lib/solar-system/systems/system-model"
 

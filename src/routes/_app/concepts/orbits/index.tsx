@@ -69,7 +69,7 @@ import {
   type OrbitsRouteSearch,
 } from "./-url-search"
 
-export const Route = createFileRoute("/_app/solar-system/orbits/")({
+export const Route = createFileRoute("/_app/concepts/orbits/")({
   validateSearch: (search: Record<string, unknown>): OrbitsRouteSearch =>
     parseOrbitsRouteSearch(search),
   loader: async () => {

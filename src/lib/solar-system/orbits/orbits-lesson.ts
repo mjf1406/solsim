@@ -8,11 +8,11 @@ import {
   formatEccentricity,
   lessonPeriod,
 } from "@/lib/solar-system/systems/system-format"
-import { makeSizeCanvasId } from "@/routes/_app/solar-system/size/-data"
+import { makeSizeCanvasId } from "@/routes/_app/concepts/size/-data"
 import type {
   SizeBodyKind,
   SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 export const VENUS_CATALOG_ID = "299"
 export const SEDNA_CATALOG_ID = "90377"

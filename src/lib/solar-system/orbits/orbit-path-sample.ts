@@ -1,4 +1,4 @@
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
 
 export type OrbitPathModel = "circle" | "kepler"
 

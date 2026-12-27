@@ -6,25 +6,25 @@ import {
 } from "@/components/ui/card"
 import { Link } from "@tanstack/react-router"
 
-import { DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/day-length/-url-search"
-import { SIZE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/size/-url-search"
-import { DISTANCE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/distance/-url-search"
-import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/tilt/-url-search"
-import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
-import { MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/moon-phases/-url-search"
-import { ORBITS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/orbits/-url-search"
+import { DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/day-length/-url-search"
+import { SIZE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/size/-url-search"
+import { DISTANCE_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/distance/-url-search"
+import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/tilt/-url-search"
+import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/seasons/-url-search"
+import { MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/moon-phases/-url-search"
+import { ORBITS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/orbits/-url-search"
 
 interface LearningPageProps {
   title: string
   description: string
   to:
-    | "/solar-system/size"
-    | "/solar-system/distance"
-    | "/solar-system/orbits"
-    | "/solar-system/tilt"
-    | "/solar-system/seasons"
-    | "/solar-system/moon-phases"
-    | "/solar-system/day-length"
+    | "/concepts/size"
+    | "/concepts/distance"
+    | "/concepts/orbits"
+    | "/concepts/tilt"
+    | "/concepts/seasons"
+    | "/concepts/moon-phases"
+    | "/concepts/day-length"
   search:
     | typeof SIZE_PAGE_DEFAULT_LINK_SEARCH
     | typeof DISTANCE_PAGE_DEFAULT_LINK_SEARCH
@@ -40,48 +40,48 @@ const pageList: LearningPageProps[] = [
     title: "Solar System Size",
     description:
       "Compare planets, moons, and the Sun at different scales to build intuition for sizes.",
-    to: "/solar-system/size",
+    to: "/concepts/size",
     search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Solar System Distance",
     description:
       "Explore how far apart objects are and how distance scales change what you notice.",
-    to: "/solar-system/distance",
+    to: "/concepts/distance",
     search: DISTANCE_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Solar System Orbits",
     description:
       "See planet orbits to scale, compare round and stretched paths, and watch how long each year lasts.",
-    to: "/solar-system/orbits",
+    to: "/concepts/orbits",
     search: ORBITS_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Axial tilt",
     description: "Compare how far each world leans.",
-    to: "/solar-system/tilt",
+    to: "/concepts/tilt",
     search: TILT_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Seasons",
     description:
       "Follow Earth's year and see why tilt, not distance, changes the seasons.",
-    to: "/solar-system/seasons",
+    to: "/concepts/seasons",
     search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Moon phases",
     description:
       "See why the Moon looks new, crescent, quarter, gibbous, and full as it goes around Earth.",
-    to: "/solar-system/moon-phases",
+    to: "/concepts/moon-phases",
     search: MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
   },
   {
     title: "Day length",
     description:
       "Compare how long each world takes to spin, from real time to a faster clock.",
-    to: "/solar-system/day-length",
+    to: "/concepts/day-length",
     search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
   },
 ]

@@ -1,5 +1,5 @@
 import type { BodyClass } from "@/lib/constants"
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 
 /** Map canvas body kind to orbit-style body class (see `BODY_CLASS_STYLE`). */
 export function sizeBodyKindToBodyClass(kind: SizeBodyKind): BodyClass {

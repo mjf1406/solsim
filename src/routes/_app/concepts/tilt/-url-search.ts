@@ -6,7 +6,7 @@ import {
   type TiltSort,
 } from "@/lib/solar-system/tilt/tilt-model"
 
-/** Validated `/solar-system/tilt` search. Omitted fields use the defaults. */
+/** Validated `/concepts/tilt` search. Omitted fields use the defaults. */
 export type TiltRouteSearch = {
   /** Catalog id. Omitted when Earth is selected. */
   body?: string

@@ -27,7 +27,7 @@ import {
   type MoonWizardParagraph,
 } from "@/lib/solar-system/moon/moon-phases-wizard"
 import { moonPhasesPickerMoonSize } from "@/lib/solar-system/moon/moon-phases-layout"
-import { serializeMoonPhasesPageSearch } from "@/routes/_app/solar-system/moon-phases/-url-search"
+import { serializeMoonPhasesPageSearch } from "@/routes/_app/concepts/moon-phases/-url-search"
 
 import { EarthViewMoons } from "./earth-view-moons"
 
@@ -313,7 +313,7 @@ export function MoonPhasesWizardCard({
         ) : (
           <Button asChild className="flex-1">
             <Link
-              to="/solar-system/moon-phases"
+              to="/concepts/moon-phases"
               search={serializeMoonPhasesPageSearch({
                 orbit: false,
                 day: 0,

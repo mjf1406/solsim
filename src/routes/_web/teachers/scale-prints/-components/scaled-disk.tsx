@@ -1,5 +1,5 @@
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 import { cn } from "@/lib/utils"
 
 import type { PrintArtMode, TileCoverage, TileNeighbors } from "../-print-types"

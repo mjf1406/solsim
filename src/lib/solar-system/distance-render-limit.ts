@@ -1,4 +1,4 @@
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
 
 /**
  * Conservative cap below Chromium's effective element layout / scroll coordinate
@@ -53,12 +53,7 @@ export function isBodyBeyondDistanceRenderLimit(
   pxPerKmDistance: number,
   insetLeftPx: number
 ): boolean {
-  const cx = distanceBodyCenterXPx(
-    body,
-    bodies,
-    pxPerKmDistance,
-    insetLeftPx
-  )
+  const cx = distanceBodyCenterXPx(body, bodies, pxPerKmDistance, insetLeftPx)
   if (cx == null) return false
   return cx > MAX_SAFE_DISTANCE_RENDER_PX
 }

@@ -1,6 +1,6 @@
 import { formatLightTimeFromKm } from "@/lib/solar-system/distance/distance-units"
 import { SUN_DIAMETER_KM } from "@/lib/solar-system/scale/scale-presets"
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
 
 /** Mean Earth diameter used when the catalog row is missing. */
 export const FALLBACK_EARTH_DIAMETER_KM = 12_756

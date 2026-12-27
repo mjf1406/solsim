@@ -32,7 +32,7 @@ import {
   type DayLengthRouteSearch,
 } from "./-url-search"
 
-export const Route = createFileRoute("/_app/solar-system/day-length/")({
+export const Route = createFileRoute("/_app/concepts/day-length/")({
   validateSearch: (search: Record<string, unknown>): DayLengthRouteSearch =>
     parseDayLengthRouteSearch(search),
   loader: async () => {

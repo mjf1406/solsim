@@ -7,7 +7,7 @@ import {
   type SizeBodyKind,
   type SizeCanvasBody,
   type SizePageModel,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 export type { DistanceInclusionContext }
 

@@ -2,15 +2,15 @@ import { SYSTEM_REGISTRY } from "@/lib/solar-system/systems/system-registry"
 import {
   DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
   type DayLengthRouteSearch,
-} from "@/routes/_app/solar-system/day-length/-url-search"
+} from "@/routes/_app/concepts/day-length/-url-search"
 import {
   SIZE_PAGE_DEFAULT_LINK_SEARCH,
   type SizeRouteSearch,
-} from "@/routes/_app/solar-system/size/-url-search"
+} from "@/routes/_app/concepts/size/-url-search"
 import {
   ORBITS_PAGE_DEFAULT_LINK_SEARCH,
   type OrbitsRouteSearch,
-} from "@/routes/_app/solar-system/orbits/-url-search"
+} from "@/routes/_app/concepts/orbits/-url-search"
 import {
   SEASONS_LESSON_DEFAULT_LINK_SEARCH,
   type SeasonsLessonRouteSearch,
@@ -18,11 +18,11 @@ import {
 import {
   SEASONS_PAGE_DEFAULT_LINK_SEARCH,
   type SeasonsRouteSearch,
-} from "@/routes/_app/solar-system/seasons/-url-search"
+} from "@/routes/_app/concepts/seasons/-url-search"
 import {
   TILT_PAGE_DEFAULT_LINK_SEARCH,
   type TiltRouteSearch,
-} from "@/routes/_app/solar-system/tilt/-url-search"
+} from "@/routes/_app/concepts/tilt/-url-search"
 import {
   MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH,
   type MoonPhasesLessonRouteSearch,
@@ -30,7 +30,7 @@ import {
 import {
   MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
   type MoonPhasesRouteSearch,
-} from "@/routes/_app/solar-system/moon-phases/-url-search"
+} from "@/routes/_app/concepts/moon-phases/-url-search"
 
 type MainNavSearch =
   | SizeRouteSearch
@@ -96,33 +96,33 @@ export const mainNav: MainNavEntry[] = [
     label: "Concepts",
     items: [
       {
-        to: "/solar-system/size",
+        to: "/concepts/size",
         label: "Size",
         search: SIZE_PAGE_DEFAULT_LINK_SEARCH,
       },
-      { to: "/solar-system/distance", label: "Distance" },
+      { to: "/concepts/distance", label: "Distance" },
       {
-        to: "/solar-system/orbits",
+        to: "/concepts/orbits",
         label: "Orbits",
         search: ORBITS_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
-        to: "/solar-system/tilt",
+        to: "/concepts/tilt",
         label: "Tilt",
         search: TILT_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
-        to: "/solar-system/seasons",
+        to: "/concepts/seasons",
         label: "Seasons",
         search: SEASONS_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
-        to: "/solar-system/moon-phases",
+        to: "/concepts/moon-phases",
         label: "Moon phases",
         search: MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH,
       },
       {
-        to: "/solar-system/day-length",
+        to: "/concepts/day-length",
         label: "Day length",
         search: DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
       },

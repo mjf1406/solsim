@@ -37,8 +37,8 @@ import {
   type TiltSort,
 } from "@/lib/solar-system/tilt/tilt-model"
 import { DIRECT_SUN_DEG } from "@/lib/solar-system/tilt/sunlight-spread"
-import type { MoonPhasesCanvasView } from "@/routes/_app/solar-system/moon-phases/-components/moon-phases-canvas"
-import type { SizeCanvasLabelMode } from "@/routes/_app/solar-system/size/-data"
+import type { MoonPhasesCanvasView } from "@/routes/_app/concepts/moon-phases/-components/moon-phases-canvas"
+import type { SizeCanvasLabelMode } from "@/routes/_app/concepts/size/-data"
 import type { CompareMode } from "@/routes/_app/solar-system/systems/-components/planetary-system-canvas"
 
 import type { ExportCatalogItem, SceneId } from "@/lib/export/types"

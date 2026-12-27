@@ -4,7 +4,7 @@ import type {
   DayLengthVisibility,
 } from "@/lib/solar-system/day-length/day-length-model"
 
-/** Validated `/solar-system/day-length` search. Omitted fields use the defaults. */
+/** Validated `/concepts/day-length` search. Omitted fields use the defaults. */
 export type DayLengthRouteSearch = {
   /** Catalog id. Omitted when Earth is selected. */
   body?: string

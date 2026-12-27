@@ -12,7 +12,7 @@ import {
   type SeasonWizardParagraph,
   type SeasonWizardPiece,
 } from "@/lib/solar-system/tilt/seasons-wizard"
-import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/solar-system/seasons/-url-search"
+import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/seasons/-url-search"
 
 const POPOVER_CLASS =
   "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
@@ -223,7 +223,7 @@ export function SeasonsWizardCard({
         ) : (
           <Button asChild className="flex-1">
             <Link
-              to="/solar-system/seasons"
+              to="/concepts/seasons"
               search={SEASONS_PAGE_DEFAULT_LINK_SEARCH}
             >
               Finish

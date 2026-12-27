@@ -32,10 +32,10 @@ import {
 import {
   MoonPhasesCanvas,
   moonPhaseSlotsFromDrag,
-} from "../../solar-system/moon-phases/-components/moon-phases-canvas"
-import { EarthViewMoons } from "../../solar-system/moon-phases/-components/earth-view-moons"
-import { MoonPhasesWizardCard } from "../../solar-system/moon-phases/-components/moon-phases-wizard-sidebar"
-import { MoonSkyViewToggle } from "../../solar-system/moon-phases/-components/moon-sky-view-toggle"
+} from "../../concepts/moon-phases/-components/moon-phases-canvas"
+import { EarthViewMoons } from "../../concepts/moon-phases/-components/earth-view-moons"
+import { MoonPhasesWizardCard } from "../../concepts/moon-phases/-components/moon-phases-wizard-sidebar"
+import { MoonSkyViewToggle } from "../../concepts/moon-phases/-components/moon-sky-view-toggle"
 import {
   moonPhasesLessonStepFromSearch,
   moonPhasesLessonViewFromSearch,

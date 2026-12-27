@@ -8,7 +8,7 @@ import {
   shouldAnchorDiskOnLeft,
 } from "@/lib/canvas/oversized-left-sliver-anchor"
 
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 
 /** How bodies are arranged on the size canvas. `"orbit"` is the default. */
 export type SizeLayoutMode = "orbit" | "size" | "stack"

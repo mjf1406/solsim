@@ -39,7 +39,7 @@ import {
 
 const YEAR_PLAY_DAYS_PER_SECOND = 18
 
-export const Route = createFileRoute("/_app/solar-system/seasons/")({
+export const Route = createFileRoute("/_app/concepts/seasons/")({
   validateSearch: (search: Record<string, unknown>): SeasonsRouteSearch =>
     parseSeasonsRouteSearch(search),
   beforeLoad: ({ location }) => {

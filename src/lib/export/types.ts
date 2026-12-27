@@ -87,8 +87,8 @@ export type ExportCatalogItem = {
 }
 
 export type ExportData = {
-  json: import("@/routes/_app/solar-system/size/-data").SolarSystemJson
-  sizeModel: import("@/routes/_app/solar-system/size/-data").SizePageModel
+  json: import("@/routes/_app/concepts/size/-data").SolarSystemJson
+  sizeModel: import("@/routes/_app/concepts/size/-data").SizePageModel
   tiltBodies: import("@/lib/solar-system/tilt/tilt-model").TiltBody[]
   dayLengthBodies: import("@/lib/solar-system/day-length/day-length-model").DayLengthBody[]
   systemsCatalog: import("@/lib/solar-system/systems/system-catalog").PlanetarySystemsCatalog

@@ -8,7 +8,7 @@ import {
   majorMoonIdsForParent,
   type CatalogBody,
   type SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 import {
   type CatalogArtificialSatellite,

@@ -9,7 +9,7 @@ import {
   collectDistanceBodies,
   KM_PER_AU,
   type SolarSystemJson,
-} from "@/routes/_app/solar-system/distance/-data"
+} from "@/routes/_app/concepts/distance/-data"
 
 const json = JSON.parse(solarText) as SolarSystemJson
 const model = buildSizePageModel(json)

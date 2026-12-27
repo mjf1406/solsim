@@ -71,7 +71,7 @@ import {
   type SizeRouteSearch,
 } from "./-url-search"
 
-export const Route = createFileRoute("/_app/solar-system/size/")({
+export const Route = createFileRoute("/_app/concepts/size/")({
   validateSearch: (search: Record<string, unknown>): SizeRouteSearch =>
     parseSizeRouteSearch(search),
   loader: async () => {

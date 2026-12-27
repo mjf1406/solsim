@@ -3,11 +3,11 @@ import { describe, expect, it } from "vite-plus/test"
 import solarText from "../../../../public/data/solar_system_data.json?raw"
 import catalogText from "../../../../public/data/planetary_systems_catalog.json?raw"
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
-import { majorMoonIdsForParent } from "@/routes/_app/solar-system/size/-data"
+import { majorMoonIdsForParent } from "@/routes/_app/concepts/size/-data"
 import type {
   CatalogBody,
   SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 import { EMPTY_PLANETARY_SYSTEMS_CATALOG } from "./system-catalog"
 import type { PlanetarySystemsCatalog } from "./system-catalog"

@@ -3,7 +3,7 @@ import {
   TILT_YEAR_DAYS,
 } from "@/lib/solar-system/tilt/tilt-model"
 
-/** Validated `/solar-system/seasons` search. Omitted fields use the defaults. */
+/** Validated `/concepts/seasons` search. Omitted fields use the defaults. */
 export type SeasonsRouteSearch = {
   /** True when Earth is orbiting. Omitted means the four-season view. */
   orbit?: true

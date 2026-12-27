@@ -2,9 +2,9 @@ import { EMPTY_PLANETARY_SYSTEMS_CATALOG } from "@/lib/solar-system/systems/syst
 import { buildPlanetarySystemModel } from "@/lib/solar-system/systems/system-model"
 import { SYSTEM_REGISTRY } from "@/lib/solar-system/systems/system-registry"
 import { analyzeSystem } from "@/lib/solar-system/systems/system-science"
-import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
+import type { SolarSystemJson } from "@/routes/_app/concepts/size/-data"
 
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
 
 /** Sun-orbiters with inclination past 90° travel the opposite way. */
 export function sunOrbiterIsRetrograde(body: DistanceBody): boolean {

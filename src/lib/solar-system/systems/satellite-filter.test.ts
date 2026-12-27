@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
+import type { SolarSystemJson } from "@/routes/_app/concepts/size/-data"
 
 import {
   applySatellitePreset,

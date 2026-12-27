@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test"
 import {
   makeSizeCanvasId,
   type SizeCanvasBody,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 import {
   applyBodyTypePreset,

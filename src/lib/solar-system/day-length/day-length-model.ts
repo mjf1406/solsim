@@ -7,7 +7,7 @@ import type {
   CatalogBody,
   SizeBodyKind,
   SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 /** Civil clock day. Noon to the next noon is split into this many hours. */
 export const CLOCK_DAY_HOURS = 24

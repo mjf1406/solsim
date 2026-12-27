@@ -16,16 +16,16 @@ import { Route as WebAboutIndexRouteImport } from './routes/_web/about/index'
 import { Route as WebLoadingIndexRouteImport } from './routes/_web/loading/index'
 import { Route as WebTeacherIndexRouteImport } from './routes/_web/teacher/index'
 import { Route as WebTeachersIndexRouteImport } from './routes/_web/teachers/index'
+import { Route as AppConceptsDayLengthIndexRouteImport } from './routes/_app/concepts/day-length/index'
+import { Route as AppConceptsDistanceIndexRouteImport } from './routes/_app/concepts/distance/index'
+import { Route as AppConceptsMoonPhasesIndexRouteImport } from './routes/_app/concepts/moon-phases/index'
+import { Route as AppConceptsOrbitsIndexRouteImport } from './routes/_app/concepts/orbits/index'
+import { Route as AppConceptsSeasonsIndexRouteImport } from './routes/_app/concepts/seasons/index'
+import { Route as AppConceptsSizeIndexRouteImport } from './routes/_app/concepts/size/index'
+import { Route as AppConceptsTiltIndexRouteImport } from './routes/_app/concepts/tilt/index'
 import { Route as AppLessonsMoonPhasesIndexRouteImport } from './routes/_app/lessons/moon-phases/index'
 import { Route as AppLessonsSeasonsIndexRouteImport } from './routes/_app/lessons/seasons/index'
 import { Route as AppSolarSystemDataIndexRouteImport } from './routes/_app/solar-system/data/index'
-import { Route as AppSolarSystemDayLengthIndexRouteImport } from './routes/_app/solar-system/day-length/index'
-import { Route as AppSolarSystemDistanceIndexRouteImport } from './routes/_app/solar-system/distance/index'
-import { Route as AppSolarSystemMoonPhasesIndexRouteImport } from './routes/_app/solar-system/moon-phases/index'
-import { Route as AppSolarSystemOrbitsIndexRouteImport } from './routes/_app/solar-system/orbits/index'
-import { Route as AppSolarSystemSeasonsIndexRouteImport } from './routes/_app/solar-system/seasons/index'
-import { Route as AppSolarSystemSizeIndexRouteImport } from './routes/_app/solar-system/size/index'
-import { Route as AppSolarSystemTiltIndexRouteImport } from './routes/_app/solar-system/tilt/index'
 import { Route as WebSolarSystemScaleIndexRouteImport } from './routes/_web/solar-system/scale/index'
 import { Route as WebTeachersClassroomDemosIndexRouteImport } from './routes/_web/teachers/classroom-demos/index'
 import { Route as WebTeachersDiagramsIndexRouteImport } from './routes/_web/teachers/diagrams/index'
@@ -66,6 +66,44 @@ const WebTeachersIndexRoute = WebTeachersIndexRouteImport.update({
   path: '/teachers/',
   getParentRoute: () => WebRouteRoute,
 } as any)
+const AppConceptsDayLengthIndexRoute =
+  AppConceptsDayLengthIndexRouteImport.update({
+    id: '/concepts/day-length/',
+    path: '/concepts/day-length/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppConceptsDistanceIndexRoute =
+  AppConceptsDistanceIndexRouteImport.update({
+    id: '/concepts/distance/',
+    path: '/concepts/distance/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppConceptsMoonPhasesIndexRoute =
+  AppConceptsMoonPhasesIndexRouteImport.update({
+    id: '/concepts/moon-phases/',
+    path: '/concepts/moon-phases/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppConceptsOrbitsIndexRoute = AppConceptsOrbitsIndexRouteImport.update({
+  id: '/concepts/orbits/',
+  path: '/concepts/orbits/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppConceptsSeasonsIndexRoute = AppConceptsSeasonsIndexRouteImport.update({
+  id: '/concepts/seasons/',
+  path: '/concepts/seasons/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppConceptsSizeIndexRoute = AppConceptsSizeIndexRouteImport.update({
+  id: '/concepts/size/',
+  path: '/concepts/size/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppConceptsTiltIndexRoute = AppConceptsTiltIndexRouteImport.update({
+  id: '/concepts/tilt/',
+  path: '/concepts/tilt/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppLessonsMoonPhasesIndexRoute =
   AppLessonsMoonPhasesIndexRouteImport.update({
     id: '/lessons/moon-phases/',
@@ -80,46 +118,6 @@ const AppLessonsSeasonsIndexRoute = AppLessonsSeasonsIndexRouteImport.update({
 const AppSolarSystemDataIndexRoute = AppSolarSystemDataIndexRouteImport.update({
   id: '/solar-system/data/',
   path: '/solar-system/data/',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSolarSystemDayLengthIndexRoute =
-  AppSolarSystemDayLengthIndexRouteImport.update({
-    id: '/solar-system/day-length/',
-    path: '/solar-system/day-length/',
-    getParentRoute: () => AppRouteRoute,
-  } as any)
-const AppSolarSystemDistanceIndexRoute =
-  AppSolarSystemDistanceIndexRouteImport.update({
-    id: '/solar-system/distance/',
-    path: '/solar-system/distance/',
-    getParentRoute: () => AppRouteRoute,
-  } as any)
-const AppSolarSystemMoonPhasesIndexRoute =
-  AppSolarSystemMoonPhasesIndexRouteImport.update({
-    id: '/solar-system/moon-phases/',
-    path: '/solar-system/moon-phases/',
-    getParentRoute: () => AppRouteRoute,
-  } as any)
-const AppSolarSystemOrbitsIndexRoute =
-  AppSolarSystemOrbitsIndexRouteImport.update({
-    id: '/solar-system/orbits/',
-    path: '/solar-system/orbits/',
-    getParentRoute: () => AppRouteRoute,
-  } as any)
-const AppSolarSystemSeasonsIndexRoute =
-  AppSolarSystemSeasonsIndexRouteImport.update({
-    id: '/solar-system/seasons/',
-    path: '/solar-system/seasons/',
-    getParentRoute: () => AppRouteRoute,
-  } as any)
-const AppSolarSystemSizeIndexRoute = AppSolarSystemSizeIndexRouteImport.update({
-  id: '/solar-system/size/',
-  path: '/solar-system/size/',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSolarSystemTiltIndexRoute = AppSolarSystemTiltIndexRouteImport.update({
-  id: '/solar-system/tilt/',
-  path: '/solar-system/tilt/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const WebSolarSystemScaleIndexRoute =
@@ -166,16 +164,16 @@ export interface FileRoutesByFullPath {
   '/teacher/': typeof WebTeacherIndexRoute
   '/teachers/': typeof WebTeachersIndexRoute
   '/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
+  '/concepts/day-length/': typeof AppConceptsDayLengthIndexRoute
+  '/concepts/distance/': typeof AppConceptsDistanceIndexRoute
+  '/concepts/moon-phases/': typeof AppConceptsMoonPhasesIndexRoute
+  '/concepts/orbits/': typeof AppConceptsOrbitsIndexRoute
+  '/concepts/seasons/': typeof AppConceptsSeasonsIndexRoute
+  '/concepts/size/': typeof AppConceptsSizeIndexRoute
+  '/concepts/tilt/': typeof AppConceptsTiltIndexRoute
   '/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
   '/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
   '/solar-system/data/': typeof AppSolarSystemDataIndexRoute
-  '/solar-system/day-length/': typeof AppSolarSystemDayLengthIndexRoute
-  '/solar-system/distance/': typeof AppSolarSystemDistanceIndexRoute
-  '/solar-system/moon-phases/': typeof AppSolarSystemMoonPhasesIndexRoute
-  '/solar-system/orbits/': typeof AppSolarSystemOrbitsIndexRoute
-  '/solar-system/seasons/': typeof AppSolarSystemSeasonsIndexRoute
-  '/solar-system/size/': typeof AppSolarSystemSizeIndexRoute
-  '/solar-system/tilt/': typeof AppSolarSystemTiltIndexRoute
   '/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
   '/teachers/classroom-demos/': typeof WebTeachersClassroomDemosIndexRoute
   '/teachers/diagrams/': typeof WebTeachersDiagramsIndexRoute
@@ -189,16 +187,16 @@ export interface FileRoutesByTo {
   '/teacher': typeof WebTeacherIndexRoute
   '/teachers': typeof WebTeachersIndexRoute
   '/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
+  '/concepts/day-length': typeof AppConceptsDayLengthIndexRoute
+  '/concepts/distance': typeof AppConceptsDistanceIndexRoute
+  '/concepts/moon-phases': typeof AppConceptsMoonPhasesIndexRoute
+  '/concepts/orbits': typeof AppConceptsOrbitsIndexRoute
+  '/concepts/seasons': typeof AppConceptsSeasonsIndexRoute
+  '/concepts/size': typeof AppConceptsSizeIndexRoute
+  '/concepts/tilt': typeof AppConceptsTiltIndexRoute
   '/lessons/moon-phases': typeof AppLessonsMoonPhasesIndexRoute
   '/lessons/seasons': typeof AppLessonsSeasonsIndexRoute
   '/solar-system/data': typeof AppSolarSystemDataIndexRoute
-  '/solar-system/day-length': typeof AppSolarSystemDayLengthIndexRoute
-  '/solar-system/distance': typeof AppSolarSystemDistanceIndexRoute
-  '/solar-system/moon-phases': typeof AppSolarSystemMoonPhasesIndexRoute
-  '/solar-system/orbits': typeof AppSolarSystemOrbitsIndexRoute
-  '/solar-system/seasons': typeof AppSolarSystemSeasonsIndexRoute
-  '/solar-system/size': typeof AppSolarSystemSizeIndexRoute
-  '/solar-system/tilt': typeof AppSolarSystemTiltIndexRoute
   '/solar-system/scale': typeof WebSolarSystemScaleIndexRoute
   '/teachers/classroom-demos': typeof WebTeachersClassroomDemosIndexRoute
   '/teachers/diagrams': typeof WebTeachersDiagramsIndexRoute
@@ -215,16 +213,16 @@ export interface FileRoutesById {
   '/_web/teacher/': typeof WebTeacherIndexRoute
   '/_web/teachers/': typeof WebTeachersIndexRoute
   '/_web/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
+  '/_app/concepts/day-length/': typeof AppConceptsDayLengthIndexRoute
+  '/_app/concepts/distance/': typeof AppConceptsDistanceIndexRoute
+  '/_app/concepts/moon-phases/': typeof AppConceptsMoonPhasesIndexRoute
+  '/_app/concepts/orbits/': typeof AppConceptsOrbitsIndexRoute
+  '/_app/concepts/seasons/': typeof AppConceptsSeasonsIndexRoute
+  '/_app/concepts/size/': typeof AppConceptsSizeIndexRoute
+  '/_app/concepts/tilt/': typeof AppConceptsTiltIndexRoute
   '/_app/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
   '/_app/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
   '/_app/solar-system/data/': typeof AppSolarSystemDataIndexRoute
-  '/_app/solar-system/day-length/': typeof AppSolarSystemDayLengthIndexRoute
-  '/_app/solar-system/distance/': typeof AppSolarSystemDistanceIndexRoute
-  '/_app/solar-system/moon-phases/': typeof AppSolarSystemMoonPhasesIndexRoute
-  '/_app/solar-system/orbits/': typeof AppSolarSystemOrbitsIndexRoute
-  '/_app/solar-system/seasons/': typeof AppSolarSystemSeasonsIndexRoute
-  '/_app/solar-system/size/': typeof AppSolarSystemSizeIndexRoute
-  '/_app/solar-system/tilt/': typeof AppSolarSystemTiltIndexRoute
   '/_web/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
   '/_web/teachers/classroom-demos/': typeof WebTeachersClassroomDemosIndexRoute
   '/_web/teachers/diagrams/': typeof WebTeachersDiagramsIndexRoute
@@ -240,16 +238,16 @@ export interface FileRouteTypes {
     | '/teacher/'
     | '/teachers/'
     | '/teachers/diagrams/$itemId'
+    | '/concepts/day-length/'
+    | '/concepts/distance/'
+    | '/concepts/moon-phases/'
+    | '/concepts/orbits/'
+    | '/concepts/seasons/'
+    | '/concepts/size/'
+    | '/concepts/tilt/'
     | '/lessons/moon-phases/'
     | '/lessons/seasons/'
     | '/solar-system/data/'
-    | '/solar-system/day-length/'
-    | '/solar-system/distance/'
-    | '/solar-system/moon-phases/'
-    | '/solar-system/orbits/'
-    | '/solar-system/seasons/'
-    | '/solar-system/size/'
-    | '/solar-system/tilt/'
     | '/solar-system/scale/'
     | '/teachers/classroom-demos/'
     | '/teachers/diagrams/'
@@ -263,16 +261,16 @@ export interface FileRouteTypes {
     | '/teacher'
     | '/teachers'
     | '/teachers/diagrams/$itemId'
+    | '/concepts/day-length'
+    | '/concepts/distance'
+    | '/concepts/moon-phases'
+    | '/concepts/orbits'
+    | '/concepts/seasons'
+    | '/concepts/size'
+    | '/concepts/tilt'
     | '/lessons/moon-phases'
     | '/lessons/seasons'
     | '/solar-system/data'
-    | '/solar-system/day-length'
-    | '/solar-system/distance'
-    | '/solar-system/moon-phases'
-    | '/solar-system/orbits'
-    | '/solar-system/seasons'
-    | '/solar-system/size'
-    | '/solar-system/tilt'
     | '/solar-system/scale'
     | '/teachers/classroom-demos'
     | '/teachers/diagrams'
@@ -288,16 +286,16 @@ export interface FileRouteTypes {
     | '/_web/teacher/'
     | '/_web/teachers/'
     | '/_web/teachers/diagrams/$itemId'
+    | '/_app/concepts/day-length/'
+    | '/_app/concepts/distance/'
+    | '/_app/concepts/moon-phases/'
+    | '/_app/concepts/orbits/'
+    | '/_app/concepts/seasons/'
+    | '/_app/concepts/size/'
+    | '/_app/concepts/tilt/'
     | '/_app/lessons/moon-phases/'
     | '/_app/lessons/seasons/'
     | '/_app/solar-system/data/'
-    | '/_app/solar-system/day-length/'
-    | '/_app/solar-system/distance/'
-    | '/_app/solar-system/moon-phases/'
-    | '/_app/solar-system/orbits/'
-    | '/_app/solar-system/seasons/'
-    | '/_app/solar-system/size/'
-    | '/_app/solar-system/tilt/'
     | '/_web/solar-system/scale/'
     | '/_web/teachers/classroom-demos/'
     | '/_web/teachers/diagrams/'
@@ -361,6 +359,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebTeachersIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
+    '/_app/concepts/day-length/': {
+      id: '/_app/concepts/day-length/'
+      path: '/concepts/day-length'
+      fullPath: '/concepts/day-length/'
+      preLoaderRoute: typeof AppConceptsDayLengthIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/concepts/distance/': {
+      id: '/_app/concepts/distance/'
+      path: '/concepts/distance'
+      fullPath: '/concepts/distance/'
+      preLoaderRoute: typeof AppConceptsDistanceIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/concepts/moon-phases/': {
+      id: '/_app/concepts/moon-phases/'
+      path: '/concepts/moon-phases'
+      fullPath: '/concepts/moon-phases/'
+      preLoaderRoute: typeof AppConceptsMoonPhasesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/concepts/orbits/': {
+      id: '/_app/concepts/orbits/'
+      path: '/concepts/orbits'
+      fullPath: '/concepts/orbits/'
+      preLoaderRoute: typeof AppConceptsOrbitsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/concepts/seasons/': {
+      id: '/_app/concepts/seasons/'
+      path: '/concepts/seasons'
+      fullPath: '/concepts/seasons/'
+      preLoaderRoute: typeof AppConceptsSeasonsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/concepts/size/': {
+      id: '/_app/concepts/size/'
+      path: '/concepts/size'
+      fullPath: '/concepts/size/'
+      preLoaderRoute: typeof AppConceptsSizeIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/concepts/tilt/': {
+      id: '/_app/concepts/tilt/'
+      path: '/concepts/tilt'
+      fullPath: '/concepts/tilt/'
+      preLoaderRoute: typeof AppConceptsTiltIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/lessons/moon-phases/': {
       id: '/_app/lessons/moon-phases/'
       path: '/lessons/moon-phases'
@@ -380,55 +427,6 @@ declare module '@tanstack/react-router' {
       path: '/solar-system/data'
       fullPath: '/solar-system/data/'
       preLoaderRoute: typeof AppSolarSystemDataIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/day-length/': {
-      id: '/_app/solar-system/day-length/'
-      path: '/solar-system/day-length'
-      fullPath: '/solar-system/day-length/'
-      preLoaderRoute: typeof AppSolarSystemDayLengthIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/distance/': {
-      id: '/_app/solar-system/distance/'
-      path: '/solar-system/distance'
-      fullPath: '/solar-system/distance/'
-      preLoaderRoute: typeof AppSolarSystemDistanceIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/moon-phases/': {
-      id: '/_app/solar-system/moon-phases/'
-      path: '/solar-system/moon-phases'
-      fullPath: '/solar-system/moon-phases/'
-      preLoaderRoute: typeof AppSolarSystemMoonPhasesIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/orbits/': {
-      id: '/_app/solar-system/orbits/'
-      path: '/solar-system/orbits'
-      fullPath: '/solar-system/orbits/'
-      preLoaderRoute: typeof AppSolarSystemOrbitsIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/seasons/': {
-      id: '/_app/solar-system/seasons/'
-      path: '/solar-system/seasons'
-      fullPath: '/solar-system/seasons/'
-      preLoaderRoute: typeof AppSolarSystemSeasonsIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/size/': {
-      id: '/_app/solar-system/size/'
-      path: '/solar-system/size'
-      fullPath: '/solar-system/size/'
-      preLoaderRoute: typeof AppSolarSystemSizeIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/solar-system/tilt/': {
-      id: '/_app/solar-system/tilt/'
-      path: '/solar-system/tilt'
-      fullPath: '/solar-system/tilt/'
-      preLoaderRoute: typeof AppSolarSystemTiltIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_web/solar-system/scale/': {
@@ -477,30 +475,30 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteRouteChildren {
+  AppConceptsDayLengthIndexRoute: typeof AppConceptsDayLengthIndexRoute
+  AppConceptsDistanceIndexRoute: typeof AppConceptsDistanceIndexRoute
+  AppConceptsMoonPhasesIndexRoute: typeof AppConceptsMoonPhasesIndexRoute
+  AppConceptsOrbitsIndexRoute: typeof AppConceptsOrbitsIndexRoute
+  AppConceptsSeasonsIndexRoute: typeof AppConceptsSeasonsIndexRoute
+  AppConceptsSizeIndexRoute: typeof AppConceptsSizeIndexRoute
+  AppConceptsTiltIndexRoute: typeof AppConceptsTiltIndexRoute
   AppLessonsMoonPhasesIndexRoute: typeof AppLessonsMoonPhasesIndexRoute
   AppLessonsSeasonsIndexRoute: typeof AppLessonsSeasonsIndexRoute
   AppSolarSystemDataIndexRoute: typeof AppSolarSystemDataIndexRoute
-  AppSolarSystemDayLengthIndexRoute: typeof AppSolarSystemDayLengthIndexRoute
-  AppSolarSystemDistanceIndexRoute: typeof AppSolarSystemDistanceIndexRoute
-  AppSolarSystemMoonPhasesIndexRoute: typeof AppSolarSystemMoonPhasesIndexRoute
-  AppSolarSystemOrbitsIndexRoute: typeof AppSolarSystemOrbitsIndexRoute
-  AppSolarSystemSeasonsIndexRoute: typeof AppSolarSystemSeasonsIndexRoute
-  AppSolarSystemSizeIndexRoute: typeof AppSolarSystemSizeIndexRoute
-  AppSolarSystemTiltIndexRoute: typeof AppSolarSystemTiltIndexRoute
   AppSolarSystemSystemsSystemIdIndexRoute: typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppConceptsDayLengthIndexRoute: AppConceptsDayLengthIndexRoute,
+  AppConceptsDistanceIndexRoute: AppConceptsDistanceIndexRoute,
+  AppConceptsMoonPhasesIndexRoute: AppConceptsMoonPhasesIndexRoute,
+  AppConceptsOrbitsIndexRoute: AppConceptsOrbitsIndexRoute,
+  AppConceptsSeasonsIndexRoute: AppConceptsSeasonsIndexRoute,
+  AppConceptsSizeIndexRoute: AppConceptsSizeIndexRoute,
+  AppConceptsTiltIndexRoute: AppConceptsTiltIndexRoute,
   AppLessonsMoonPhasesIndexRoute: AppLessonsMoonPhasesIndexRoute,
   AppLessonsSeasonsIndexRoute: AppLessonsSeasonsIndexRoute,
   AppSolarSystemDataIndexRoute: AppSolarSystemDataIndexRoute,
-  AppSolarSystemDayLengthIndexRoute: AppSolarSystemDayLengthIndexRoute,
-  AppSolarSystemDistanceIndexRoute: AppSolarSystemDistanceIndexRoute,
-  AppSolarSystemMoonPhasesIndexRoute: AppSolarSystemMoonPhasesIndexRoute,
-  AppSolarSystemOrbitsIndexRoute: AppSolarSystemOrbitsIndexRoute,
-  AppSolarSystemSeasonsIndexRoute: AppSolarSystemSeasonsIndexRoute,
-  AppSolarSystemSizeIndexRoute: AppSolarSystemSizeIndexRoute,
-  AppSolarSystemTiltIndexRoute: AppSolarSystemTiltIndexRoute,
   AppSolarSystemSystemsSystemIdIndexRoute:
     AppSolarSystemSystemsSystemIdIndexRoute,
 }

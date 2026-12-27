@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
 
 import {
   bodyWorldKm,

@@ -5,7 +5,7 @@ import {
   buildSizePageModel,
   fetchSciFiSizeCatalog,
   fetchSolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 import type { ExportData } from "./types"
 

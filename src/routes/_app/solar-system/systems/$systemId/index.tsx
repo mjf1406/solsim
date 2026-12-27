@@ -61,7 +61,7 @@ import {
   type TopicId,
   type TopicLesson,
 } from "@/lib/solar-system/systems/system-topics"
-import { fetchSolarSystemJson } from "@/routes/_app/solar-system/size/-data"
+import { fetchSolarSystemJson } from "@/routes/_app/concepts/size/-data"
 
 import { CompareSystemsSidebarPortal } from "../-components/compare-systems-sidebar-panel"
 import {

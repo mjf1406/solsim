@@ -6,29 +6,56 @@ import {
   type SizeBodyDisplayFilter,
   SIZE_BODY_KIND_ORDER,
 } from "@/lib/solar-system/body-type-display"
+import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
+import {
+  isOrbitsTopicId,
+  type OrbitsTopicId,
+} from "@/lib/solar-system/orbits/orbits-lesson"
 
 import type { SizeBodyKind, SizeCanvasLabelMode } from "../size/-data"
 
-/** Validated `/solar-system/distance` search shape (flat for URL serialization). */
-export type DistanceRouteSearch = {
+/** Validated `/concepts/orbits` search shape (flat for URL serialization). */
+export type OrbitsRouteSearch = {
   labels: SizeCanvasLabelMode
   body?: string
   preset?: BodyTypePresetId
   k?: string
   moon?: MoonParentPolicy
-  /** pxPerKm used for body diameters (size scale). */
   zoom_size?: number
-  /** pxPerKm used for x-axis distances (distance scale). */
   zoom_dist?: number
-  /** When true, show perihelion/aphelion range overlay for the selected body. */
   orbit?: boolean
-  /** When false, story notes are hidden. Omitted means they are shown. */
-  story?: boolean
+  /** Orbit path model on the polar canvas (`kepler` default). */
+  orbit_model?: OrbitPathModel
+  /** Open lesson. Omitted on the overview. */
+  topic?: OrbitsTopicId
 }
 
-/** Minimal validated search for `<Link to="/solar-system/distance">` without query params. */
-export const DISTANCE_PAGE_DEFAULT_LINK_SEARCH: DistanceRouteSearch = {
+export const ORBITS_PAGE_DEFAULT_LINK_SEARCH: OrbitsRouteSearch = {
   labels: "on",
+}
+
+/** Planets, dwarf planets, and asteroids. Moons and comets stay off. */
+export function defaultOrbitsBodyDisplayFilter(): SizeBodyDisplayFilter {
+  return {
+    kindVisibility: {
+      star: "visible",
+      planet: "visible",
+      moon: "hidden",
+      dwarf: "visible",
+      asteroid: "visible",
+      comet: "hidden",
+      scifi: "hidden",
+    },
+    moonParentPolicy: "any",
+  }
+}
+
+function filtersMatchDefault(filter: SizeBodyDisplayFilter): boolean {
+  const fallback = defaultOrbitsBodyDisplayFilter()
+  if (filter.moonParentPolicy !== fallback.moonParentPolicy) return false
+  return SIZE_BODY_KIND_ORDER.every(
+    (kind) => filter.kindVisibility[kind] === fallback.kindVisibility[kind]
+  )
 }
 
 const PRESETS = new Set<BodyTypePresetId>([
@@ -38,6 +65,8 @@ const PRESETS = new Set<BodyTypePresetId>([
 ])
 
 const MOON_POLICIES = new Set<MoonParentPolicy>(["any", "planetsOnly"])
+
+const ORBIT_MODELS = new Set<OrbitPathModel>(["circle", "kepler"])
 
 function parseStringParam(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim() !== "") return value.trim()
@@ -80,6 +109,18 @@ function parseOrbit(value: unknown): boolean | undefined {
   return undefined
 }
 
+function parseOrbitModel(value: unknown): OrbitPathModel | undefined {
+  const s = parseStringParam(value)
+  if (s && ORBIT_MODELS.has(s as OrbitPathModel)) return s as OrbitPathModel
+  return undefined
+}
+
+function parseTopic(value: unknown): OrbitsTopicId | undefined {
+  const s = parseStringParam(value)
+  if (s && isOrbitsTopicId(s)) return s
+  return undefined
+}
+
 function decodeKindVisibilityString(
   k: string
 ): Record<SizeBodyKind, "visible" | "hidden"> | null {
@@ -94,9 +135,8 @@ function decodeKindVisibilityString(
   return out
 }
 
-/** Build filter from validated search fields (`preset` overrides `k` / `moon`). */
-export function distanceSearchToBodyDisplayFilter(
-  search: DistanceRouteSearch
+export function orbitsSearchToBodyDisplayFilter(
+  search: OrbitsRouteSearch
 ): SizeBodyDisplayFilter {
   const preset = search.preset
   if (preset) return applyBodyTypePreset(preset)
@@ -109,7 +149,7 @@ export function distanceSearchToBodyDisplayFilter(
     }
   }
 
-  return applyBodyTypePreset("planets")
+  return defaultOrbitsBodyDisplayFilter()
 }
 
 function encodeKindVisibilityString(filter: SizeBodyDisplayFilter): string {
@@ -127,34 +167,32 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
   return next
 }
 
-/**
- * Partial search object for `navigate({ search })` — omit keys that match defaults
- * so URLs stay short.
- */
-export function serializeDistancePageSearch(opts: {
+export function serializeOrbitsPageSearch(opts: {
   selectedBodyId: string | null
   bodyDisplayFilter: SizeBodyDisplayFilter
   debouncedPxPerKmSize: number
   debouncedPxPerKmDistance: number
-  orbitOn: boolean
-  storyOn: boolean
-}): Partial<DistanceRouteSearch> {
-  const out: Partial<DistanceRouteSearch> = {}
+  orbitModel: OrbitPathModel
+  topicId?: OrbitsTopicId | null
+}): Partial<OrbitsRouteSearch> {
+  const out: Partial<OrbitsRouteSearch> = {}
 
   if (opts.selectedBodyId) out.body = opts.selectedBodyId
 
-  if (opts.orbitOn) out.orbit = true
-  if (!opts.storyOn) out.story = false
-
   const classified = classifyBodyTypePreset(opts.bodyDisplayFilter)
-  if (classified === "custom") {
+  if (filtersMatchDefault(opts.bodyDisplayFilter)) {
+    // Default Orbits filter stays out of the URL.
+  } else if (classified === "custom") {
     out.k = encodeKindVisibilityString(opts.bodyDisplayFilter)
     if (opts.bodyDisplayFilter.moonParentPolicy !== "any") {
       out.moon = opts.bodyDisplayFilter.moonParentPolicy
     }
-  } else if (classified !== "planets") {
+  } else {
     out.preset = classified
   }
+
+  if (opts.orbitModel !== "kepler") out.orbit_model = opts.orbitModel
+  if (opts.topicId) out.topic = opts.topicId
 
   if (opts.debouncedPxPerKmSize > 0) {
     out.zoom_size = Number(opts.debouncedPxPerKmSize.toPrecision(9))
@@ -166,31 +204,28 @@ export function serializeDistancePageSearch(opts: {
   return out
 }
 
-/** Builds validated search for `navigate({ search })` from serialized partials. */
-export function finalizeNavigateSearch(
-  partial: Partial<DistanceRouteSearch>
-): DistanceRouteSearch {
-  return parseDistanceRouteSearch({
+export function finalizeOrbitsNavigateSearch(
+  partial: Partial<OrbitsRouteSearch>
+): OrbitsRouteSearch {
+  return parseOrbitsRouteSearch({
     labels: "on",
     ...partial,
   } as Record<string, unknown>)
 }
 
-/**
- * Safe parser for `validateSearch` — never throws; invalid fragments fall back to defaults.
- */
-export function parseDistanceRouteSearch(
+export function parseOrbitsRouteSearch(
   search: Record<string, unknown>
-): DistanceRouteSearch {
+): OrbitsRouteSearch {
   const preset = parsePreset(search.preset)
   const kRaw = parseStringParam(search.k)
   const moon = parseMoon(search.moon)
   const zoomSize = parseZoom(search.zoom_size)
   const zoomDist = parseZoom(search.zoom_dist)
   const orbit = parseOrbit(search.orbit)
-  const storyHidden = parseOrbit(search.story) === false
+  const orbitModel = parseOrbitModel(search.orbit_model)
+  const topic = parseTopic(search.topic)
 
-  const out: DistanceRouteSearch = {
+  const out: OrbitsRouteSearch = {
     labels: "on",
     ...stripUndefined({
       body: parseStringParam(search.body),
@@ -200,7 +235,8 @@ export function parseDistanceRouteSearch(
       zoom_size: zoomSize,
       zoom_dist: zoomDist,
       orbit,
-      story: storyHidden ? false : undefined,
+      orbit_model: orbitModel,
+      topic,
     }),
   }
 
@@ -213,6 +249,8 @@ export function parseDistanceRouteSearch(
     delete out.k
     delete out.moon
   }
+
+  if (out.orbit_model === "kepler") delete out.orbit_model
 
   return out
 }

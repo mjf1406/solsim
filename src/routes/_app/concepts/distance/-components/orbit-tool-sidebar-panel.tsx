@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/collapsible"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 import { ChevronUp } from "lucide-react"
 
 /** Invisible width anchor so the toggle button doesn’t jump when the label changes. */

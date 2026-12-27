@@ -6,7 +6,7 @@ import {
 } from "@/lib/solar-system/moon/moon-phase-model"
 import { parseMoonSkyViewParam } from "@/lib/solar-system/moon/moon-sky-view"
 
-/** Validated `/solar-system/moon-phases` search. Omitted fields use the defaults. */
+/** Validated `/concepts/moon-phases` search. Omitted fields use the defaults. */
 export type MoonPhasesRouteSearch = {
   /** True when the Moon is orbiting. Omitted means the eight-phase view. */
   orbit?: true

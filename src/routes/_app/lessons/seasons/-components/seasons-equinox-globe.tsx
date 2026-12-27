@@ -17,7 +17,7 @@ import {
   TILT_AXIS_SCALE,
   TILT_DISK_SCALE,
   tiltDiagramLabelPx,
-} from "../../../solar-system/tilt/-components/tilt-body-graphic"
+} from "../../../concepts/tilt/-components/tilt-body-graphic"
 
 export const EARTH_NORTH_TOWARD_SRC = "/assets/misc/Earth-north-toward.svg"
 export const EARTH_NORTH_AWAY_SRC = "/assets/misc/Earth-north-away.svg"

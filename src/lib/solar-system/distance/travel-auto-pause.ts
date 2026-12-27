@@ -7,8 +7,8 @@ import {
   storyBeatVisibleAtLightSpeed,
 } from "@/lib/solar-system/distance/distance-story"
 import type { LightSpeedMultiplier } from "@/lib/solar-system/distance/light-speed"
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 
 /** Which body kinds stop a light-speed trip. All off means travel does not auto-pause. */
 export type TravelAutoPauseConfig = {

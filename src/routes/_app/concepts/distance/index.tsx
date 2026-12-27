@@ -107,7 +107,7 @@ import {
   type DistanceRouteSearch,
 } from "./-url-search"
 
-export const Route = createFileRoute("/_app/solar-system/distance/")({
+export const Route = createFileRoute("/_app/concepts/distance/")({
   validateSearch: (search: Record<string, unknown>): DistanceRouteSearch =>
     parseDistanceRouteSearch(search),
   loader: async () => {

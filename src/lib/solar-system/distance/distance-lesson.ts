@@ -14,7 +14,7 @@ import {
 import {
   sizeBodyKindPredicationPhrase,
   type SizeBodyKind,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 export type DistanceLessonKeyword =
   | "semi-major axis"

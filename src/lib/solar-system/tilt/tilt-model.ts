@@ -4,7 +4,7 @@ import type {
   CatalogBody,
   SizeBodyKind,
   SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 /**
  * Teaching year. 364 days puts the equinoxes and solstices on whole days:

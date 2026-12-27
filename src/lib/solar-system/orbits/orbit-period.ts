@@ -1,5 +1,5 @@
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
-import type { DistanceBody } from "@/routes/_app/solar-system/distance/-data"
+import type { DistanceBody } from "@/routes/_app/concepts/distance/-data"
 
 /** Simulated seconds advanced per wall-clock second at each preset. */
 export type TimeSpeedPreset = {

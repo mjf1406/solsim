@@ -19,7 +19,7 @@ import {
   type SizePageModel,
 } from "../../distance/-data"
 import { SidebarStatsDataCollapsible } from "../../distance/-components/distance-selected-body-sidebar-panel"
-import { SystemExploreTopics } from "../../systems/-components/system-explore-topics-collapsible"
+import { SystemExploreTopics } from "@/routes/_app/solar-system/systems/-components/system-explore-topics-collapsible"
 
 import { OrbitsLessonText } from "./orbits-lesson-text"
 

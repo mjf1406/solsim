@@ -1,4 +1,4 @@
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 
 const PLACEHOLDER_BASE = "/assets/placeholders"
 const STARS_BASE = "/assets/stars"

@@ -4,7 +4,7 @@ import {
   type CatalogBody,
   type SizeBodyKind,
   type SolarSystemJson,
-} from "@/routes/_app/solar-system/size/-data"
+} from "@/routes/_app/concepts/size/-data"
 
 import { getBodyRenderState } from "./-scale-math"
 
@@ -207,7 +207,9 @@ export function buildScaleModel(json: SolarSystemJson): ScalePageModel {
 
   const sections: ScaleSection[] = []
 
-  const sun = rowFromId(index, "10") ?? rowFromId(index, json.categories.star?.[0]?.id ?? "")
+  const sun =
+    rowFromId(index, "10") ??
+    rowFromId(index, json.categories.star?.[0]?.id ?? "")
   if (sun) {
     sections.push({ type: "sun", body: sun })
   }
@@ -218,9 +220,9 @@ export function buildScaleModel(json: SolarSystemJson): ScalePageModel {
   }
 
   const ceres = rowFromId(index, CERES_ID)
-  const asteroids = ASTEROID_BELT_ASTEROID_IDS.map((id) => rowFromId(index, id)).filter(
-    (row): row is ScaleBodyRow => row != null
-  )
+  const asteroids = ASTEROID_BELT_ASTEROID_IDS.map((id) =>
+    rowFromId(index, id)
+  ).filter((row): row is ScaleBodyRow => row != null)
 
   sections.push({
     type: "belt",

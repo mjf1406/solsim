@@ -27,7 +27,7 @@ import {
   type TiltRouteSearch,
 } from "./-url-search"
 
-export const Route = createFileRoute("/_app/solar-system/tilt/")({
+export const Route = createFileRoute("/_app/concepts/tilt/")({
   validateSearch: (search: Record<string, unknown>): TiltRouteSearch =>
     parseTiltRouteSearch(search),
   loader: async () => {

@@ -38,21 +38,21 @@ import {
   sortTiltBodies,
   TILT_YEAR_DAYS,
 } from "@/lib/solar-system/tilt/tilt-model"
-import { DistanceCanvas } from "@/routes/_app/solar-system/distance/-components/distance-canvas"
-import { DayLengthGrid } from "@/routes/_app/solar-system/day-length/-components/day-length-grid"
-import { MoonPhasesCanvas } from "@/routes/_app/solar-system/moon-phases/-components/moon-phases-canvas"
-import { OrbitsCanvas } from "@/routes/_app/solar-system/orbits/-components/orbits-canvas"
-import { SeasonsCanvas } from "@/routes/_app/solar-system/seasons/-components/seasons-canvas"
+import { DistanceCanvas } from "@/routes/_app/concepts/distance/-components/distance-canvas"
+import { DayLengthGrid } from "@/routes/_app/concepts/day-length/-components/day-length-grid"
+import { MoonPhasesCanvas } from "@/routes/_app/concepts/moon-phases/-components/moon-phases-canvas"
+import { OrbitsCanvas } from "@/routes/_app/concepts/orbits/-components/orbits-canvas"
+import { SeasonsCanvas } from "@/routes/_app/concepts/seasons/-components/seasons-canvas"
 import {
   SunlightAngleVisual,
   SunlightCompare,
-} from "@/routes/_app/solar-system/seasons/-components/sunlight-angle-visual"
-import { SizeComparisonCanvas } from "@/routes/_app/solar-system/size/-components/size-canvas"
+} from "@/routes/_app/concepts/seasons/-components/sunlight-angle-visual"
+import { SizeComparisonCanvas } from "@/routes/_app/concepts/size/-components/size-canvas"
 import {
   PlanetarySystemCanvas,
   tintForCompareIndex,
 } from "@/routes/_app/solar-system/systems/-components/planetary-system-canvas"
-import { TiltCompareCanvas } from "@/routes/_app/solar-system/tilt/-components/tilt-compare-canvas"
+import { TiltCompareCanvas } from "@/routes/_app/concepts/tilt/-components/tilt-compare-canvas"
 import { SeasonsEquinoxGlobe } from "@/routes/_app/lessons/seasons/-components/seasons-equinox-globe"
 
 import type { ExportCatalogItem, ExportData } from "@/lib/export/types"

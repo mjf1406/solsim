@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { DisabledControlExplainer } from "@/components/solar-system/disabled-control-explainer"
 import { cn } from "@/lib/utils"
-import type { SizeBodyKind } from "@/routes/_app/solar-system/size/-data"
+import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 import { ChevronUp } from "lucide-react"
 
 const HIDDEN_COUNT = "\u00d7"

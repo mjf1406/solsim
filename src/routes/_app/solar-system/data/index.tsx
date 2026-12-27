@@ -4,8 +4,8 @@ import {
   buildSizePageModel,
   fetchSciFiSizeCatalog,
   fetchSolarSystemJson,
-} from "../size/-data"
-import { SolarSystemSizeDataTables } from "../size/-components/size-tables"
+} from "../../concepts/size/-data"
+import { SolarSystemSizeDataTables } from "../../concepts/size/-components/size-tables"
 
 export const Route = createFileRoute("/_app/solar-system/data/")({
   loader: async () => {

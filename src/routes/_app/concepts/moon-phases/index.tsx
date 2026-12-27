@@ -59,7 +59,7 @@ function MoonPhaseNameLabel({
   )
 }
 
-export const Route = createFileRoute("/_app/solar-system/moon-phases/")({
+export const Route = createFileRoute("/_app/concepts/moon-phases/")({
   validateSearch: (search: Record<string, unknown>): MoonPhasesRouteSearch =>
     parseMoonPhasesRouteSearch(search),
   errorComponent: MoonPhasesRouteError,

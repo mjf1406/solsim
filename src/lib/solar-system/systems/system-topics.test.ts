@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test"
 import solarText from "../../../../public/data/solar_system_data.json?raw"
 import factsText from "../../../../public/data/planetary_facts.json?raw"
 import catalogText from "../../../../public/data/planetary_systems_catalog.json?raw"
-import type { SolarSystemJson } from "@/routes/_app/solar-system/size/-data"
+import type { SolarSystemJson } from "@/routes/_app/concepts/size/-data"
 
 import type { PlanetarySystemsCatalog } from "./system-catalog"
 import type { PlanetaryFactsCatalog } from "./system-facts"

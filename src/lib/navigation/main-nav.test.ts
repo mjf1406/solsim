@@ -28,14 +28,14 @@ describe("mainNav", () => {
     expect(
       groupByLabel("Concepts")?.items.find((item) => item.label === "Orbits")
     ).toEqual({
-      to: "/solar-system/orbits",
+      to: "/concepts/orbits",
       label: "Orbits",
       search: { labels: "on" },
     })
     expect(
       groupByLabel("Concepts")?.items.find((item) => item.label === "Seasons")
     ).toEqual({
-      to: "/solar-system/seasons",
+      to: "/concepts/seasons",
       label: "Seasons",
       search: {},
     })
@@ -44,7 +44,7 @@ describe("mainNav", () => {
         (item) => item.label === "Moon phases"
       )
     ).toEqual({
-      to: "/solar-system/moon-phases",
+      to: "/concepts/moon-phases",
       label: "Moon phases",
       search: {},
     })

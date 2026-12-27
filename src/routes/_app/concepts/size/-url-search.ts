@@ -28,7 +28,7 @@ import {
 /** Omitted from the URL. The sidebar treats a missing compare as Earth. */
 const DEFAULT_COMPARE_CANVAS_ID = makeSizeCanvasId("planet", EARTH_CATALOG_ID)
 
-/** Validated `/solar-system/size` search shape (flat for URL serialization). */
+/** Validated `/concepts/size` search shape (flat for URL serialization). */
 export type SizeRouteSearch = {
   labels: SizeCanvasLabelMode
   body?: string
@@ -41,7 +41,7 @@ export type SizeRouteSearch = {
   compare?: string
 }
 
-/** Minimal validated search for `<Link to="/solar-system/size">` without query params. */
+/** Minimal validated search for `<Link to="/concepts/size">` without query params. */
 export const SIZE_PAGE_DEFAULT_LINK_SEARCH: SizeRouteSearch = {
   labels: "on",
 }

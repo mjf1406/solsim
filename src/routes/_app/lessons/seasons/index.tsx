@@ -30,13 +30,13 @@ import {
   resolveTiltBodyId,
   shownTiltDeg,
 } from "@/lib/solar-system/tilt/tilt-model"
-import { fetchSolarSystemJson } from "../../solar-system/size/-data"
-import { SeasonsCanvas } from "../../solar-system/seasons/-components/seasons-canvas"
-import { SeasonsWizardCard } from "../../solar-system/seasons/-components/seasons-wizard-sidebar"
+import { fetchSolarSystemJson } from "../../concepts/size/-data"
+import { SeasonsCanvas } from "../../concepts/seasons/-components/seasons-canvas"
+import { SeasonsWizardCard } from "../../concepts/seasons/-components/seasons-wizard-sidebar"
 import {
   SunlightAngleVisual,
   SunlightCompare,
-} from "../../solar-system/seasons/-components/sunlight-angle-visual"
+} from "../../concepts/seasons/-components/sunlight-angle-visual"
 import { SeasonsEquinoxGlobe } from "./-components/seasons-equinox-globe"
 import {
   parseSeasonsLessonRouteSearch,
