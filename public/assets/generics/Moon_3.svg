@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<radialGradient id="g" cx="200" cy="176" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#cdb99a"/><stop offset=".6" stop-color="#b39d80"/><stop offset="1" stop-color="#7d6a55"/></radialGradient>
+<radialGradient id="s" cx="210" cy="186" r="320" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#10131c" stop-opacity="0"/><stop offset="1" stop-color="#10131c" stop-opacity=".38"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="252"/></clipPath>
+</defs>
+<circle cx="256" cy="256" r="252" fill="url(#g)"/>
+<g clip-path="url(#c)">
+<path fill="#8f7b62" opacity=".4" d="M458.6,350.0C461.9,359.6 443.8,373.1 435.7,383.1C427.5,393.1 420.4,403.2 409.5,409.8C398.7,416.4 386.4,415.7 370.6,422.4C354.7,429.2 329.2,452.7 314.3,450.3C299.5,447.9 291.3,421.1 281.5,408.0C271.6,394.8 256.0,384.0 255.4,371.5C254.8,359.0 273.9,346.7 277.9,333.1C281.8,319.6 269.6,296.6 279.1,290.3C288.6,283.9 320.1,294.1 334.9,294.9C349.8,295.8 352.4,300.0 367.9,295.5C383.4,291.0 419.9,263.0 427.9,268.0C435.9,273.0 410.7,311.9 415.8,325.6C420.9,339.3 455.2,340.4 458.6,350.0Z"/>
+<path fill="#8f7b62" opacity=".4" d="M216.1,330.0C218.3,340.5 206.2,354.4 198.3,364.3C190.5,374.1 181.1,388.2 169.1,389.2C157.0,390.3 137.5,373.2 125.9,370.7C114.4,368.3 111.9,373.1 99.7,374.6C87.5,376.1 60.6,384.7 52.9,379.5C45.2,374.4 54.9,354.5 53.4,343.7C51.9,332.8 39.4,321.5 43.9,314.4C48.3,307.2 71.0,305.4 80.4,300.7C89.7,296.0 92.0,291.2 100.1,286.2C108.1,281.2 117.3,273.0 128.7,270.6C140.0,268.1 158.9,266.5 168.3,271.7C177.8,276.8 177.6,291.6 185.5,301.3C193.5,311.1 214.0,319.5 216.1,330.0Z"/>
+<path fill="#8f7b62" opacity=".4" d="M387.4,110.0C387.2,122.9 422.1,141.8 418.1,148.5C414.1,155.3 376.8,146.6 363.6,150.6C350.5,154.7 349.7,168.6 339.1,172.8C328.6,176.9 310.4,179.6 300.2,175.5C290.1,171.4 285.3,156.7 278.2,148.2C271.1,139.8 265.2,134.6 257.5,124.9C249.9,115.2 229.8,99.5 232.3,89.9C234.8,80.4 261.1,74.9 272.6,67.6C284.1,60.4 289.5,54.0 301.1,46.6C312.8,39.1 331.6,20.0 342.7,22.9C353.8,25.8 355.1,56.2 367.9,64.2C380.7,72.2 416.3,63.2 419.5,70.9C422.8,78.5 387.6,97.1 387.4,110.0Z"/>
+<circle cx="190.0" cy="196.0" r="104" fill="#e3d4b8"/>
+<circle cx="191.3" cy="197.0" r="88" fill="#98836a"/>
+<circle cx="193.8" cy="198.9" r="56" fill="#ab9579"/>
+<circle cx="196.6" cy="200.9" r="22" fill="#cdbb9c"/>
+<g transform="translate(198.9 395.1) rotate(112) scale(0.81 1) rotate(-112)">
+<ellipse cx="0.0" cy="0.0" rx="22.1" ry="22.1" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="3.1" cy="2.2" rx="18.1" ry="18.1" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(476.0 342.7) rotate(22) scale(0.38 1) rotate(-22)">
+<ellipse cx="0.0" cy="0.0" rx="6.3" ry="6.3" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.9" cy="0.6" rx="5.1" ry="5.1" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(53.0 341.1) rotate(157) scale(0.51 1) rotate(-157)">
+<ellipse cx="0.0" cy="0.0" rx="5.0" ry="5.0" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.7" cy="0.5" rx="4.1" ry="4.1" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(320.0 58.0) rotate(288) scale(0.58 1) rotate(-288)">
+<ellipse cx="0.0" cy="0.0" rx="25.9" ry="25.9" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="3.6" cy="2.6" rx="21.2" ry="21.2" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(254.8 353.0) rotate(91) scale(0.93 1) rotate(-91)">
+<ellipse cx="0.0" cy="0.0" rx="20.6" ry="20.6" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.9" cy="2.1" rx="16.9" ry="16.9" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(282.0 19.0) rotate(276) scale(0.36 1) rotate(-276)">
+<ellipse cx="0.0" cy="0.0" rx="11.3" ry="11.3" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.6" cy="1.1" rx="9.2" ry="9.2" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(97.4 85.3) rotate(227) scale(0.41 1) rotate(-227)">
+<ellipse cx="0.0" cy="0.0" rx="8.5" ry="8.5" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.2" cy="0.8" rx="7.0" ry="7.0" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(313.6 428.0) rotate(71) scale(0.71 1) rotate(-71)">
+<ellipse cx="0.0" cy="0.0" rx="12.2" ry="12.2" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.7" cy="1.2" rx="10.0" ry="10.0" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(382.8 41.4) rotate(301) scale(0.30 1) rotate(-301)">
+<ellipse cx="0.0" cy="0.0" rx="5.1" ry="5.1" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.7" cy="0.5" rx="4.2" ry="4.2" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(82.7 282.4) rotate(171) scale(0.73 1) rotate(-171)">
+<ellipse cx="0.0" cy="0.0" rx="11.2" ry="11.2" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.6" cy="1.1" rx="9.2" ry="9.2" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(350.8 229.7) rotate(344) scale(0.92 1) rotate(-344)">
+<ellipse cx="0.0" cy="0.0" rx="26.4" ry="26.4" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="3.7" cy="2.6" rx="21.7" ry="21.7" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(222.3 358.4) rotate(108) scale(0.91 1) rotate(-108)">
+<ellipse cx="0.0" cy="0.0" rx="5.3" ry="5.3" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.7" cy="0.5" rx="4.3" ry="4.3" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(207.7 470.3) rotate(103) scale(0.51 1) rotate(-103)">
+<ellipse cx="0.0" cy="0.0" rx="15.6" ry="15.6" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.2" cy="1.6" rx="12.8" ry="12.8" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(376.0 376.0) rotate(45) scale(0.75 1) rotate(-45)">
+<ellipse cx="0.0" cy="0.0" rx="12.6" ry="12.6" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.8" cy="1.3" rx="10.3" ry="10.3" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(353.8 481.6) rotate(67) scale(0.30 1) rotate(-67)">
+<ellipse cx="0.0" cy="0.0" rx="25.4" ry="25.4" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="3.6" cy="2.5" rx="20.8" ry="20.8" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(18.6 179.2) rotate(198) scale(0.30 1) rotate(-198)">
+<ellipse cx="0.0" cy="0.0" rx="21.7" ry="21.7" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="3.0" cy="2.2" rx="17.8" ry="17.8" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(56.6 322.8) rotate(161) scale(0.57 1) rotate(-161)">
+<ellipse cx="0.0" cy="0.0" rx="6.5" ry="6.5" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.9" cy="0.6" rx="5.3" ry="5.3" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(431.4 101.9) rotate(319) scale(0.41 1) rotate(-319)">
+<ellipse cx="0.0" cy="0.0" rx="18.5" ry="18.5" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.6" cy="1.9" rx="15.2" ry="15.2" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(472.9 314.2) rotate(15) scale(0.48 1) rotate(-15)">
+<ellipse cx="0.0" cy="0.0" rx="6.1" ry="6.1" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.8" cy="0.6" rx="5.0" ry="5.0" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(419.9 344.2) rotate(28) scale(0.69 1) rotate(-28)">
+<ellipse cx="0.0" cy="0.0" rx="12.7" ry="12.7" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.8" cy="1.3" rx="10.4" ry="10.4" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(108.3 449.4) rotate(127) scale(0.31 1) rotate(-127)">
+<ellipse cx="0.0" cy="0.0" rx="15.5" ry="15.5" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.2" cy="1.5" rx="12.7" ry="12.7" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(272.5 69.9) rotate(275) scale(0.68 1) rotate(-275)">
+<ellipse cx="0.0" cy="0.0" rx="6.1" ry="6.1" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.9" cy="0.6" rx="5.0" ry="5.0" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(256.3 473.4) rotate(90) scale(0.53 1) rotate(-90)">
+<ellipse cx="0.0" cy="0.0" rx="16.7" ry="16.7" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.3" cy="1.7" rx="13.7" ry="13.7" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(358.3 347.9) rotate(42) scale(0.84 1) rotate(-42)">
+<ellipse cx="0.0" cy="0.0" rx="14.8" ry="14.8" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.1" cy="1.5" rx="12.1" ry="12.1" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(77.7 119.0) rotate(218) scale(0.48 1) rotate(-218)">
+<ellipse cx="0.0" cy="0.0" rx="6.4" ry="6.4" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.9" cy="0.6" rx="5.2" ry="5.2" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(36.4 357.7) rotate(155) scale(0.33 1) rotate(-155)">
+<ellipse cx="0.0" cy="0.0" rx="17.5" ry="17.5" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="2.5" cy="1.8" rx="14.4" ry="14.4" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(338.6 169.2) rotate(314) scale(0.88 1) rotate(-314)">
+<ellipse cx="0.0" cy="0.0" rx="5.7" ry="5.7" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.8" cy="0.6" rx="4.6" ry="4.6" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(259.4 383.9) rotate(88) scale(0.87 1) rotate(-88)">
+<ellipse cx="0.0" cy="0.0" rx="5.4" ry="5.4" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.8" cy="0.5" rx="4.5" ry="4.5" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(368.6 85.2) rotate(303) scale(0.60 1) rotate(-303)">
+<ellipse cx="0.0" cy="0.0" rx="5.5" ry="5.5" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="0.8" cy="0.6" rx="4.5" ry="4.5" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<g transform="translate(166.8 323.1) rotate(143) scale(0.90 1) rotate(-143)">
+<ellipse cx="0.0" cy="0.0" rx="7.0" ry="7.0" transform="rotate(0 0.0 0.0)" fill="#ddceb2"/>
+<ellipse cx="1.0" cy="0.7" rx="5.7" ry="5.7" transform="rotate(0 0.0 0.0)" fill="#998469"/>
+</g>
+<circle cx="256" cy="256" r="252" fill="url(#s)"/>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphNjgwYzk1Yi1kYmRlLTQzMTAtYWM2MS1kZjg0MzE3N2I3YjMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaIlFUwU3DALTxy+HfQKUpssAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphYjY1ZjlhNy1lNGMwLTQxOGEtOTRmYi1lYjkzN2NjZTFlZWRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoXtpodXOOubf7vL7h+fBJ2QAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggPro3jLdeIhWl11Y2dgOeW8NvZj7NmBdiz40JZpXEtQukZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaFRpPdbSePM0Klh8RxnNeYQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOc0vOq45mj/JOcNM+QhNucXo3w4ZAKYESirwCLlL62RZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSmJZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE2ODBjOTViLWRiZGUtNDMxMC1hYzYxLWRmODQzMTc3YjdiMy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjU0OWVkZjg0LTkxNzktNGY1ZC05NzFmLTFhMjg4YmNmNzlhNHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA+ujeMt14iFaXXVjZ2A55bw29mPs2YF2LPjQlmlcS1C6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggheIWO5q1xmeA5X6hhFcs6FivHdcKwnnfU/dDNpwzyzGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggnswjkifz9klgaYZXCBTRS6WIKIx/jeAchEW+n7Se5mF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQPq32MJn5oiC1G1c8jelD07sb40h36379Q0gxRScOWAhFBsrO7ouN7VBp+sLHeO/1420Q9/1e/aAGX4l3ksy258=</c2pa:manifest></metadata></svg>

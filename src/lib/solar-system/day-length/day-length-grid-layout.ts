@@ -5,10 +5,10 @@ export const DAY_LENGTH_MIN_DISK_PX = 72
 export const DAY_LENGTH_GRID_GAP_PX = 8
 
 /**
- * Name, period, the parent line, and the rotation count.
+ * Name, period, the parent line, the rotation count, and one badge row.
  * The period can wrap to two lines. Used only to choose a column count.
  */
-export const DAY_LENGTH_CAPTION_PX = 112
+export const DAY_LENGTH_CAPTION_PX = 136
 
 export type DayLengthGridLayout = {
   columns: number

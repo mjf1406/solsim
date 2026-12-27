@@ -2,6 +2,8 @@ import { createPortal } from "react-dom"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
+import { sideDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
   shownTiltDeg,
   tiltKindLabel,
@@ -72,6 +74,17 @@ export function TiltLessonSidebar({
           {tiltKindLabel(body)}
           {custom ? " · made-up tilt" : ""}
         </p>
+        <DiskArtNote
+          note={sideDiskArtNote(
+            body.name,
+            body.kind === "dwarf"
+              ? "dwarf"
+              : body.kind === "moon"
+                ? "moon"
+                : "planet"
+          )}
+          className="mt-2"
+        />
       </div>
       <div className="space-y-2">
         {lesson.paragraphs.map((paragraph, index) => (

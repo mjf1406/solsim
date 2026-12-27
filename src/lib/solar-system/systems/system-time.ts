@@ -19,6 +19,9 @@ export const SYSTEM_TIME_SPEED_PRESETS: readonly SystemTimeSpeedPreset[] = [
 /** 1 hr/s: Earth turns once in about 24 seconds, and the ISS laps in about 1.5. */
 export const DEFAULT_SYSTEM_TIME_SPEED_INDEX = 3
 
+/** 1 day/s: moons travel far enough to see on a system page. */
+export const DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX = 5
+
 const TIDAL_LOCK_TOLERANCE = 0.03
 
 /**

@@ -31,7 +31,10 @@ import {
   type OrbitPathModel,
 } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { angularVelocityRadPerSimSec } from "@/lib/solar-system/orbits/orbit-period"
-import { fromAboveDiskSrc } from "@/lib/solar-system/placeholders"
+import {
+  diskSrcKeepsRoundClip,
+  fromAboveDiskSrc,
+} from "@/lib/solar-system/placeholders"
 import { exportFigureStyle } from "@/lib/export/export-appearance"
 import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
 import { cn } from "@/lib/utils"
@@ -265,13 +268,14 @@ function OrbitBodyDisk({
     )
   }
 
+  const roundClip = diskSrcKeepsRoundClip(item.src)
   const diskStyle: CSSProperties = {
     position: "absolute",
     left: item.cx - r,
     top: item.cy - r,
     width: D,
     height: D,
-    borderRadius: "50%",
+    borderRadius: roundClip ? "50%" : undefined,
     pointerEvents: pe,
     cursor,
     zIndex: 10,
@@ -291,7 +295,10 @@ function OrbitBodyDisk({
           draggable={false}
           decoding="async"
           data-body-id={item.canvasId}
-          className={cn("object-cover", !interactive && "pointer-events-none")}
+          className={cn(
+            roundClip ? "object-cover" : "object-contain",
+            !interactive && "pointer-events-none"
+          )}
           style={diskStyle}
           onError={() => setImgFailed(true)}
         />

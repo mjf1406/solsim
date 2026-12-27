@@ -18,8 +18,8 @@ export type DistanceRegion = {
 
 export const DISTANCE_REGION_BELOW_ECLIPTIC_PX = 75
 
-const COMET_PLACEHOLDER = "/assets/placeholders/comet.svg"
-const ASTEROID_PLACEHOLDER = "/assets/placeholders/asteroid.svg"
+const COMET_GENERIC = "/assets/generics/Comet_1.svg"
+const ASTEROID_GENERIC = "/assets/generics/Asteroid_1.svg"
 
 export const ASTEROID_BELT_REGION: DistanceRegion = {
   canvasId: "meta:asteroid-belt",
@@ -31,7 +31,7 @@ export const ASTEROID_BELT_REGION: DistanceRegion = {
   labelIntervalPx: 5000,
   description:
     "Region between Mars and Jupiter where most asteroids orbit the Sun.",
-  iconSrc: ASTEROID_PLACEHOLDER,
+  iconSrc: ASTEROID_GENERIC,
   iconKeepColors: true,
   strokeBodyClass: "asteroid",
 }
@@ -60,8 +60,8 @@ export const KUIPER_BELT_REGION: DistanceRegion = {
   labelIntervalPx: 5000,
   description:
     "Ring of icy bodies beyond Neptune’s orbit; short-period comets often originate here.",
-  iconSrc: COMET_PLACEHOLDER,
-  iconKeepColors: false,
+  iconSrc: COMET_GENERIC,
+  iconKeepColors: true,
   strokeBodyClass: "comet",
 }
 
@@ -75,8 +75,8 @@ export const OORT_CLOUD_REGION: DistanceRegion = {
   labelIntervalPx: 25_000,
   description:
     "Vast spherical shell of icy bodies far from the Sun; long-period comets are thought to come from here.",
-  iconSrc: COMET_PLACEHOLDER,
-  iconKeepColors: false,
+  iconSrc: COMET_GENERIC,
+  iconKeepColors: true,
   strokeBodyClass: "comet",
 }
 

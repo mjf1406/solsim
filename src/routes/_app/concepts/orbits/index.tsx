@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router"
 
 import { CanvasBottomHudStack } from "@/components/solar-system/body-symbol-bar-shell"
+import { FromAboveSideViewNote } from "@/components/solar-system/disk-art-note"
 import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { orbitsPageExportTarget } from "@/lib/export/page-export-target"
@@ -40,6 +41,7 @@ import {
   type ScaleSliderStop,
 } from "@/lib/solar-system/scale/scale-presets"
 import {
+  filterSizeCanvasBodiesForDisplay,
   SIZE_BODY_KIND_ORDER,
   type SizeBodyDisplayFilter,
 } from "@/lib/solar-system/body-type-display"
@@ -47,6 +49,7 @@ import type { SizeBodyKind } from "../size/-data"
 
 import {
   buildSizePageModel,
+  collectDistanceBodies,
   fetchSciFiSizeCatalog,
   fetchSolarSystemJson,
   type SolarSystemJson,
@@ -392,6 +395,16 @@ function SolarSystemOrbitsPage() {
     return topic.focusCanvasIds
   }, [activeTopicId, learning])
 
+  const visibleFromAboveBodies = useMemo(() => {
+    const bodiesAll = collectDistanceBodies(model, json)
+    return filterSizeCanvasBodiesForDisplay(
+      bodiesAll,
+      bodyDisplayFilter,
+      Math.max(sizeScale.debouncedPxPerKm, Number.EPSILON),
+      0
+    ).map((body) => ({ name: body.row.name, kind: body.kind }))
+  }, [bodyDisplayFilter, json, model, sizeScale.debouncedPxPerKm])
+
   useEffect(() => {
     if (!activeTopicId) {
       topicFitKeyRef.current = null
@@ -475,6 +488,10 @@ function SolarSystemOrbitsPage() {
             playing: !paused,
             body: selectedBodyId ?? undefined,
           })}
+        />
+        <FromAboveSideViewNote
+          bodies={visibleFromAboveBodies}
+          className="pointer-events-none absolute top-[calc(var(--app-header-h)+0.75rem)] left-1/2 z-20 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-xl border border-white/15 bg-[#020617]/90 px-3 py-2 text-center text-slate-100"
         />
         <OrbitsCanvas
           model={model}

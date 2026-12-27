@@ -7,6 +7,7 @@ import {
 
 import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { CanvasBottomHudStack } from "@/components/solar-system/body-symbol-bar-shell"
+import { FromAboveSideViewNote } from "@/components/solar-system/disk-art-note"
 import { systemPageExportTarget } from "@/lib/export/page-export-target"
 import { ScaleControlSidebarPortal } from "@/components/scale/scale-control-sidebar-panel"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ import { fetchPlanetarySystemsCatalog } from "@/lib/solar-system/systems/system-
 import { fetchPlanetaryFactsCatalog } from "@/lib/solar-system/systems/system-facts"
 import {
   limitFilterForSparseTopic,
+  satelliteIsShown,
   visibleOrbitRadiiKm,
   type SatelliteDisplayFilter,
 } from "@/lib/solar-system/systems/satellite-filter"
@@ -44,7 +46,7 @@ import {
   systemScaleFitStops,
 } from "@/lib/solar-system/systems/system-scale"
 import {
-  DEFAULT_SYSTEM_TIME_SPEED_INDEX,
+  DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX,
   SYSTEM_TIME_SPEED_PRESETS,
 } from "@/lib/solar-system/systems/system-time"
 import {
@@ -186,11 +188,18 @@ function PlanetarySystemPage() {
     systemsSearchToFilter(search)
   )
   const [scaleLinked, setScaleLinked] = useState(() => search.linked !== false)
+  const learning = useMemo(
+    () => evaluateSystemLearning(model, facts),
+    [facts, model]
+  )
+  const barycenterDefault = learning.topics.some(
+    (topic) => topic.id === "barycenters"
+  )
   const [barycenterEnabled, setBarycenterEnabled] = useState(
-    () => search.barycenter === true
+    () => search.barycenter ?? barycenterDefault
   )
   const [orbitModel, setOrbitModel] = useState<OrbitPathModel>(
-    () => search.orbit_model ?? "circle"
+    () => search.orbit_model ?? "kepler"
   )
   const [compareMode, setCompareMode] = useState<CompareMode>(
     () => search.compare_mode ?? "sideBySide"
@@ -204,8 +213,10 @@ function PlanetarySystemPage() {
   const [revolutionEnabled, setRevolutionEnabled] = useState(
     () => search.revolve !== false
   )
-  const [paused, setPaused] = useState(true)
-  const [speedIndex, setSpeedIndex] = useState(DEFAULT_SYSTEM_TIME_SPEED_INDEX)
+  const [paused, setPaused] = useState(false)
+  const [speedIndex, setSpeedIndex] = useState(
+    DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX
+  )
   const [originOverrides, setOriginOverrides] = useState<
     Record<string, { xKm: number; yKm: number }>
   >({})
@@ -215,7 +226,7 @@ function PlanetarySystemPage() {
 
   const simSpeed =
     SYSTEM_TIME_SPEED_PRESETS[speedIndex]?.simSecondsPerWallSecond ??
-    SYSTEM_TIME_SPEED_PRESETS[DEFAULT_SYSTEM_TIME_SPEED_INDEX]!
+    SYSTEM_TIME_SPEED_PRESETS[DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX]!
       .simSecondsPerWallSecond
 
   const calibration = useDisplayCalibration()
@@ -365,8 +376,8 @@ function PlanetarySystemPage() {
     setFilter(nextFilter)
     setSelectedBodyId(search.body ?? null)
     setScaleLinked(search.linked !== false)
-    setBarycenterEnabled(search.barycenter === true)
-    setOrbitModel(search.orbit_model ?? "circle")
+    setBarycenterEnabled(search.barycenter ?? barycenterDefault)
+    setOrbitModel(search.orbit_model ?? "kepler")
     setCompareMode(search.compare_mode ?? "sideBySide")
     setRotationEnabled(search.spin !== false)
     setRevolutionEnabled(search.revolve !== false)
@@ -375,12 +386,7 @@ function PlanetarySystemPage() {
     )
     setActiveTopicId(topicFromSearch(search.topic))
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [model.slug, search])
-
-  const learning = useMemo(
-    () => evaluateSystemLearning(model, facts),
-    [facts, model]
-  )
+  }, [barycenterDefault, model.slug, search])
 
   useEffect(() => {
     if (!activeTopicId) {
@@ -442,6 +448,7 @@ function PlanetarySystemPage() {
       debouncedPxPerKmDistance: distanceScale.debouncedPxPerKm,
       linked: scaleLinked,
       barycenter: barycenterEnabled,
+      barycenterDefault,
       orbitModel,
       compareSlugs,
       compareMode,
@@ -456,6 +463,7 @@ function PlanetarySystemPage() {
     }, 400)
     return () => window.clearTimeout(id)
   }, [
+    barycenterDefault,
     barycenterEnabled,
     compareMode,
     compareSlugs,
@@ -570,6 +578,34 @@ function PlanetarySystemPage() {
     )
   }, [activeTopicId, learning, model.slug])
 
+  const visibleFromAboveBodies = useMemo(() => {
+    const exampleIds = exampleLocalIds == null ? null : new Set(exampleLocalIds)
+    const bodies: Array<{ name: string; kind: "planet" | "dwarf" | "moon" }> =
+      []
+    for (const system of systems) {
+      if (satelliteIsShown(filter, "host", HOST_LOCAL_ID, exampleIds)) {
+        bodies.push({
+          name: system.host.name,
+          kind: system.hostKind === "dwarf" ? "dwarf" : "planet",
+        })
+      }
+      for (const satellite of system.satellites) {
+        if (!satellite.diskSrc) continue
+        if (
+          satelliteIsShown(
+            filter,
+            satellite.category,
+            satelliteLocalId(satellite),
+            exampleIds
+          )
+        ) {
+          bodies.push({ name: satellite.name, kind: "moon" })
+        }
+      }
+    }
+    return bodies
+  }, [exampleLocalIds, filter, systems])
+
   const onToggleCompare = useCallback((slug: SystemSlug) => {
     setCompareSlugs((prev) =>
       prev.includes(slug)
@@ -586,6 +622,10 @@ function PlanetarySystemPage() {
             slug: model.slug,
             playing: !paused,
           })}
+        />
+        <FromAboveSideViewNote
+          bodies={visibleFromAboveBodies}
+          className="pointer-events-none absolute top-[calc(var(--app-header-h)+0.75rem)] left-1/2 z-20 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-xl border border-white/15 bg-[#020617]/90 px-3 py-2 text-center text-slate-100"
         />
         <PlanetarySystemCanvas
           systems={canvasSystems}

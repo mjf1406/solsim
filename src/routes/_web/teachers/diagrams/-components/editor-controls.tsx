@@ -902,10 +902,52 @@ export function EditorControls({
             <Button
               type="button"
               size="sm"
-              variant={state.moons ? "default" : "outline"}
-              onClick={() => onChange({ ...state, moons: !state.moons })}
+              variant={state.earthMoon ? "default" : "outline"}
+              onClick={() =>
+                onChange({ ...state, earthMoon: !state.earthMoon })
+              }
             >
-              Moons
+              The Moon
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={state.majorMoons ? "default" : "outline"}
+              onClick={() =>
+                onChange({ ...state, majorMoons: !state.majorMoons })
+              }
+            >
+              Major moons
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={state.innerMoons ? "default" : "outline"}
+              onClick={() =>
+                onChange({ ...state, innerMoons: !state.innerMoons })
+              }
+            >
+              Inner moons
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={state.outerMoons ? "default" : "outline"}
+              onClick={() =>
+                onChange({ ...state, outerMoons: !state.outerMoons })
+              }
+            >
+              Outer moons
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={state.dwarfMoons ? "default" : "outline"}
+              onClick={() =>
+                onChange({ ...state, dwarfMoons: !state.dwarfMoons })
+              }
+            >
+              Dwarf planet moons
             </Button>
           </div>
         </Field>

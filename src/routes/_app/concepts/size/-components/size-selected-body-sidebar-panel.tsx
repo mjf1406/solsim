@@ -1,6 +1,7 @@
 import { Fragment, memo, useMemo, type ReactNode } from "react"
 import { ChevronUp, Ruler, Scan } from "lucide-react"
 
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,6 +47,7 @@ import {
   type LessonPiece,
   type SizeLessonLineup,
 } from "@/lib/solar-system/size/size-lesson"
+import { sideDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import {
   formatScaledDiameter,
@@ -211,6 +213,7 @@ export const SizeSelectedBodySidebarContent = memo(
             {kindLabel(detail.kind)}
           </Badge>
         </h1>
+        <DiskArtNote note={sideDiskArtNote(detail.name, detail.kind)} />
         <h2 className="mt-2 font-heading text-lg font-semibold text-sidebar-foreground">
           Size
         </h2>

@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 
-import { formatEccentricity } from "@/lib/solar-system/systems/system-format"
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
+import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
   orbitPeriodDisplay,
   orbitsBodyLesson,
@@ -10,6 +11,7 @@ import {
   type OrbitsTopicLesson,
 } from "@/lib/solar-system/orbits/orbits-lesson"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
+import { formatEccentricity } from "@/lib/solar-system/systems/system-format"
 
 import {
   collectDistanceBodies,
@@ -191,6 +193,10 @@ export function OrbitsSelectedBodySidebarContent({
             <p className="mt-1 text-xs text-sidebar-foreground/70">
               {kindLabel(detail.kind)}
             </p>
+            <DiskArtNote
+              note={fromAboveDiskArtNote(detail.name, detail.kind)}
+              className="mt-2"
+            />
             <div className="mt-3">
               <OrbitsLessonText
                 paragraphs={orbitsBodyLesson({

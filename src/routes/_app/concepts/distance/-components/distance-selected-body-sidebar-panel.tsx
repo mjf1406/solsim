@@ -8,6 +8,7 @@ import {
   Scan,
 } from "lucide-react"
 
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,6 +37,7 @@ import {
   type DistanceLessonKeyword,
   type DistanceLessonPiece,
 } from "@/lib/solar-system/distance/distance-lesson"
+import { sideDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import { planetSymbolHrefForDisplayName } from "@/lib/solar-system/planet-symbol"
 import {
   formatScaledDiameter,
@@ -568,6 +570,9 @@ export function DistanceSelectedBodySidebarContent({
       <DistanceBodyHeader
         name={detailSize.name}
         kindLabel={detailDistance.kindLabel}
+      />
+      <DiskArtNote
+        note={sideDiskArtNote(detailSize.name, detailDistance.kind)}
       />
       <DistanceFromSunSidebarSection
         detailDistance={detailDistance}

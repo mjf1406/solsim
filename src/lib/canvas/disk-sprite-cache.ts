@@ -1,4 +1,5 @@
 import { getExportPixelRatio } from "@/lib/export/export-dpr"
+import { diskSrcKeepsRoundClip } from "@/lib/solar-system/placeholders"
 
 /** Largest full-disk bitmap. Bigger disks use a screen-resolution visible slice. */
 export const MAX_DISK_SPRITE_PX = 1024
@@ -493,9 +494,11 @@ export class DiskSpriteCache {
     const canvas = createSpriteCanvas(bucketSize, bucketSize)
     const ctx = canvas.getContext("2d")
     if (ctx) {
-      ctx.beginPath()
-      ctx.arc(bucketSize / 2, bucketSize / 2, bucketSize / 2, 0, Math.PI * 2)
-      ctx.clip()
+      if (diskSrcKeepsRoundClip(src)) {
+        ctx.beginPath()
+        ctx.arc(bucketSize / 2, bucketSize / 2, bucketSize / 2, 0, Math.PI * 2)
+        ctx.clip()
+      }
       drawDiskSource(ctx, this.squareSource(src, image), 0, 0, bucketSize)
     }
 
@@ -547,9 +550,11 @@ export class DiskSpriteCache {
       const centerX = (diameterPx / 2 - bakeL) * pixelScale
       const centerY = (diameterPx / 2 - bakeT) * pixelScale
       const radius = (diameterPx / 2) * pixelScale
-      ctx.beginPath()
-      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
-      ctx.clip()
+      if (diskSrcKeepsRoundClip(src)) {
+        ctx.beginPath()
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+        ctx.clip()
+      }
       drawDiskSource(
         ctx,
         this.squareSource(src, image),

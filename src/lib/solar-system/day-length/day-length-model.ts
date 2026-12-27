@@ -1,12 +1,18 @@
 import { spokenNumberEnUsFromEnUsDisplay } from "@/lib/reading/spoken-number-en-us"
+import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
 import { fromAboveDiskSrc } from "@/lib/solar-system/placeholders"
-import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
+import {
+  EARTH_CATALOG_ID,
+  sphereSizeFromPhysical,
+} from "@/lib/solar-system/size/body-size-math"
 import type { SpokenMeasure } from "@/lib/solar-system/systems/system-format"
+import { moonDistanceCategory } from "@/lib/solar-system/systems/system-model"
 import { rotationOmegaRadPerSimSec } from "@/lib/solar-system/systems/system-time"
-import type {
-  CatalogBody,
-  SizeBodyKind,
-  SolarSystemJson,
+import {
+  majorMoonIdsForParent,
+  type CatalogBody,
+  type SizeBodyKind,
+  type SolarSystemJson,
 } from "@/routes/_app/concepts/size/-data"
 
 /** Civil clock day. Noon to the next noon is split into this many hours. */
@@ -22,12 +28,32 @@ export type DayLengthKind = "planet" | "dwarf" | "moon"
 
 export type DayLengthSort = "sun" | "rotation"
 
+/** Earth's Moon in `solar_system_data.json` (Horizons id). */
+export const EARTH_MOON_CATALOG_ID = "301"
+
+export type DayLengthMoonGroup =
+  | "earthMoon"
+  | "majorMoon"
+  | "innerMoon"
+  | "outerMoon"
+  | "dwarfMoon"
+
+export const DAY_LENGTH_MOON_GROUPS: readonly DayLengthMoonGroup[] = [
+  "earthMoon",
+  "majorMoon",
+  "innerMoon",
+  "outerMoon",
+  "dwarfMoon",
+]
+
 export type DayLengthBody = {
   id: string
   name: string
   kind: DayLengthKind
   /** Planet or dwarf planet this moon orbits. Null for planets and dwarf planets. */
   parentName: string | null
+  /** Moon display group. Null for planets and dwarf planets. */
+  moonGroup: DayLengthMoonGroup | null
   /** Sidereal rotation period in hours. Negative means it spins the other way. */
   rotationPeriodH: number
   /** AU from the Sun. A moon uses its parent's distance. Missing data sorts last. */
@@ -40,22 +66,73 @@ export type DayLengthKindCount = {
   withSpin: number
 }
 
+export type DayLengthCountKey = DayLengthKind | DayLengthMoonGroup
+
 export type DayLengthModel = {
   /** Worlds with a measured spin, in catalog order. */
   bodies: DayLengthBody[]
-  counts: Record<DayLengthKind, DayLengthKindCount>
+  counts: Record<DayLengthCountKey, DayLengthKindCount>
 }
 
 export type DayLengthVisibility = {
   planets: boolean
   dwarfs: boolean
-  moons: boolean
+  earthMoon: boolean
+  majorMoons: boolean
+  innerMoons: boolean
+  outerMoons: boolean
+  dwarfMoons: boolean
 }
 
-const KIND_VISIBILITY_KEY: Record<DayLengthKind, keyof DayLengthVisibility> = {
-  planet: "planets",
-  dwarf: "dwarfs",
-  moon: "moons",
+export const DAY_LENGTH_VISIBILITY_DEFAULT: DayLengthVisibility = {
+  planets: true,
+  dwarfs: false,
+  earthMoon: false,
+  majorMoons: false,
+  innerMoons: false,
+  outerMoons: false,
+  dwarfMoons: false,
+}
+
+const MOON_GROUP_VISIBILITY_KEY: Record<
+  DayLengthMoonGroup,
+  keyof DayLengthVisibility
+> = {
+  earthMoon: "earthMoon",
+  majorMoon: "majorMoons",
+  innerMoon: "innerMoons",
+  outerMoon: "outerMoons",
+  dwarfMoon: "dwarfMoons",
+}
+
+export function dayLengthMoonGroupsOn(
+  visibility: DayLengthVisibility
+): boolean {
+  return DAY_LENGTH_MOON_GROUPS.every(
+    (group) => visibility[MOON_GROUP_VISIBILITY_KEY[group]]
+  )
+}
+
+export function dayLengthAnyMoonGroupOn(
+  visibility: DayLengthVisibility
+): boolean {
+  return DAY_LENGTH_MOON_GROUPS.some(
+    (group) => visibility[MOON_GROUP_VISIBILITY_KEY[group]]
+  )
+}
+
+export function withAllDayLengthMoonGroups(
+  visibility: DayLengthVisibility,
+  on: boolean
+): DayLengthVisibility {
+  return {
+    ...visibility,
+    earthMoon: on,
+    majorMoons: on,
+    innerMoons: on,
+    outerMoons: on,
+    dwarfMoons: on,
+  }
 }
 
 function finiteNumber(value: number | null | undefined): number | null {
@@ -83,16 +160,69 @@ function countKind(bodies: CatalogBody[]): DayLengthKindCount {
   return { total: bodies.length, withSpin }
 }
 
+function moonAxisKm(moon: CatalogBody): number {
+  const au = finiteNumber(moon.elements?.a_au ?? null)
+  if (au == null || !(au > 0)) return 0
+  return au * KM_PER_AU
+}
+
+/** Same major / inner / outer split as the systems pages. Earth's Moon stays its own group. */
+export function classifyDayLengthMoon(
+  moon: CatalogBody,
+  opts: {
+    planetIds: ReadonlySet<string>
+    dwarfIds: ReadonlySet<string>
+    hostById: ReadonlyMap<string, CatalogBody>
+    majorIdsByParent: ReadonlyMap<string, ReadonlySet<string>>
+  }
+): DayLengthMoonGroup | null {
+  if (moon.id === EARTH_MOON_CATALOG_ID) return "earthMoon"
+  const parentId = moon.parent_id ?? ""
+  if (opts.dwarfIds.has(parentId)) return "dwarfMoon"
+  if (!opts.planetIds.has(parentId)) return null
+  if (opts.majorIdsByParent.get(parentId)?.has(moon.id)) return "majorMoon"
+  const host = opts.hostById.get(parentId)
+  const radiusKm = sphereSizeFromPhysical(host?.physical)?.radiusKm ?? 0
+  return moonDistanceCategory(moonAxisKm(moon), radiusKm)
+}
+
+function majorIdsByParent(
+  moons: readonly CatalogBody[],
+  hostIds: Iterable<string>
+): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>()
+  for (const hostId of hostIds) {
+    out.set(hostId, new Set(majorMoonIdsForParent(moons, hostId)))
+  }
+  return out
+}
+
+function emptyMoonGroupCounts(): Record<
+  DayLengthMoonGroup,
+  DayLengthKindCount
+> {
+  return {
+    earthMoon: { total: 0, withSpin: 0 },
+    majorMoon: { total: 0, withSpin: 0 },
+    innerMoon: { total: 0, withSpin: 0 },
+    outerMoon: { total: 0, withSpin: 0 },
+    dwarfMoon: { total: 0, withSpin: 0 },
+  }
+}
+
 function pushBodies(
   out: DayLengthBody[],
   bodies: CatalogBody[],
   kind: DayLengthKind,
   hostNames: ReadonlyMap<string, string>,
-  sunDistanceById: ReadonlyMap<string, number>
+  sunDistanceById: ReadonlyMap<string, number>,
+  moonGroupOf: (body: CatalogBody) => DayLengthMoonGroup | null
 ) {
   for (const body of bodies) {
     const rotationPeriodH = measuredSpin(body)
     if (rotationPeriodH == null) continue
+    const moonGroup = kind === "moon" ? moonGroupOf(body) : null
+    if (kind === "moon" && moonGroup == null) continue
     const ownAu = finiteNumber(body.elements?.a_au ?? null)
     const parentAu =
       kind === "moon" ? sunDistanceById.get(body.parent_id ?? "") : undefined
@@ -104,6 +234,7 @@ function pushBodies(
       name: body.name,
       kind,
       parentName,
+      moonGroup,
       rotationPeriodH,
       sunDistanceAu,
       diskSrc: fromAboveDiskSrc(body.name, diskKind(kind)),
@@ -118,16 +249,46 @@ export function buildDayLengthModel(data: SolarSystemJson): DayLengthModel {
   const moons = data.categories.moons ?? []
   const hostNames = new Map<string, string>()
   const sunDistanceById = new Map<string, number>()
-  for (const host of [...planets, ...dwarfs]) {
+  const hostById = new Map<string, CatalogBody>()
+  const planetIds = new Set<string>()
+  const dwarfIds = new Set<string>()
+  for (const host of planets) {
+    planetIds.add(host.id)
+    hostById.set(host.id, host)
+    hostNames.set(host.id, host.name)
+    const au = finiteNumber(host.elements?.a_au ?? null)
+    if (au != null) sunDistanceById.set(host.id, au)
+  }
+  for (const host of dwarfs) {
+    dwarfIds.add(host.id)
+    hostById.set(host.id, host)
     hostNames.set(host.id, host.name)
     const au = finiteNumber(host.elements?.a_au ?? null)
     if (au != null) sunDistanceById.set(host.id, au)
   }
 
+  const majorIds = majorIdsByParent(moons, planetIds)
+  const classify = (moon: CatalogBody) =>
+    classifyDayLengthMoon(moon, {
+      planetIds,
+      dwarfIds,
+      hostById,
+      majorIdsByParent: majorIds,
+    })
+
+  const moonGroupCounts = emptyMoonGroupCounts()
+  for (const moon of moons) {
+    const group = classify(moon)
+    if (group == null) continue
+    const count = moonGroupCounts[group]
+    count.total += 1
+    if (measuredSpin(moon) != null) count.withSpin += 1
+  }
+
   const bodies: DayLengthBody[] = []
-  pushBodies(bodies, planets, "planet", hostNames, sunDistanceById)
-  pushBodies(bodies, dwarfs, "dwarf", hostNames, sunDistanceById)
-  pushBodies(bodies, moons, "moon", hostNames, sunDistanceById)
+  pushBodies(bodies, planets, "planet", hostNames, sunDistanceById, () => null)
+  pushBodies(bodies, dwarfs, "dwarf", hostNames, sunDistanceById, () => null)
+  pushBodies(bodies, moons, "moon", hostNames, sunDistanceById, classify)
 
   return {
     bodies,
@@ -135,6 +296,7 @@ export function buildDayLengthModel(data: SolarSystemJson): DayLengthModel {
       planet: countKind(planets),
       dwarf: countKind(dwarfs),
       moon: countKind(moons),
+      ...moonGroupCounts,
     },
   }
 }
@@ -160,13 +322,28 @@ export function sortDayLengthBodies(
   })
 }
 
+export function dayLengthBodyIsVisible(
+  body: DayLengthBody,
+  visibility: DayLengthVisibility
+): boolean {
+  if (body.kind === "planet") return visibility.planets
+  if (body.kind === "dwarf") return visibility.dwarfs
+  if (body.moonGroup == null) return false
+  return visibility[MOON_GROUP_VISIBILITY_KEY[body.moonGroup]]
+}
+
 export function visibleDayLengthBodies(
   model: DayLengthModel,
   visibility: DayLengthVisibility
 ): DayLengthBody[] {
-  return model.bodies.filter(
-    (body) => visibility[KIND_VISIBILITY_KEY[body.kind]]
-  )
+  return model.bodies.filter((body) => dayLengthBodyIsVisible(body, visibility))
+}
+
+export function visibleDayLengthBodyList(
+  bodies: readonly DayLengthBody[],
+  visibility: DayLengthVisibility
+): DayLengthBody[] {
+  return bodies.filter((body) => dayLengthBodyIsVisible(body, visibility))
 }
 
 /** Earth when the link has no body. Unknown ids fall back to Earth, then the first world. */

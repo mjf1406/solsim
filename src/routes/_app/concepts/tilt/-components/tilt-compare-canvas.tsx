@@ -6,10 +6,12 @@ import {
   type PointerEvent,
 } from "react"
 
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import {
   exportAppearanceForNode,
   subscribeExportAppearance,
 } from "@/lib/export/export-appearance"
+import { sideDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
   getCanvasLocalCssPoint,
   getLayoutCssSize,
@@ -144,15 +146,21 @@ export function TiltCompareCanvas({
               const custom = overrides[body.catalogId] != null
               const selected = body.catalogId === selectedId
               return (
-                <li key={body.catalogId} className="min-h-0 min-w-0">
+                <li
+                  key={body.catalogId}
+                  className={cn(
+                    "flex min-h-0 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center ring-ring",
+                    "hover:bg-muted/70",
+                    selected && "bg-primary/10 ring-2 ring-primary"
+                  )}
+                >
                   <button
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(body.catalogId)}
                     className={cn(
-                      "flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center ring-ring outline-none",
-                      "hover:bg-muted/70 focus-visible:ring-2",
-                      selected && "bg-primary/10 ring-2 ring-primary"
+                      "flex h-full w-full flex-col items-center justify-center gap-1 text-center outline-none",
+                      "focus-visible:ring-2 focus-visible:ring-ring"
                     )}
                   >
                     <div
@@ -206,6 +214,18 @@ export function TiltCompareCanvas({
                       {formatTiltNumber(shown)}°{custom ? " set" : ""}
                     </span>
                   </button>
+                  <DiskArtNote
+                    note={sideDiskArtNote(
+                      body.name,
+                      body.kind === "dwarf"
+                        ? "dwarf"
+                        : body.kind === "moon"
+                          ? "moon"
+                          : "planet"
+                    )}
+                    compact
+                    className="-mx-1 w-[calc(100%+0.5rem)] shrink-0 items-center"
+                  />
                 </li>
               )
             })}

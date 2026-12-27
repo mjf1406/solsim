@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { ReadingNumberButton } from "@/components/reading/reading-number-button"
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import {
   dayLengthKindLabel,
   formatRotationPeriodWords,
@@ -12,6 +13,7 @@ import {
   dayLengthLesson,
   type DayLengthLessonPiece,
 } from "@/lib/solar-system/day-length/day-length-lesson"
+import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 
 const POPOVER_CLASS =
   "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
@@ -69,6 +71,17 @@ export function DayLengthLessonSidebar({
             <p className="text-xs text-sidebar-foreground/70">
               {dayLengthKindLabel(body)}
             </p>
+            <DiskArtNote
+              note={fromAboveDiskArtNote(
+                body.name,
+                body.kind === "dwarf"
+                  ? "dwarf"
+                  : body.kind === "moon"
+                    ? "moon"
+                    : "planet"
+              )}
+              className="mt-2"
+            />
           </div>
           <div className="space-y-2">
             {lesson.paragraphs.map((paragraph, index) => (

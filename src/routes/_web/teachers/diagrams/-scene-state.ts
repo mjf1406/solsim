@@ -175,7 +175,11 @@ export type DayLengthSceneState = {
   scene: "day-length"
   planets: boolean
   dwarfs: boolean
-  moons: boolean
+  earthMoon: boolean
+  majorMoons: boolean
+  innerMoons: boolean
+  outerMoons: boolean
+  dwarfMoons: boolean
   sort: DayLengthSort
   playing: boolean
   speed: number
@@ -273,6 +277,11 @@ export type DiagramEditorSearch = {
   planets?: boolean
   dwarfs?: boolean
   moons?: boolean
+  earthMoon?: boolean
+  majorMoons?: boolean
+  innerMoons?: boolean
+  outerMoons?: boolean
+  dwarfMoons?: boolean
   lineup?: number
   barycenter?: boolean
   spin?: boolean
@@ -509,7 +518,11 @@ export function sceneStateFromItem(item: ExportCatalogItem): SceneState {
         scene: "day-length",
         planets: true,
         dwarfs: false,
-        moons: false,
+        earthMoon: false,
+        majorMoons: false,
+        innerMoons: false,
+        outerMoons: false,
+        dwarfMoons: false,
         sort: "sun",
         playing: presetBool(preset, "playing", false),
         speed: 86_400,
@@ -728,6 +741,16 @@ export function parseDiagramEditorSearch(
   if (dwarfs != null) out.dwarfs = dwarfs
   const moons = parseBool(search.moons)
   if (moons != null) out.moons = moons
+  const earthMoon = parseBool(search.earthMoon)
+  if (earthMoon != null) out.earthMoon = earthMoon
+  const majorMoons = parseBool(search.majorMoons)
+  if (majorMoons != null) out.majorMoons = majorMoons
+  const innerMoons = parseBool(search.innerMoons)
+  if (innerMoons != null) out.innerMoons = innerMoons
+  const outerMoons = parseBool(search.outerMoons)
+  if (outerMoons != null) out.outerMoons = outerMoons
+  const dwarfMoons = parseBool(search.dwarfMoons)
+  if (dwarfMoons != null) out.dwarfMoons = dwarfMoons
   const lineup = parseNumber(search.lineup)
   if (lineup != null) out.lineup = lineup
   const barycenter = parseBool(search.barycenter)
@@ -869,7 +892,26 @@ export function sceneStateFromSearch(
         ...defaults,
         planets: search.planets ?? defaults.planets,
         dwarfs: search.dwarfs ?? defaults.dwarfs,
-        moons: search.moons ?? defaults.moons,
+        earthMoon:
+          search.moons === true
+            ? true
+            : (search.earthMoon ?? defaults.earthMoon),
+        majorMoons:
+          search.moons === true
+            ? true
+            : (search.majorMoons ?? defaults.majorMoons),
+        innerMoons:
+          search.moons === true
+            ? true
+            : (search.innerMoons ?? defaults.innerMoons),
+        outerMoons:
+          search.moons === true
+            ? true
+            : (search.outerMoons ?? defaults.outerMoons),
+        dwarfMoons:
+          search.moons === true
+            ? true
+            : (search.dwarfMoons ?? defaults.dwarfMoons),
         sort: search.sort === "rotation" ? "rotation" : defaults.sort,
         playing: search.playing ?? defaults.playing,
         speed: search.speed ?? defaults.speed,
@@ -1097,8 +1139,25 @@ export function serializeDiagramEditorSearch(
       if (planets != null) out.planets = planets
       const dwarfs = omitEqual(state.dwarfs, defaults.dwarfs)
       if (dwarfs != null) out.dwarfs = dwarfs
-      const moons = omitEqual(state.moons, defaults.moons)
-      if (moons != null) out.moons = moons
+      const allMoons =
+        state.earthMoon &&
+        state.majorMoons &&
+        state.innerMoons &&
+        state.outerMoons &&
+        state.dwarfMoons
+      if (allMoons) out.moons = true
+      else {
+        const earthMoon = omitEqual(state.earthMoon, defaults.earthMoon)
+        if (earthMoon != null) out.earthMoon = earthMoon
+        const majorMoons = omitEqual(state.majorMoons, defaults.majorMoons)
+        if (majorMoons != null) out.majorMoons = majorMoons
+        const innerMoons = omitEqual(state.innerMoons, defaults.innerMoons)
+        if (innerMoons != null) out.innerMoons = innerMoons
+        const outerMoons = omitEqual(state.outerMoons, defaults.outerMoons)
+        if (outerMoons != null) out.outerMoons = outerMoons
+        const dwarfMoons = omitEqual(state.dwarfMoons, defaults.dwarfMoons)
+        if (dwarfMoons != null) out.dwarfMoons = dwarfMoons
+      }
       if (state.sort !== defaults.sort) out.sort = state.sort
       const playing = omitEqual(state.playing, defaults.playing)
       if (playing != null) out.playing = playing

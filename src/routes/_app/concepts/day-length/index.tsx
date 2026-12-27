@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router"
 
 import { PageExportHeaderButton } from "@/components/export/page-export-button"
+import { FromAboveSideViewNote } from "@/components/solar-system/disk-art-note"
 import { dayLengthPageExportTarget } from "@/lib/export/page-export-target"
 import {
   buildDayLengthModel,
@@ -16,7 +17,7 @@ import {
   type DayLengthVisibility,
 } from "@/lib/solar-system/day-length/day-length-model"
 import {
-  DEFAULT_SYSTEM_TIME_SPEED_INDEX,
+  DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX,
   SYSTEM_TIME_SPEED_PRESETS,
 } from "@/lib/solar-system/systems/system-time"
 import { fetchSolarSystemJson } from "../size/-data"
@@ -61,8 +62,14 @@ function DayLengthPage() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
 
-  const [paused, setPaused] = useState(true)
-  const [speedIndex, setSpeedIndex] = useState(DEFAULT_SYSTEM_TIME_SPEED_INDEX)
+  const [paused, setPaused] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false
+  )
+  const [speedIndex, setSpeedIndex] = useState(
+    DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX
+  )
   const [lineupToken, setLineupToken] = useState(0)
 
   const visibility = visibilityFromSearch(search)
@@ -76,7 +83,7 @@ function DayLengthPage() {
     model.bodies.find((body) => body.id === selectedBodyId) ?? null
   const preset =
     SYSTEM_TIME_SPEED_PRESETS[speedIndex] ??
-    SYSTEM_TIME_SPEED_PRESETS[DEFAULT_SYSTEM_TIME_SPEED_INDEX]!
+    SYSTEM_TIME_SPEED_PRESETS[DEFAULT_SYSTEM_PAGE_TIME_SPEED_INDEX]!
 
   const replaceSearch = (
     nextVisibility: DayLengthVisibility,
@@ -110,8 +117,12 @@ function DayLengthPage() {
         onSort={(next) => replaceSearch(visibility, selectedBodyId, next)}
       />
       <p className="mb-3 max-w-xl shrink-0 text-sm text-muted-foreground">
-        Press play. When a mark returns to the top, that world has spun once.
+        When a mark returns to the top, that world has spun once.
       </p>
+      <FromAboveSideViewNote
+        bodies={visible.map((body) => ({ name: body.name, kind: body.kind }))}
+        className="mb-3 max-w-xl shrink-0"
+      />
       <div className="mb-4 flex shrink-0 justify-center">
         <DayLengthTimeBar
           paused={paused}

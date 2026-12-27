@@ -8,6 +8,8 @@ import type { SolarSystemJson } from "@/routes/_app/concepts/size/-data"
 import {
   buildDayLengthModel,
   completedSpins,
+  DAY_LENGTH_VISIBILITY_DEFAULT,
+  EARTH_MOON_CATALOG_ID,
   formatRotationPeriod,
   formatRotationPeriodWords,
   formatSiderealClock,
@@ -69,6 +71,12 @@ describe("buildDayLengthModel", () => {
     expect(model.bodies.find((item) => item.name === "Moon")?.parentName).toBe(
       "Earth"
     )
+    expect(model.bodies.find((item) => item.name === "Moon")?.moonGroup).toBe(
+      "earthMoon"
+    )
+    expect(model.bodies.find((item) => item.name === "Earth")?.moonGroup).toBe(
+      null
+    )
     expect(model.bodies.find((item) => item.name === "Venus")?.parentName).toBe(
       null
     )
@@ -93,11 +101,7 @@ describe("buildDayLengthModel", () => {
           item.kind === "moon"
       )
     ).toBe(true)
-    const planets = visibleDayLengthBodies(model, {
-      planets: true,
-      dwarfs: false,
-      moons: false,
-    })
+    const planets = visibleDayLengthBodies(model, DAY_LENGTH_VISIBILITY_DEFAULT)
     expect(planets).toHaveLength(8)
     expect(sortDayLengthBodies(planets, "rotation")[0]!.name).toBe("Jupiter")
     expect(
@@ -128,6 +132,17 @@ describe("buildDayLengthModel", () => {
     expect(jupiter?.diskSrc).toBe("/assets/planets/Jupiter_north-pole.svg")
     expect(saturn?.diskSrc).toBe("/assets/planets/Saturn_north-pole.svg")
     expect(neptune?.diskSrc).toBe("/assets/planets/Neptune_north-pole.svg")
+    const uranus = model.bodies.find((item) => item.name === "Uranus")
+    expect(uranus?.diskSrc).toBe("/assets/planets/Uranus_north-pole.svg")
+    expect(model.bodies.find((item) => item.name === "Ceres")?.diskSrc).toBe(
+      "/assets/dwarf-planets/Ceres_north-pole.svg"
+    )
+    expect(model.bodies.find((item) => item.name === "Pluto")?.diskSrc).toBe(
+      "/assets/planets/Pluto_north-pole.svg"
+    )
+    expect(model.bodies.find((item) => item.name === "Haumea")?.diskSrc).toBe(
+      "/assets/dwarf-planets/Haumea_north-pole.svg"
+    )
     expect(formatRotationPeriod(jupiter!.rotationPeriodH)).toBe(
       "9 hr 55 min 30 sec"
     )
@@ -138,6 +153,40 @@ describe("buildDayLengthModel", () => {
     expect(formatRotationPeriod(mercury!.rotationPeriodH)).toBe(
       "58 days 15 hr 30 min"
     )
+    expect(
+      model.bodies.find((item) => item.id === EARTH_MOON_CATALOG_ID)?.moonGroup
+    ).toBe("earthMoon")
+    expect(model.bodies.find((item) => item.name === "Io")?.moonGroup).toBe(
+      "majorMoon"
+    )
+    expect(model.bodies.find((item) => item.name === "Metis")?.moonGroup).toBe(
+      "innerMoon"
+    )
+    expect(
+      model.bodies.find((item) => item.name === "Himalia")?.moonGroup
+    ).toBe("outerMoon")
+    expect(model.bodies.find((item) => item.name === "Charon")?.moonGroup).toBe(
+      "dwarfMoon"
+    )
+    expect(model.counts.earthMoon.withSpin).toBe(1)
+    expect(model.counts.majorMoon.withSpin).toBeGreaterThan(0)
+    expect(model.counts.innerMoon.withSpin).toBeGreaterThan(0)
+    expect(model.counts.outerMoon.withSpin).toBeGreaterThan(0)
+    expect(model.counts.dwarfMoon.withSpin).toBeGreaterThan(0)
+    const inner = visibleDayLengthBodies(model, {
+      ...DAY_LENGTH_VISIBILITY_DEFAULT,
+      innerMoons: true,
+    })
+    expect(inner.some((item) => item.name === "Metis")).toBe(true)
+    expect(inner.some((item) => item.name === "Io")).toBe(false)
+    expect(inner.some((item) => item.name === "Himalia")).toBe(false)
+    expect(inner.some((item) => item.name === "Charon")).toBe(false)
+    const outer = visibleDayLengthBodies(model, {
+      ...DAY_LENGTH_VISIBILITY_DEFAULT,
+      outerMoons: true,
+    })
+    expect(outer.some((item) => item.name === "Himalia")).toBe(true)
+    expect(outer.some((item) => item.name === "Metis")).toBe(false)
   })
 })
 

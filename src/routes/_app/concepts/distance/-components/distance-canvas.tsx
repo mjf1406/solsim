@@ -84,7 +84,10 @@ import {
   type SolarSystemJson,
   type SizePageModel,
 } from "../-data"
-import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import {
+  bodyDiskSrc,
+  diskSrcKeepsRoundClip,
+} from "@/lib/solar-system/placeholders"
 
 import {
   DistanceDiskSlice,
@@ -534,13 +537,14 @@ function DistanceBodyLayers({
     )
   }
 
+  const roundClip = diskSrcKeepsRoundClip(item.src)
   const diskStyle = {
     position: "absolute" as const,
     left: item.cx - r,
     top: item.cy - r,
     width: D,
     height: D,
-    borderRadius: "50%",
+    borderRadius: roundClip ? "50%" : undefined,
     pointerEvents: pe,
     cursor,
     zIndex: stackBase,
@@ -556,7 +560,10 @@ function DistanceBodyLayers({
           draggable={false}
           decoding="async"
           data-body-id={item.canvasId}
-          className={cn("object-cover", !interactive && "pointer-events-none")}
+          className={cn(
+            roundClip ? "object-cover" : "object-contain",
+            !interactive && "pointer-events-none"
+          )}
           style={diskStyle}
           onError={() => setImgFailed(true)}
         />
@@ -688,13 +695,14 @@ function OrbitApsisDiskDecor({
     )
   }
 
+  const roundClip = diskSrcKeepsRoundClip(marker.src)
   const diskStyle: CSSProperties = {
     position: "absolute",
     left: marker.cx - r,
     top: marker.cy - r,
     width: D,
     height: D,
-    borderRadius: "50%",
+    borderRadius: roundClip ? "50%" : undefined,
     opacity: 0.75,
     pointerEvents: "none",
     zIndex: zDisk,
@@ -708,7 +716,11 @@ function OrbitApsisDiskDecor({
           alt=""
           draggable={false}
           decoding="async"
-          className="pointer-events-none object-cover"
+          className={
+            roundClip
+              ? "pointer-events-none object-cover"
+              : "pointer-events-none object-contain"
+          }
           style={diskStyle}
           onError={() => setImgFailed(true)}
         />

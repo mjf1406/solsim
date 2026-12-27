@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vite-plus/test"
+
+import {
+  DISK_ART_BADGE_EXPLANATIONS,
+  DISK_ART_BADGES,
+  DISK_ART_NOTE_LIST,
+  diskArtNoteForSrc,
+  fromAboveDiskArtNote,
+  sideDiskArtNote,
+} from "./disk-art-notes"
+
+describe("disk art notes", () => {
+  it("lists every caveated disk with a full note", () => {
+    expect(DISK_ART_NOTE_LIST).toHaveLength(12)
+    for (const item of DISK_ART_NOTE_LIST) {
+      expect(diskArtNoteForSrc(item.src)?.note).toBe(item.note)
+    }
+  })
+
+  it("explains every art-disclosure badge", () => {
+    for (const badge of DISK_ART_BADGES) {
+      expect(badge.includes(" ")).toBe(false)
+      expect(DISK_ART_BADGE_EXPLANATIONS[badge].trim().length).toBeGreaterThan(
+        0
+      )
+    }
+  })
+
+  it("labels invented generic drawings", () => {
+    expect(diskArtNoteForSrc("/assets/generics/Moon_2.svg")?.badges).toEqual([
+      "Generic",
+      "Invented",
+    ])
+    expect(diskArtNoteForSrc("/assets/generics/Asteroid_3.svg")?.note).toBe(
+      "One of 3 generic artist impressions was chosen for this world. Invented by the artist. This drawing is not a picture of the real object."
+    )
+    expect(sideDiskArtNote("Io", "moon")?.badges).toEqual([
+      "Generic",
+      "Invented",
+    ])
+    expect(fromAboveDiskArtNote("Io", "moon")?.badges).toEqual([
+      "Generic",
+      "Invented",
+      "Side",
+    ])
+    expect(sideDiskArtNote("Charon", "moon")).toBeNull()
+  })
+
+  it("labels from-above side drawings", () => {
+    expect(fromAboveDiskArtNote("Eris", "dwarf")?.badges).toEqual([
+      "Artist",
+      "Side",
+    ])
+    expect(fromAboveDiskArtNote("Moon", "moon")?.badges).toEqual(["Side"])
+    expect(fromAboveDiskArtNote("Uranus", "planet")?.badges).toEqual([
+      "Inferred",
+    ])
+    expect(sideDiskArtNote("Eris", "dwarf")?.badges).toEqual(["Artist"])
+  })
+})

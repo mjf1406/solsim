@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from "react"
 
 import { getCanvasLocalCssPoint } from "@/lib/pointer/canvas-client-xy"
+import { diskSrcKeepsRoundClip } from "@/lib/solar-system/placeholders"
 import {
   diskRotationDeg,
   tiltDegFromPointer,
@@ -70,6 +71,7 @@ export function TiltBodyGraphic({
   const tiltLabel = `${(Math.round(shownTiltDeg * 10) / 10).toFixed(1)}°`
   const labelPx = tiltDiagramLabelPx(disk)
   const canDragAxis = Boolean(onAxisTilt)
+  const roundClip = diskSrcKeepsRoundClip(body.diskSrc)
   const poleHit = Math.max(northPole, 28)
   const poleDragLabel = (pole: "North" | "South") => {
     const name = axisDragName ? `${axisDragName} ${pole.toLowerCase()}` : pole
@@ -244,7 +246,10 @@ export function TiltBodyGraphic({
         ) : null}
       </div>
       <div
-        className="absolute top-1/2 left-1/2 overflow-hidden rounded-full"
+        className={cn(
+          "absolute top-1/2 left-1/2 overflow-hidden",
+          roundClip ? "rounded-full" : null
+        )}
         style={{
           width: disk,
           height: disk,
@@ -255,11 +260,31 @@ export function TiltBodyGraphic({
           src={body.diskSrc}
           alt=""
           draggable={false}
-          className="size-full object-cover"
+          className={cn(
+            "size-full",
+            roundClip ? "object-cover" : "object-contain"
+          )}
           style={{ transform: `rotate(${rotation}deg)` }}
         />
         {nightCss ? (
-          <div className="absolute inset-0" style={{ background: nightCss }} />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: nightCss,
+              ...(roundClip
+                ? {}
+                : {
+                    maskImage: `url(${body.diskSrc})`,
+                    maskSize: "contain",
+                    maskRepeat: "no-repeat",
+                    maskPosition: "center",
+                    WebkitMaskImage: `url(${body.diskSrc})`,
+                    WebkitMaskSize: "contain",
+                    WebkitMaskRepeat: "no-repeat",
+                    WebkitMaskPosition: "center",
+                  }),
+            }}
+          />
         ) : null}
         {showEquator ? (
           <div

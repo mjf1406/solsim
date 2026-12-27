@@ -49,13 +49,104 @@ const ART_DISKS: Array<{ id: string; title: string; src: string }> = [
     src: "/assets/planets/Saturn_north-pole.svg",
   },
   { id: "art-uranus", title: "Uranus", src: "/assets/planets/Uranus.svg" },
+  {
+    id: "art-uranus-north-pole",
+    title: "Uranus, north pole",
+    src: "/assets/planets/Uranus_north-pole.svg",
+  },
   { id: "art-neptune", title: "Neptune", src: "/assets/planets/Neptune.svg" },
   {
     id: "art-neptune-north-pole",
     title: "Neptune, north pole",
     src: "/assets/planets/Neptune_north-pole.svg",
   },
+  { id: "art-pluto", title: "Pluto", src: "/assets/planets/Pluto.svg" },
+  {
+    id: "art-pluto-north-pole",
+    title: "Pluto, north pole",
+    src: "/assets/planets/Pluto_north-pole.svg",
+  },
+  { id: "art-ceres", title: "Ceres", src: "/assets/dwarf-planets/Ceres.svg" },
+  {
+    id: "art-ceres-north-pole",
+    title: "Ceres, north pole",
+    src: "/assets/dwarf-planets/Ceres_north-pole.svg",
+  },
+  {
+    id: "art-haumea",
+    title: "Haumea",
+    src: "/assets/dwarf-planets/Haumea.svg",
+  },
+  {
+    id: "art-haumea-north-pole",
+    title: "Haumea, north pole",
+    src: "/assets/dwarf-planets/Haumea_north-pole.svg",
+  },
+  {
+    id: "art-makemake",
+    title: "Makemake",
+    src: "/assets/dwarf-planets/Makemake.svg",
+  },
+  { id: "art-eris", title: "Eris", src: "/assets/dwarf-planets/Eris.svg" },
+  {
+    id: "art-gonggong",
+    title: "Gonggong",
+    src: "/assets/dwarf-planets/Gonggong.svg",
+  },
   { id: "art-moon", title: "Moon", src: "/assets/natural-satellites/Moon.svg" },
+  {
+    id: "art-charon",
+    title: "Charon",
+    src: "/assets/natural-satellites/Charon.svg",
+  },
+]
+
+const GENERIC_DISKS: Array<{ id: string; title: string; src: string }> = [
+  {
+    id: "art-generic-moon-1",
+    title: "Generic moon 1",
+    src: "/assets/generics/Moon_1.svg",
+  },
+  {
+    id: "art-generic-moon-2",
+    title: "Generic moon 2",
+    src: "/assets/generics/Moon_2.svg",
+  },
+  {
+    id: "art-generic-moon-3",
+    title: "Generic moon 3",
+    src: "/assets/generics/Moon_3.svg",
+  },
+  {
+    id: "art-generic-asteroid-1",
+    title: "Generic asteroid 1",
+    src: "/assets/generics/Asteroid_1.svg",
+  },
+  {
+    id: "art-generic-asteroid-2",
+    title: "Generic asteroid 2",
+    src: "/assets/generics/Asteroid_2.svg",
+  },
+  {
+    id: "art-generic-asteroid-3",
+    title: "Generic asteroid 3",
+    src: "/assets/generics/Asteroid_3.svg",
+  },
+  {
+    id: "art-generic-comet-1",
+    title: "Generic comet 1",
+    src: "/assets/generics/Comet_1.svg",
+  },
+  {
+    id: "art-generic-comet-2",
+    title: "Generic comet 2",
+    src: "/assets/generics/Comet_2.svg",
+  },
+  {
+    id: "art-generic-comet-3",
+    title: "Generic comet 3",
+    src: "/assets/generics/Comet_3.svg",
+  },
 ]
 
 const PLACEHOLDERS: Array<{ id: string; title: string; src: string }> = [
@@ -235,6 +326,17 @@ const artItems: ExportCatalogItem[] = [
       scene: "art",
       customizable: false,
       keywords: [art.title.toLowerCase(), "placeholder", "art"],
+      artSrc: art.src,
+    })
+  ),
+  ...GENERIC_DISKS.map((art) =>
+    still({
+      id: art.id,
+      title: art.title,
+      topic: "art",
+      scene: "art",
+      customizable: false,
+      keywords: [art.title.toLowerCase(), "generic", "invented", "art"],
       artSrc: art.src,
     })
   ),

@@ -3,7 +3,9 @@ import { ExternalLink } from "lucide-react"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Button } from "@/components/ui/button"
+import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
   factsForBody,
   type PlanetaryFactsCatalog,
@@ -124,6 +126,13 @@ function BodyStats({
         <h2 className="font-heading text-base font-semibold text-sidebar-foreground">
           {model.host.name}
         </h2>
+        <DiskArtNote
+          note={fromAboveDiskArtNote(
+            model.host.name,
+            model.hostKind === "dwarf" ? "dwarf" : "planet"
+          )}
+          className="mt-2"
+        />
         <dl className="mt-3 space-y-1.5 text-xs text-sidebar-foreground/80">
           <div className="flex justify-between gap-3">
             <dt>Diameter</dt>
@@ -160,6 +169,12 @@ function BodyStats({
         <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
           {satellite.description}
         </p>
+      ) : null}
+      {satellite.diskSrc ? (
+        <DiskArtNote
+          note={fromAboveDiskArtNote(satellite.name, "moon")}
+          className="mt-2"
+        />
       ) : null}
       <dl className="mt-3 space-y-1.5 text-xs text-sidebar-foreground/80">
         <div className="flex justify-between gap-3">

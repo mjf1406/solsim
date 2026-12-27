@@ -156,6 +156,8 @@ export function serializeSystemsPageSearch(opts: {
   debouncedPxPerKmDistance: number
   linked: boolean
   barycenter: boolean
+  /** Page default for this system. Omitted from the URL when it matches. */
+  barycenterDefault: boolean
   orbitModel: OrbitPathModel
   compareSlugs: readonly SystemSlug[]
   compareMode: CompareMode
@@ -177,8 +179,10 @@ export function serializeSystemsPageSearch(opts: {
     out.zoom_dist = Number(opts.debouncedPxPerKmDistance.toPrecision(9))
   }
   if (!opts.linked) out.linked = false
-  if (opts.barycenter) out.barycenter = true
-  if (opts.orbitModel !== "circle") out.orbit_model = opts.orbitModel
+  if (opts.barycenter !== opts.barycenterDefault) {
+    out.barycenter = opts.barycenter
+  }
+  if (opts.orbitModel !== "kepler") out.orbit_model = opts.orbitModel
   if (opts.compareSlugs.length > 0) out.compare = opts.compareSlugs.join(",")
   if (opts.compareMode !== "sideBySide") out.compare_mode = opts.compareMode
   if (!opts.rotationEnabled) out.spin = false
@@ -215,10 +219,9 @@ export function parseSystemsRouteSearch(
   if (preset) delete out.k
   if (out.k && decodeKindVisibility(out.k) == null) delete out.k
   if (out.linked !== false) delete out.linked
-  if (out.barycenter !== true) delete out.barycenter
   if (out.spin !== false) delete out.spin
   if (out.revolve !== false) delete out.revolve
   if (out.compare_mode !== "concentric") delete out.compare_mode
-  if (out.orbit_model === "circle") delete out.orbit_model
+  if (out.orbit_model === "kepler") delete out.orbit_model
   return out
 }

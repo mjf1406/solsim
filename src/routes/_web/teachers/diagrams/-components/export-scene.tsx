@@ -14,6 +14,7 @@ import { createDistanceCameraKmStore } from "@/lib/solar-system/distance/distanc
 import { KM_PER_AU } from "@/lib/solar-system/distance/distance-units"
 import {
   sortDayLengthBodies,
+  visibleDayLengthBodyList,
   type DayLengthBody,
 } from "@/lib/solar-system/day-length/day-length-model"
 import {
@@ -89,11 +90,7 @@ function visibleDayLengthBodies(
   state: Extract<SceneState, { scene: "day-length" }>
 ): DayLengthBody[] {
   return sortDayLengthBodies(
-    bodies.filter((body) => {
-      if (body.kind === "planet") return state.planets
-      if (body.kind === "dwarf") return state.dwarfs
-      return state.moons
-    }),
+    visibleDayLengthBodyList(bodies, state),
     state.sort
   )
 }

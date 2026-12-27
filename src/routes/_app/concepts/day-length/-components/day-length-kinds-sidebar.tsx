@@ -7,6 +7,7 @@ import {
 } from "@/components/solar-system/body-type-display-collapsible"
 import { Button } from "@/components/ui/button"
 import type {
+  DayLengthCountKey,
   DayLengthKindCount,
   DayLengthModel,
   DayLengthSort,
@@ -20,12 +21,16 @@ import {
 
 const ROWS: {
   key: keyof DayLengthVisibility
-  countKey: "planet" | "dwarf" | "moon"
+  countKey: DayLengthCountKey
   label: string
 }[] = [
   { key: "planets", countKey: "planet", label: "Planets" },
   { key: "dwarfs", countKey: "dwarf", label: "Dwarf planets" },
-  { key: "moons", countKey: "moon", label: "Moons" },
+  { key: "earthMoon", countKey: "earthMoon", label: "The Moon" },
+  { key: "majorMoons", countKey: "majorMoon", label: "Major moons" },
+  { key: "innerMoons", countKey: "innerMoon", label: "Inner moons" },
+  { key: "outerMoons", countKey: "outerMoon", label: "Outer moons" },
+  { key: "dwarfMoons", countKey: "dwarfMoon", label: "Dwarf planet moons" },
 ]
 
 function omittedNote(count: DayLengthKindCount): string | undefined {
@@ -105,7 +110,8 @@ export function DayLengthKindsSidebar({
         expandedHelp={
           <p className="text-xs leading-snug text-sidebar-foreground/80">
             Only worlds with a measured spin are shown. One clock spins every
-            mark.
+            mark. Inner moons stay close to their planet. Outer moons orbit much
+            farther out.
           </p>
         }
       />

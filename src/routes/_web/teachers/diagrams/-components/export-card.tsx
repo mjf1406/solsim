@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router"
 
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Button } from "@/components/ui/button"
 import { useDarkTheme } from "@/hooks/use-dark-theme"
 import { EXPORT_TOPIC_LABEL, type ExportCatalogItem } from "@/lib/export/types"
+import { diskArtNoteForSrc } from "@/lib/solar-system/disk-art-notes"
 
 import { ExportDownloadButton } from "./export-download-button"
 
@@ -25,6 +27,7 @@ export function ExportCard({
 }) {
   const darkTheme = useDarkTheme()
   const symbol = item.id.startsWith("art-symbol-")
+  const artNote = item.artSrc ? diskArtNoteForSrc(item.artSrc) : null
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
       <div
@@ -75,6 +78,7 @@ export function ExportCard({
               ? " · CC BY-SA 4.0"
               : " · CC BY-NC 4.0"}
           </p>
+          <DiskArtNote note={artNote} className="mt-2" />
         </div>
         <div className="mt-auto flex flex-wrap gap-2">
           <ExportDownloadButton

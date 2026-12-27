@@ -33,8 +33,10 @@ import {
   stablePhaseRad,
 } from "@/lib/solar-system/systems/system-time"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
-import { exportFigureStyle } from "@/lib/export/export-appearance"
 import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
+import { diskSrcKeepsRoundClip } from "@/lib/solar-system/placeholders"
 import { cn } from "@/lib/utils"
 
 const ORBIT_STEPS = 72
@@ -77,6 +79,7 @@ type DrawBand = {
 type DrawBody = {
   id: string
   name: string
+  hostKind: "planet" | "dwarf" | null
   cx: number
   cy: number
   diameterPx: number
@@ -560,6 +563,7 @@ export function PlanetarySystemCanvas({
         bodies.push({
           id: hostId,
           name: model.name,
+          hostKind: model.hostKind,
           cx: hostScreen.sx,
           cy: hostScreen.sy,
           diameterPx,
@@ -678,6 +682,7 @@ export function PlanetarySystemCanvas({
         bodies.push({
           id: bodyId,
           name: satellite.name,
+          hostKind: null,
           cx: screen.sx,
           cy: screen.sy,
           diameterPx,
@@ -941,13 +946,18 @@ export function PlanetarySystemCanvas({
         const selected = body.id === selectedBodyId
         const highlighted = highlightIds.has(body.id)
         const dimmed = highlightActive && !selected && !highlighted
+        const roundClip = body.src ? diskSrcKeepsRoundClip(body.src) : true
+        const hostNote = body.hostKind
+          ? fromAboveDiskArtNote(body.name, body.hostKind)
+          : null
         return (
           <div key={body.id}>
             <button
               type="button"
               data-body-id={body.id}
               className={cn(
-                "absolute rounded-full p-0",
+                "absolute p-0",
+                roundClip ? "rounded-full" : null,
                 (selected || highlighted) && "z-10"
               )}
               style={{
@@ -973,7 +983,10 @@ export function PlanetarySystemCanvas({
                   src={body.src}
                   alt=""
                   draggable={false}
-                  className="h-full w-full rounded-full"
+                  className={cn(
+                    "h-full w-full",
+                    roundClip ? "rounded-full" : "object-contain"
+                  )}
                 />
               ) : (
                 <span
@@ -1002,6 +1015,7 @@ export function PlanetarySystemCanvas({
                 }}
               >
                 {body.name}
+                {hostNote ? ` · ${hostNote.badges.join(" · ")}` : ""}
               </span>
             ) : null}
           </div>

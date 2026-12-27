@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { ExternalLink } from "lucide-react"
+
+import { DiskArtBadgeGlossary } from "@/components/solar-system/disk-art-note"
+import { DISK_ART_NOTE_LIST } from "@/lib/solar-system/disk-art-notes"
+
 import { FooterSection } from "../-home-components/footer"
 import { AboutDonateSection } from "./-components/donation"
-import { ExternalLink } from "lucide-react"
 
 export const Route = createFileRoute("/_web/about/")({
   component: AboutPage,
@@ -251,6 +255,26 @@ function AboutPage() {
                 that time.
               </p>
               <p>The rest of the art was created by Claude.</p>
+              <h4 className="font-heading text-base font-semibold tracking-tight text-foreground">
+                How the disks were made
+              </h4>
+              <p>
+                Most disks follow photographs or maps. These drawings needed
+                extra judgment, so the site labels them.
+              </p>
+              <DiskArtBadgeGlossary />
+              <ul className="list-inside list-disc space-y-1 pl-1">
+                {DISK_ART_NOTE_LIST.map((item) => (
+                  <li key={item.src}>
+                    {item.title}: {item.note}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                From-above views use a north-pole drawing when one exists. When
+                a world is shown from the side instead, the site labels that
+                drawing as a side view.
+              </p>
             </div>
 
             <h3 className="font-heading text-lg font-semibold tracking-tight">

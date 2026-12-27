@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
 
+import { DAY_LENGTH_VISIBILITY_DEFAULT } from "@/lib/solar-system/day-length/day-length-model"
 import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 
 import {
@@ -11,15 +12,13 @@ import {
   visibilityFromSearch,
 } from "./-url-search"
 
+const planets = DAY_LENGTH_VISIBILITY_DEFAULT
+
 describe("parseDayLengthRouteSearch", () => {
   it("defaults to planets on and Earth selected", () => {
     const parsed = parseDayLengthRouteSearch({})
     expect(parsed).toEqual({})
-    expect(visibilityFromSearch(parsed)).toEqual({
-      planets: true,
-      dwarfs: false,
-      moons: false,
-    })
+    expect(visibilityFromSearch(parsed)).toEqual(planets)
     expect(dayLengthSortFromSearch(parsed)).toBe("sun")
     expect(
       serializeDayLengthPageSearch({
@@ -33,7 +32,16 @@ describe("parseDayLengthRouteSearch", () => {
   it("round-trips a moon selection with kinds", () => {
     const state = {
       selectedBodyId: "301",
-      visibility: { planets: false, dwarfs: true, moons: true },
+      visibility: {
+        ...planets,
+        planets: false,
+        dwarfs: true,
+        earthMoon: true,
+        majorMoons: true,
+        innerMoons: true,
+        outerMoons: true,
+        dwarfMoons: true,
+      },
       sort: "sun" as const,
     }
     const serialized = serializeDayLengthPageSearch(state)
@@ -62,10 +70,36 @@ describe("parseDayLengthRouteSearch", () => {
     ).toEqual({ moons: "on" })
   })
 
+  it("keeps moons=on as every moon group", () => {
+    expect(
+      visibilityFromSearch(parseDayLengthRouteSearch({ moons: "on" }))
+    ).toEqual({
+      ...planets,
+      earthMoon: true,
+      majorMoons: true,
+      innerMoons: true,
+      outerMoons: true,
+      dwarfMoons: true,
+    })
+  })
+
+  it("round-trips inner moons of the planets", () => {
+    const state = {
+      selectedBodyId: EARTH_CATALOG_ID,
+      visibility: { ...planets, innerMoons: true },
+      sort: "sun" as const,
+    }
+    const serialized = serializeDayLengthPageSearch(state)
+    expect(serialized).toEqual({ inner: "on" })
+    expect(visibilityFromSearch(parseDayLengthRouteSearch(serialized))).toEqual(
+      state.visibility
+    )
+  })
+
   it("keeps a rotation sort and drops the sun default", () => {
     const state = {
       selectedBodyId: EARTH_CATALOG_ID,
-      visibility: { planets: true, dwarfs: false, moons: false },
+      visibility: planets,
       sort: "rotation" as const,
     }
     const serialized = serializeDayLengthPageSearch(state)
@@ -76,14 +110,42 @@ describe("parseDayLengthRouteSearch", () => {
     )
   })
 
-  it("cycles kind presets from the planets default", () => {
-    const planets = { planets: true, dwarfs: false, moons: false }
+  it("cycles planet moon presets and skips dwarf moons while planets are alone", () => {
     expect(dayLengthPresetLabel(planets)).toBe("Planets")
-    const dwarfs = cycleDayLengthVisibility(planets)
-    expect(dwarfs).toEqual({ planets: false, dwarfs: true, moons: false })
+    const moon = cycleDayLengthVisibility(planets)
+    expect(dayLengthPresetLabel(moon)).toBe("Moon")
+    expect(moon.earthMoon).toBe(true)
+    expect(moon.dwarfMoons).toBe(false)
+    const major = cycleDayLengthVisibility(moon)
+    expect(dayLengthPresetLabel(major)).toBe("Major")
+    expect(major.majorMoons).toBe(true)
+    const inner = cycleDayLengthVisibility(major)
+    expect(dayLengthPresetLabel(inner)).toBe("Inner")
+    expect(inner).toEqual({ ...planets, innerMoons: true })
+    const outer = cycleDayLengthVisibility(inner)
+    expect(dayLengthPresetLabel(outer)).toBe("Outer")
+    expect(outer).toEqual({ ...planets, outerMoons: true })
+    const planetMoons = cycleDayLengthVisibility(outer)
+    expect(dayLengthPresetLabel(planetMoons)).toBe("Planet moons")
+    expect(planetMoons.dwarfMoons).toBe(false)
+    expect(planetMoons.outerMoons).toBe(true)
+    const dwarfs = cycleDayLengthVisibility(planetMoons)
+    expect(dwarfs).toEqual({ ...planets, planets: false, dwarfs: true })
     expect(dayLengthPresetLabel(dwarfs)).toBe("Dwarfs")
-    const custom = { planets: true, dwarfs: true, moons: false }
-    expect(dayLengthPresetLabel(custom)).toBe("Custom")
-    expect(cycleDayLengthVisibility(custom)).toEqual(planets)
+    const dwarfMoons = cycleDayLengthVisibility(dwarfs)
+    expect(dayLengthPresetLabel(dwarfMoons)).toBe("Dwarf moons")
+    expect(dwarfMoons.dwarfMoons).toBe(true)
+    expect(dwarfMoons.planets).toBe(false)
+    const custom = { ...planets, dwarfs: true }
+    expect(dayLengthPresetLabel(custom)).toBe("Hosts")
+    expect(cycleDayLengthVisibility(planets)).toEqual(moon)
+    expect(
+      cycleDayLengthVisibility({
+        ...planets,
+        planets: true,
+        innerMoons: true,
+        outerMoons: true,
+      })
+    ).toEqual(planets)
   })
 })

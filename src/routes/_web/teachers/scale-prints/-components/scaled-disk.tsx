@@ -1,4 +1,7 @@
-import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
+import {
+  bodyDiskSrc,
+  diskSrcKeepsRoundClip,
+} from "@/lib/solar-system/placeholders"
 import type { SizeBodyKind } from "@/routes/_app/concepts/size/-data"
 import { cn } from "@/lib/utils"
 
@@ -41,13 +44,14 @@ export function ScaledDisk({
   }
 
   const src = bodyDiskSrc(name, kind)
+  const roundClip = diskSrcKeepsRoundClip(src)
   return (
     <div
-      className={cn("overflow-hidden", className)}
+      className={cn(roundClip ? "overflow-hidden" : null, className)}
       style={{
         width: `${diameterMm}mm`,
         height: `${diameterMm}mm`,
-        borderRadius: "50%",
+        borderRadius: roundClip ? "50%" : undefined,
       }}
       aria-hidden
     >
@@ -55,7 +59,11 @@ export function ScaledDisk({
         src={src}
         alt=""
         draggable={false}
-        className="h-full w-full object-cover"
+        className={
+          roundClip
+            ? "h-full w-full object-cover"
+            : "h-full w-full object-contain"
+        }
       />
     </div>
   )

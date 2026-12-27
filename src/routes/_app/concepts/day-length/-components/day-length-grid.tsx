@@ -6,16 +6,26 @@ import {
   useState,
 } from "react"
 
+import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { dayLengthGridLayout } from "@/lib/solar-system/day-length/day-length-grid-layout"
 import {
   completedSpins,
   formatRotationPeriod,
   spinTurns,
   type DayLengthBody,
+  type DayLengthKind,
 } from "@/lib/solar-system/day-length/day-length-model"
-import { exportFigureStyle } from "@/lib/export/export-appearance"
 import { useExportStageAppearance } from "@/hooks/use-export-stage-appearance"
+import { exportFigureStyle } from "@/lib/export/export-appearance"
+import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
+import { diskSrcKeepsRoundClip } from "@/lib/solar-system/placeholders"
 import { cn } from "@/lib/utils"
+
+function diskKind(kind: DayLengthKind): "planet" | "dwarf" | "moon" {
+  if (kind === "dwarf") return "dwarf"
+  if (kind === "moon") return "moon"
+  return "planet"
+}
 
 type DiskNodes = {
   rotator: HTMLDivElement
@@ -58,6 +68,8 @@ function SpinDisk({
   const rotatorRef = useRef<HTMLDivElement>(null)
   const countRef = useRef<HTMLSpanElement>(null)
   const meta = metaLine(body)
+  const roundClip = diskSrcKeepsRoundClip(body.diskSrc)
+  const artNote = fromAboveDiskArtNote(body.name, diskKind(body.kind))
 
   useEffect(() => {
     const rotator = rotatorRef.current
@@ -68,17 +80,23 @@ function SpinDisk({
   }, [body.id, register])
 
   return (
-    <li className="min-h-0 min-w-0">
+    <li
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col items-center gap-1 rounded-xl px-2 py-2 text-center ring-ring",
+        "hover:bg-muted/70",
+        selected && "bg-primary/10 ring-2 ring-primary",
+        scroll ? "h-auto" : "h-full"
+      )}
+    >
       <button
         type="button"
         data-body-id={body.id}
         aria-pressed={selected}
         onClick={() => onSelect(body.id)}
         className={cn(
-          "flex w-full flex-col items-center gap-1 rounded-xl px-2 py-2 text-center ring-ring outline-none",
-          "hover:bg-muted/70 focus-visible:ring-2",
-          selected && "bg-primary/10 ring-2 ring-primary",
-          scroll ? "h-auto" : "h-full min-h-0"
+          "flex w-full flex-col items-center gap-1 text-center outline-none",
+          "focus-visible:ring-2 focus-visible:ring-ring",
+          scroll ? "h-auto" : "min-h-0 flex-1"
         )}
       >
         <div
@@ -90,7 +108,10 @@ function SpinDisk({
         >
           <div
             className={cn(
-              "relative aspect-square max-w-full overflow-hidden rounded-full bg-muted ring-1 ring-border",
+              "relative aspect-square max-w-full overflow-hidden",
+              roundClip
+                ? "rounded-full bg-muted ring-1 ring-border"
+                : "bg-transparent",
               scroll
                 ? "w-full"
                 : "h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)]"
@@ -101,7 +122,10 @@ function SpinDisk({
                 src={body.diskSrc}
                 alt=""
                 draggable={false}
-                className="size-full object-cover"
+                className={cn(
+                  "size-full",
+                  roundClip ? "object-cover" : "object-contain"
+                )}
               />
               <svg
                 viewBox="0 0 100 100"
@@ -148,6 +172,11 @@ function SpinDisk({
           0 rotations
         </span>
       </button>
+      <DiskArtNote
+        note={artNote}
+        compact
+        className="-mx-2 w-[calc(100%+1rem)] shrink-0 items-center"
+      />
     </li>
   )
 }
@@ -244,7 +273,7 @@ export function DayLengthGrid({
     return (
       <p className="max-w-md text-sm text-muted-foreground">
         No worlds with a measured spin are visible. Turn on planets, dwarf
-        planets, or moons.
+        planets, or a moon group.
       </p>
     )
   }

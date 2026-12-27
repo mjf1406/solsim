@@ -21,7 +21,8 @@ describe("systems URL search", () => {
       debouncedPxPerKmDistance: 0.00042,
       linked: false,
       barycenter: true,
-      orbitModel: "kepler",
+      barycenterDefault: false,
+      orbitModel: "circle",
       compareSlugs: ["mars", "jupiter"],
       compareMode: "concentric",
       rotationEnabled: false,
@@ -32,7 +33,7 @@ describe("systems URL search", () => {
     expect(parsed.body).toBe("earth:craft:iss")
     expect(parsed.linked).toBe(false)
     expect(parsed.barycenter).toBe(true)
-    expect(parsed.orbit_model).toBe("kepler")
+    expect(parsed.orbit_model).toBe("circle")
     expect(parsed.compare).toBe("mars,jupiter")
     expect(parsed.compare_mode).toBe("concentric")
     expect(parsed.spin).toBe(false)
@@ -48,8 +49,7 @@ describe("systems URL search", () => {
     const parsed = parseSystemsRouteSearch({
       compare: "mars,not-a-planet,pluto,mars",
       linked: true,
-      barycenter: false,
-      orbit_model: "circle",
+      orbit_model: "kepler",
       preset: "major",
       k: "hhhhh",
     })
@@ -67,7 +67,8 @@ describe("systems URL search", () => {
       debouncedPxPerKmDistance: 0.01,
       linked: true,
       barycenter: false,
-      orbitModel: "circle",
+      barycenterDefault: false,
+      orbitModel: "kepler",
       compareSlugs: [],
       compareMode: "sideBySide",
       rotationEnabled: true,
@@ -76,9 +77,51 @@ describe("systems URL search", () => {
     expect(defaults.preset).toBeUndefined()
     expect(defaults.linked).toBeUndefined()
     expect(defaults.barycenter).toBeUndefined()
+    expect(defaults.orbit_model).toBeUndefined()
     expect(defaults.compare).toBeUndefined()
     expect(defaults.spin).toBeUndefined()
     expect(defaults.topic).toBeUndefined()
+  })
+
+  it("omits barycenter when it matches a system that defaults it on", () => {
+    const defaults = serializeSystemsPageSearch({
+      selectedBodyId: null,
+      filter: applySatellitePreset("major"),
+      debouncedPxPerKmSize: 0.01,
+      debouncedPxPerKmDistance: 0.01,
+      linked: true,
+      barycenter: true,
+      barycenterDefault: true,
+      orbitModel: "kepler",
+      compareSlugs: [],
+      compareMode: "sideBySide",
+      rotationEnabled: true,
+      revolutionEnabled: true,
+    })
+    expect(defaults.barycenter).toBeUndefined()
+    expect(parseSystemsRouteSearch({}).barycenter).toBeUndefined()
+  })
+
+  it("keeps an explicit barycenter off so a default-on system can hide it", () => {
+    const partial = serializeSystemsPageSearch({
+      selectedBodyId: null,
+      filter: applySatellitePreset("major"),
+      debouncedPxPerKmSize: 0.01,
+      debouncedPxPerKmDistance: 0.01,
+      linked: true,
+      barycenter: false,
+      barycenterDefault: true,
+      orbitModel: "kepler",
+      compareSlugs: [],
+      compareMode: "sideBySide",
+      rotationEnabled: true,
+      revolutionEnabled: true,
+    })
+    expect(partial.barycenter).toBe(false)
+    expect(parseSystemsRouteSearch(partial).barycenter).toBe(false)
+    expect(parseSystemsRouteSearch({ barycenter: false }).barycenter).toBe(
+      false
+    )
   })
 
   it("keeps a known topic and drops an unknown one", () => {
@@ -95,7 +138,8 @@ describe("systems URL search", () => {
       debouncedPxPerKmDistance: 0.01,
       linked: true,
       barycenter: false,
-      orbitModel: "circle",
+      barycenterDefault: false,
+      orbitModel: "kepler",
       compareSlugs: [],
       compareMode: "sideBySide",
       rotationEnabled: true,
