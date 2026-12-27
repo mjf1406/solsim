@@ -46,73 +46,63 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(1)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "This is Earth, but something is wrong. Look at Earth and think about what is wrong. Then click Show the answer."
+      "Look at Earth. What is not right? Think first. Then click Show the answer."
     )
     expect(text).toContain(
-      "In this diagram, Earth has no tilt, but Earth actually does have some tilt! Click next to see what that means."
+      "This diagram shows Earth with no tilt. Earth is actually tilted. Click Next to see what that means."
     )
     expect(step.paragraphs[1]?.reveal).toBe("on-answer")
   })
 
-  it("names axial tilt as the only cause and points at the equator and axis", () => {
+  it("names axial tilt as why Earth has seasons and points at the equator and axis", () => {
     const step = seasonWizardStep(2)
     const text = seasonWizardText(step)
-    expect(text).toContain("only one cause of Earth's seasons and it is its")
     expect(text).toContain("axial tilt")
-    expect(text).toContain("Earth is tilted about 23.4 degrees")
+    expect(text).toContain("about 23.4 degrees")
+    expect(text).toContain("That tilt is why Earth has seasons")
     expect(text).toContain(
-      "The thin white line that goes from left to right across Earth is the equator"
+      "The white line across Earth is the equator. The white line through Earth is the axis."
     )
     expect(text).toContain(
-      "the other white line that goes through Earth is the axis"
+      "Sunlight can hit Earth straight on or at a slant. That is true even with no tilt."
     )
-    expect(text).toContain(
-      "While the axial tilt is the only reason we have seasons, there is another thing that causes the seasons."
-    )
-    expect(text).toContain(
-      "It's important to know that the next thing is a fact of physics and would still be true even if Earth had no axial tilt. Click next to see what it is!"
-    )
+    expect(text).not.toContain("only one cause")
+    expect(text).not.toContain("another thing that causes the seasons")
     expect(text).not.toContain("does the axis (white line) change at all?")
     expect(text).not.toContain("Longer days")
   })
 
-  it("asks why the ray of light has different colors, then names two types of sunlight", () => {
+  it("asks why the ray of light has different colors, then names two kinds of sunlight", () => {
     const step = seasonWizardStep(3)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "Why do you think there are different colors in the ray of light that hits Earth?"
+      "Why are there different colors in the ray of light? Think first. Then click Show the answer."
     )
-    expect(text).toContain("Think first, then click Show the answer.")
     expect(text).toContain(
-      "It's because there are two different types of sunlight that Earth gets! Click next to learn about that!"
+      "Earth gets two kinds of sunlight. Click Next to learn about them."
     )
-    expect(step.paragraphs[1]?.reveal).toBeUndefined()
-    expect(step.paragraphs[2]?.reveal).toBe("on-answer")
+    expect(step.paragraphs[0]?.reveal).toBeUndefined()
+    expect(step.paragraphs[1]?.reveal).toBe("on-answer")
   })
 
   it("asks about the sunlight numbers, then the angle slider", () => {
     const step = seasonWizardStep(4)
     const pictures = seasonWizardText(step)
     expect(pictures).toContain(
-      "Earth gets two types of sunlight: direct and indirect. What do you notice about the numbers between direct and indirect sunlight?"
+      "Earth gets direct sunlight and indirect sunlight. What do you notice about the two numbers? Think first. Then click Show the answer."
     )
-    expect(pictures).toContain("Think first, then click Show the answer.")
     expect(pictures).toContain(
-      "The numbers are bigger in the indirect sunlight diagram! The 174 for indirect sunlight means that the same amount of light is hitting a bigger area in contrast to the 100 for direct sunlight. The reason the area is bigger for indirect sunlight is because the light is hitting the ground at a slant."
+      "The indirect sunlight number is bigger. The same light is spread over a bigger area because it hits the ground at a slant. Click Next to change the angle."
     )
     expect(step.paragraphs[0]?.reveal).toBeUndefined()
-    expect(step.paragraphs[1]?.reveal).toBeUndefined()
-    expect(step.paragraphs[2]?.reveal).toBe("on-answer")
-    expect(step.paragraphs[3]?.reveal).toBe("on-answer")
-    expect(step.paragraphs).toHaveLength(4)
-    expect(pictures).toContain(
-      "On the next page, you can play with the angle to see how it affects the area the light hits! Click next to become the SUUUUUUUUN!"
-    )
+    expect(step.paragraphs[1]?.reveal).toBe("on-answer")
+    expect(step.paragraphs).toHaveLength(2)
     expect(pictures).not.toContain("flashlight")
+    expect(pictures).not.toContain("SUUUUUUUUN")
 
     const play = seasonWizardText(seasonWizardStep(5))
     expect(play).toBe(
-      "You are the sun now! Drag the light to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger? Do you think you can make direct sunlight with a flashlight? What about indirect sunlight? Grab a flashlight and give it a try!"
+      "Drag the light. Watch how the angle changes the size of the lit area. The Sun's light brings heat. What happens to that heat if the light spreads over a bigger area? Try this with a flashlight. Shine it straight down, then tilt it."
     )
   })
 
@@ -120,10 +110,10 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(6)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "This is Earth in June. Take a look at the three rays of light coming from the sun and hitting Earth. Only one of the rays is indirect sunlight, so which one is it? Click the indirect sunlight ray in the diagram."
+      "This is Earth in June. Three rays hit Earth. Only one is indirect sunlight. Click that ray."
     )
     expect(text).toContain(
-      "It's ray C! Do you see how ray C is spread out over a bigger area than rays A and B? That's why it's indirect sunlight!"
+      "Ray C is indirect sunlight. It spreads over a bigger area than rays A and B."
     )
     expect(step.paragraphs[1]?.reveal).toBe("ray-found")
     expect(step.hints).toBeUndefined()
@@ -137,9 +127,7 @@ describe("seasonWizardStep", () => {
   it("asks which hemisphere gets direct sunlight, then confirms the lean", () => {
     const step = seasonWizardStep(7)
     const text = seasonWizardText(step)
-    expect(text).toContain(
-      "Which hemisphere gets direct sunlight in this diagram? Click it!"
-    )
+    expect(text).toContain("Which hemisphere gets direct sunlight? Click it.")
     expect(text).toContain("leans toward the Sun")
     expect(step.paragraphs[0]?.reveal).toBe("june-part")
     expect(step.paragraphs[1]?.reveal).toBe("december-part")
@@ -167,14 +155,12 @@ describe("seasonWizardStep", () => {
   it("asks which color is direct sunlight, then names orange", () => {
     const step = seasonWizardStep(8)
     const text = seasonWizardText(step)
+    expect(text).toContain("Which color is the direct sunlight? Click it.")
     expect(text).toContain(
-      "Take a look at the colors in the ray of light again. Which color is the direct sunlight? Click it!"
+      "Orange is direct sunlight. Blue is indirect sunlight."
     )
     expect(text).toContain(
-      "It's the orange! Orange is direct sunlight and blue is indirect sunlight."
-    )
-    expect(text).toContain(
-      "But why is direct vs. indirect sunlight also a reason we have seasons when we also have axial tilt? Let's learn all about that in the next step!"
+      "The axial tilt and these two kinds of sunlight work together. Click Next to see how."
     )
     expect(text).not.toContain("Move the slider")
     expect(text).not.toContain("tilt is zero")
@@ -188,12 +174,15 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(9)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "This is what June and January would look like if Earth had no axial tilt. With no axial tilt, each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and everywhere in between."
+      "This is June and January if Earth had no axial tilt."
     )
     expect(text).toContain(
-      "Are you starting to get why the axial tilt causes seasons now? If not, let's head to the next step to compare an axial tilt of 0 degrees to 23.4 degrees"
+      "Each place would get the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and everywhere in between."
     )
-    expect(step.paragraphs).toHaveLength(2)
+    expect(text).toContain(
+      "Click Next to compare a tilt of 0 degrees with 23.4 degrees."
+    )
+    expect(step.paragraphs).toHaveLength(3)
     expect(step.paragraphs[0]?.reveal).toBeUndefined()
   })
 
@@ -201,13 +190,21 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(10)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "Watch the orange and blue sunlight shift as Earth's axial tilt goes from 0 degrees to 23.4 degrees! In June, the Northern Hemisphere leans toward the Sun and gets direct sunlight (more heat in one spot = summer), while the Southern Hemisphere gets indirect sunlight (spread-out heat = winter). In January, they trade places!"
+      "Watch the orange and blue sunlight shift as Earth's axial tilt grows from 0 degrees to 23.4 degrees."
     )
     expect(text).toContain(
-      'That\'s how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and axial tilt makes each hemisphere switch between them over the year. In June, the Northern Hemisphere has summer and the Southern Hemisphere has winter. In January, they switch. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.'
+      "In June, the Northern Hemisphere leans toward the Sun. It gets direct sunlight and has summer. The Southern Hemisphere gets indirect sunlight and has winter. In January, they switch."
     )
+    expect(text).toContain(
+      "Direct sunlight puts more heat in one spot. Indirect sunlight spreads that heat over a bigger area, so each spot gets less heat."
+    )
+    expect(text).toContain(
+      "axial tilt makes each hemisphere switch between them during the year."
+    )
+    expect(text).not.toContain("cooler")
+    expect(text).not.toContain("warmer or cooler")
     expect(text).not.toContain("Drag the gold circle")
-    expect(step.paragraphs).toHaveLength(2)
+    expect(step.paragraphs).toHaveLength(3)
     expect(step.paragraphs[0]?.reveal).toBeUndefined()
     expect(step.paragraphs[1]?.reveal).toBeUndefined()
   })
@@ -216,12 +213,15 @@ describe("seasonWizardStep", () => {
     const step = seasonWizardStep(11)
     const text = seasonWizardText(step)
     expect(text).toContain(
-      "In June the north has summer and the south has winter. In January they switch. In March the north has spring and the south has fall. In September they switch. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you."
+      "Earth is still tilted. In March the north pole tips toward you. In September it tips away from you."
     )
     expect(text).toContain(
-      "Neither pole leans toward the Sun, so the strongest orange sunlight hits the equator. Both halves of Earth get the same sunlight. In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch: the north has fall and the south has spring."
+      "Neither pole leans toward the Sun. The strongest sunlight hits the equator. Both halves of Earth get the same sunlight."
     )
-    expect(step.paragraphs).toHaveLength(2)
+    expect(text).toContain(
+      "In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch."
+    )
+    expect(step.paragraphs).toHaveLength(3)
     expect(text).not.toContain("autumn")
   })
 

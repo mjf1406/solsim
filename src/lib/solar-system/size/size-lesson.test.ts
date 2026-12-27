@@ -52,7 +52,7 @@ describe("sizeLesson", () => {
     })
     expect(text).toContain("The Moon is smaller than Earth.")
     expect(text).toContain(
-      "It measures 3,475 kilometers across. This distance, measured through the center from one side to the other, is called its diameter."
+      "It measures 3,475 kilometers across. This distance, measured through the center from one side to the other, is called its diameter. Half of that distance, from the center to the edge, is the radius. The distance around the outside is the circumference."
     )
     expect(text).toContain("Earth is about 3.7 times wider than the Moon.")
     expect(text).toContain(
@@ -225,6 +225,8 @@ describe("sizeLesson", () => {
     const parts = lesson?.paragraphs.flat() ?? []
     expect(parts).toContainEqual({ kind: "keyword", word: "volume" })
     expect(parts).toContainEqual({ kind: "keyword", word: "diameter" })
+    expect(parts).toContainEqual({ kind: "keyword", word: "radius" })
+    expect(parts).toContainEqual({ kind: "keyword", word: "circumference" })
     expect(parts).toContainEqual({ kind: "length", km: 1_391_400 })
     expect(spokenStudentLength(1_391_400, "metric")).toBe(
       "One million three hundred ninety-one thousand four hundred kilometers"
@@ -355,6 +357,8 @@ describe("size lesson across the catalogs", () => {
       const text = sizeLessonText(lesson!)
       expect(text, body.name).not.toMatch(/undefined|NaN|\bnull\b/)
       expect(text, body.name).toContain("called its diameter")
+      expect(text, body.name).toContain("is the radius")
+      expect(text, body.name).toContain("is the circumference")
       expect(text, body.name).toContain(SIZE_LESSON_SCREEN)
       expect(text.toLowerCase(), body.name).not.toContain("mass")
       expect(text, body.name).not.toContain(" km³")

@@ -72,7 +72,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "This is Earth, but something is wrong. Look at Earth and think about what is wrong. Then click Show the answer.",
+            text: "Look at Earth. What is not right? Think first. Then click Show the answer.",
           },
         ],
       },
@@ -81,7 +81,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "In this diagram, Earth has no tilt, but Earth actually does have some tilt! Click next to see what that means.",
+            text: "This diagram shows Earth with no tilt. Earth is actually tilted. Click Next to see what that means.",
           },
         ],
       },
@@ -95,12 +95,12 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "There is only one cause of Earth's seasons and it is its ",
+            text: "Earth's ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ". Earth is tilted about 23.4 degrees. The thin white line that goes from left to right across Earth is the equator and the other white line that goes through Earth is the axis.",
+            text: " is about 23.4 degrees. That tilt is why Earth has seasons.",
           },
         ],
       },
@@ -108,17 +108,15 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "While the ",
+            text: "The white line across Earth is the equator. The white line through Earth is the axis.",
           },
-          { kind: "keyword", word: "axial tilt" },
+        ],
+      },
+      {
+        pieces: [
           {
             kind: "text",
-            text: " is the only reason we have seasons, there is another thing that causes the seasons. It's important to know that the next thing is a fact of physics and would still be true even if Earth had no ",
-          },
-          { kind: "keyword", word: "axial tilt" },
-          {
-            kind: "text",
-            text: ". Click next to see what it is!",
+            text: "Sunlight can hit Earth straight on or at a slant. That is true even with no tilt. Click Next to see it.",
           },
         ],
       },
@@ -132,15 +130,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Why do you think there are different colors in the ray of light that hits Earth?",
-          },
-        ],
-      },
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Think first, then click Show the answer.",
+            text: "Why are there different colors in the ray of light? Think first. Then click Show the answer.",
           },
         ],
       },
@@ -149,7 +139,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "It's because there are two different types of sunlight that Earth gets! Click next to learn about that!",
+            text: "Earth gets two kinds of sunlight. Click Next to learn about them.",
           },
         ],
       },
@@ -163,15 +153,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Earth gets two types of sunlight: direct and indirect. What do you notice about the numbers between direct and indirect sunlight?",
-          },
-        ],
-      },
-      {
-        pieces: [
-          {
-            kind: "text",
-            text: "Think first, then click Show the answer.",
+            text: "Earth gets direct sunlight and indirect sunlight. What do you notice about the two numbers? Think first. Then click Show the answer.",
           },
         ],
       },
@@ -180,16 +162,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "The numbers are bigger in the indirect sunlight diagram! The 174 for indirect sunlight means that the same amount of light is hitting a bigger area in contrast to the 100 for direct sunlight. The reason the area is bigger for indirect sunlight is because the light is hitting the ground at a slant.",
-          },
-        ],
-      },
-      {
-        reveal: "on-answer",
-        pieces: [
-          {
-            kind: "text",
-            text: "On the next page, you can play with the angle to see how it affects the area the light hits! Click next to become the SUUUUUUUUN!",
+            text: "The indirect sunlight number is bigger. The same light is spread over a bigger area because it hits the ground at a slant. Click Next to change the angle.",
           },
         ],
       },
@@ -203,7 +176,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "You are the sun now! Drag the light to see how the angle affects the area's size. While doing that, think about this: the sun's light gives heat to Earth, right? So how does that heat change if the area the light hits is bigger?",
+            text: "Drag the light. Watch how the angle changes the size of the lit area.",
           },
         ],
       },
@@ -211,7 +184,15 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Do you think you can make direct sunlight with a flashlight? What about indirect sunlight? Grab a flashlight and give it a try!",
+            text: "The Sun's light brings heat. What happens to that heat if the light spreads over a bigger area?",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "Try this with a flashlight. Shine it straight down, then tilt it.",
           },
         ],
       },
@@ -225,7 +206,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "This is Earth in June. Take a look at the three rays of light coming from the sun and hitting Earth. Only one of the rays is indirect sunlight, so which one is it? Click the indirect sunlight ray in the diagram.",
+            text: "This is Earth in June. Three rays hit Earth. Only one is indirect sunlight. Click that ray.",
           },
         ],
       },
@@ -234,7 +215,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "It's ray C! Do you see how ray C is spread out over a bigger area than rays A and B? That's why it's indirect sunlight!",
+            text: "Ray C is indirect sunlight. It spreads over a bigger area than rays A and B.",
           },
         ],
       },
@@ -249,7 +230,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Which hemisphere gets direct sunlight in this diagram? Click it!",
+            text: "Which hemisphere gets direct sunlight? Click it.",
           },
         ],
       },
@@ -258,7 +239,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Which hemisphere gets direct sunlight in this diagram? Click it!",
+            text: "Which hemisphere gets direct sunlight? Click it.",
           },
         ],
       },
@@ -281,7 +262,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Take a look at the colors in the ray of light again. Which color is the direct sunlight? Click it!",
+            text: "Which color is the direct sunlight? Click it.",
           },
         ],
       },
@@ -290,7 +271,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "It's the orange! Orange is direct sunlight and blue is indirect sunlight.",
+            text: "Orange is direct sunlight. Blue is indirect sunlight.",
           },
         ],
       },
@@ -299,12 +280,12 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "But why is direct vs. indirect sunlight also a reason we have seasons when we also have ",
+            text: "The ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: "? Let's learn all about that in the next step!",
+            text: " and these two kinds of sunlight work together. Click Next to see how.",
           },
         ],
       },
@@ -318,17 +299,12 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "This is what June and January would look like if Earth had no ",
+            text: "This is June and January if Earth had no ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ". With no ",
-          },
-          { kind: "keyword", word: "axial tilt" },
-          {
-            kind: "text",
-            text: ", each place would keep the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and everywhere in between.",
+            text: ".",
           },
         ],
       },
@@ -336,17 +312,15 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Are you starting to get why the ",
+            text: "Each place would get the same sunlight all year. There would be no seasons. That is true at the equator, at the poles, and everywhere in between.",
           },
-          { kind: "keyword", word: "axial tilt" },
+        ],
+      },
+      {
+        pieces: [
           {
             kind: "text",
-            text: " causes seasons now? If not, let's head to the next step to compare an ",
-          },
-          { kind: "keyword", word: "axial tilt" },
-          {
-            kind: "text",
-            text: " of 0 degrees to 23.4 degrees",
+            text: "Click Next to compare a tilt of 0 degrees with 23.4 degrees.",
           },
         ],
       },
@@ -365,7 +339,7 @@ const STEPS: SeasonWizardStep[] = [
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: " goes from 0 degrees to 23.4 degrees! In June, the Northern Hemisphere leans toward the Sun and gets direct sunlight (more heat in one spot = summer), while the Southern Hemisphere gets indirect sunlight (spread-out heat = winter). In January, they trade places!",
+            text: " grows from 0 degrees to 23.4 degrees.",
           },
         ],
       },
@@ -373,12 +347,20 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "That's how both pieces work together: direct vs. indirect sunlight makes places warmer or cooler, and ",
+            text: "In June, the Northern Hemisphere leans toward the Sun. It gets direct sunlight and has summer. The Southern Hemisphere gets indirect sunlight and has winter. In January, they switch.",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "Direct sunlight puts more heat in one spot. Indirect sunlight spreads that heat over a bigger area, so each spot gets less heat. Earth's ",
           },
           { kind: "keyword", word: "axial tilt" },
           {
             kind: "text",
-            text: ' makes each hemisphere switch between them over the year. In June, the Northern Hemisphere has summer and the Southern Hemisphere has winter. In January, they switch. Click next to see spring and fall! Click "Watch again" if you want to see the tilt change one more time.',
+            text: " makes each hemisphere switch between them during the year.",
           },
         ],
       },
@@ -392,7 +374,7 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "In June the north has summer and the south has winter. In January they switch. In March the north has spring and the south has fall. In September they switch. Earth is still tilted. In March the north pole tips toward you. In September the north pole tips away from you.",
+            text: "Earth is still tilted. In March the north pole tips toward you. In September it tips away from you.",
           },
         ],
       },
@@ -400,7 +382,15 @@ const STEPS: SeasonWizardStep[] = [
         pieces: [
           {
             kind: "text",
-            text: "Neither pole leans toward the Sun, so the strongest orange sunlight hits the equator. Both halves of Earth get the same sunlight. In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch: the north has fall and the south has spring.",
+            text: "Neither pole leans toward the Sun. The strongest sunlight hits the equator. Both halves of Earth get the same sunlight.",
+          },
+        ],
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: "In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall. In September, they switch.",
           },
         ],
       },

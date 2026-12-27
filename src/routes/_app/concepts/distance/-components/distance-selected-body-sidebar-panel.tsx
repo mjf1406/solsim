@@ -8,6 +8,7 @@ import {
   Scan,
 } from "lucide-react"
 
+import { EducationDiagramFigure } from "@/components/solar-system/body-diameter-stats-section"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -77,7 +78,7 @@ const ORBIT_KEYWORD_POPOVER_PROPS = {
   side: "bottom" as const,
   align: "start" as const,
   className:
-    "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm max-w-xs",
+    "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm",
 }
 
 export function SidebarStatsDataCollapsible({
@@ -885,6 +886,11 @@ function SemiMajorAxisExplainer() {
       <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
         Semi-major axis
       </h3>
+      <EducationDiagramFigure
+        src="/assets/education/semi-major-axis.svg"
+        alt="Diagram of an elliptical orbit showing the semi-major axis as half of the longest diameter"
+        caption="Visual explanation of the semi-major axis as half of the longest diameter of an elliptical orbit."
+      />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         For an elliptical orbit, the semi-major axis is half of the longest
         diameter of the ellipse. It is usually written as{" "}
@@ -905,6 +911,11 @@ function PerihelionExplainer() {
       <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
         Perihelion
       </h3>
+      <EducationDiagramFigure
+        src="/assets/education/perihelion.svg"
+        alt="Diagram of an orbit around the Sun marking perihelion as the closest point"
+        caption="Visual explanation of perihelion as the closest point in an orbit around the Sun."
+      />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         <strong>Perihelion</strong> is periapsis for an orbit around the Sun:
         the closest the object gets to the Sun along its path.
@@ -923,6 +934,11 @@ function PeriapsisExplainer() {
       <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
         Periapsis
       </h3>
+      <EducationDiagramFigure
+        src="/assets/education/periapsis.svg"
+        alt="Diagram of an orbit around a planet marking periapsis as the closest point"
+        caption="Visual explanation of periapsis as the closest point in an orbit around a body that is not the Sun."
+      />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         <strong>Periapsis</strong> is the closest point in an orbit around a
         planet, dwarf planet, or other body that is not the Sun.
@@ -941,6 +957,11 @@ function ApoapsisExplainer() {
       <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
         Apoapsis
       </h3>
+      <EducationDiagramFigure
+        src="/assets/education/apoapsis.svg"
+        alt="Diagram of an orbit around a planet marking apoapsis as the farthest point"
+        caption="Visual explanation of apoapsis as the farthest point in an orbit around a body that is not the Sun."
+      />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         <strong>Apoapsis</strong> is the farthest point in an orbit around a
         planet, dwarf planet, or other body that is not the Sun.
@@ -959,6 +980,11 @@ function AphelionExplainer() {
       <h3 className="font-heading text-sm font-semibold text-sidebar-foreground">
         Aphelion
       </h3>
+      <EducationDiagramFigure
+        src="/assets/education/aphelion.svg"
+        alt="Diagram of an orbit around the Sun marking aphelion as the farthest point"
+        caption="Visual explanation of aphelion as the farthest point in an orbit around the Sun."
+      />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         <strong>Aphelion</strong> is apoapsis for an orbit around the Sun: the
         farthest the object gets from the Sun along its path.

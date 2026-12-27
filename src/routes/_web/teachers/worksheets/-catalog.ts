@@ -31,7 +31,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
           },
           {
             catalogId: "art-diameter",
-            caption: "A diameter is the width across a circle.",
+            caption: "Radius and diameter of a planet, shown on Earth.",
             heightMm: 34,
           },
         ],

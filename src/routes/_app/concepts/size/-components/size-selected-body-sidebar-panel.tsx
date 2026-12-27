@@ -27,7 +27,9 @@ import {
   type ReadingUnitSystem,
 } from "@/components/reading/reading-number-button"
 import {
+  CircumferenceExplainerSection,
   DiameterExplainerSection,
+  RadiusExplainerSection,
   VolumeExplainerSection,
 } from "@/components/solar-system/body-diameter-stats-section"
 import { spokenNumberEnUsFromEnUsDisplay } from "@/lib/reading/spoken-number-en-us"
@@ -71,6 +73,51 @@ const QUICK_PICK_NAMES = ["Sun", "Earth", "Moon", "Jupiter", "Saturn"] as const
 
 const READING_POPOVER_CLASS =
   "border border-sidebar-border bg-sidebar/95 text-sidebar-foreground backdrop-blur-sm"
+
+const SIZE_KEYWORD_POPOVER_PROPS = {
+  side: "bottom" as const,
+  align: "start" as const,
+  className: READING_POPOVER_CLASS,
+}
+
+type SizeLessonKeyword = Extract<LessonPiece, { kind: "keyword" }>["word"]
+
+function sizeKeywordExplainer(word: SizeLessonKeyword) {
+  switch (word) {
+    case "diameter":
+      return <DiameterExplainerSection />
+    case "radius":
+      return <RadiusExplainerSection />
+    case "circumference":
+      return <CircumferenceExplainerSection />
+    case "volume":
+    case "Volume":
+      return <VolumeExplainerSection />
+  }
+}
+
+function MeasurementLabel({ label }: { label: string }) {
+  const word =
+    label === "Diameter"
+      ? "diameter"
+      : label === "Radius"
+        ? "radius"
+        : label === "Circumference"
+          ? "circumference"
+          : label === "Volume"
+            ? "volume"
+            : null
+  if (word == null) return label
+  return (
+    <ReadingKeyword
+      variant="inline"
+      popoverContent={sizeKeywordExplainer(word)}
+      popoverContentProps={SIZE_KEYWORD_POPOVER_PROPS}
+    >
+      {label}
+    </ReadingKeyword>
+  )
+}
 
 type SelectedBodySidebarProps = {
   model: SizePageModel
@@ -269,7 +316,9 @@ export const SizeSelectedBodySidebarContent = memo(
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm text-sidebar-foreground/90">
             {measurements.map((row) => (
               <Fragment key={row.label}>
-                <dt className="text-sidebar-foreground/60">{row.label}</dt>
+                <dt className="text-sidebar-foreground/60">
+                  <MeasurementLabel label={row.label} />
+                </dt>
                 <dd className="min-w-0 text-right font-medium text-sidebar-foreground">
                   <ReadingNumberButton
                     spoken={row.spoken}
@@ -517,18 +566,8 @@ function LessonPartView({
     return (
       <ReadingKeyword
         variant="inline"
-        popoverContent={
-          part.word === "diameter" ? (
-            <DiameterExplainerSection />
-          ) : (
-            <VolumeExplainerSection />
-          )
-        }
-        popoverContentProps={{
-          side: "bottom",
-          align: "start",
-          className: READING_POPOVER_CLASS,
-        }}
+        popoverContent={sizeKeywordExplainer(part.word)}
+        popoverContentProps={SIZE_KEYWORD_POPOVER_PROPS}
       >
         {part.word}
       </ReadingKeyword>

@@ -481,6 +481,49 @@ function PixelWidthReadingExplainerSection({
   )
 }
 
+export const RADIUS_DIAMETER_DIAGRAM_SRC =
+  "/assets/education/radius-diameter.svg"
+export const VOLUME_DIAGRAM_SRC = "/assets/education/volume.svg"
+export const CIRCUMFERENCE_DIAGRAM_SRC = "/assets/education/circumference.svg"
+
+export function EducationDiagramFigure({
+  src,
+  alt,
+  caption,
+}: {
+  src: string
+  alt: string
+  caption: string
+}) {
+  return (
+    <figure className="mt-2">
+      <img
+        src={src}
+        alt={alt}
+        className="mx-auto h-auto w-full max-w-[240px] rounded-md"
+      />
+      <figcaption className="sr-only">{caption}</figcaption>
+    </figure>
+  )
+}
+
+function MathnasiumLink({ href, label }: { href: string; label: string }) {
+  return (
+    <p className="mt-2">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
+      >
+        {label}
+        <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
+        <span className="sr-only">(opens in new tab)</span>
+      </a>
+    </p>
+  )
+}
+
 export function DiameterExplainerSection() {
   return (
     <section
@@ -493,70 +536,79 @@ export function DiameterExplainerSection() {
       >
         Diameter
       </h3>
-      <figure className="mt-2">
-        <img
-          src="/assets/education/diameter.svg"
-          alt="Diagram showing a circle with a line passing through its center from one edge to the other, illustrating diameter"
-          className="mx-auto h-auto w-full max-w-[200px] rounded-md"
-        />
-        <figcaption className="sr-only">
-          Visual explanation of diameter as distance across a circle through the
-          center.
-        </figcaption>
-      </figure>
+      <EducationDiagramFigure
+        src={RADIUS_DIAMETER_DIAGRAM_SRC}
+        alt="Cutaway of Earth showing the radius from the center to the surface and the diameter straight through the planet"
+        caption="Visual explanation of diameter as the distance straight through Earth, and radius as the distance from the center to the surface."
+      />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        The distance across a circle. The orange line with the arrows is the
-        diameter.
+        The diameter is the distance straight through a round object, from one
+        side to the other. It passes through the center. The diameter is twice
+        the radius.
       </p>
-      <p className="mt-2">
-        <a
-          href="https://www.mathnasium.com/math-terms/diameter"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
-        >
-          Mathnasium — Diameter
-          <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
-          <span className="sr-only">(opens in new tab)</span>
-        </a>
-      </p>
+      <MathnasiumLink
+        href="https://www.mathnasium.com/math-terms/diameter"
+        label="Mathnasium — Diameter"
+      />
     </section>
   )
 }
 
-/** Drop the finished drawing at this path. Until then, the frame stays empty. */
-export const VOLUME_DIAGRAM_SRC = "/assets/education/volume.svg"
-
-function DiagramSpot({ src, alt }: { src: string; alt: string }) {
-  const [ready, setReady] = useState(false)
-  const [missing, setMissing] = useState(false)
-
+export function RadiusExplainerSection() {
   return (
-    <figure className="mt-2">
-      {missing ? (
-        <div
-          className="mx-auto flex h-28 w-full max-w-[200px] items-center justify-center rounded-md border border-dashed border-sidebar-border px-3 text-center text-xs leading-snug text-sidebar-foreground/60"
-          role="img"
-          aria-label={alt}
-        >
-          Volume diagram goes here
-        </div>
-      ) : (
-        <img
-          src={src}
-          alt={alt}
-          className={cn(
-            "mx-auto h-auto w-full max-w-[200px] rounded-md",
-            !ready && "h-28"
-          )}
-          onLoad={() => setReady(true)}
-          onError={() => setMissing(true)}
-        />
-      )}
-      <figcaption className="sr-only">
-        Visual explanation of volume as the space inside an object.
-      </figcaption>
-    </figure>
+    <section
+      aria-labelledby="radius-explainer-heading"
+      className="rounded-xl px-0.5 py-0.5"
+    >
+      <h3
+        id="radius-explainer-heading"
+        className="font-heading text-sm font-semibold text-sidebar-foreground"
+      >
+        Radius
+      </h3>
+      <EducationDiagramFigure
+        src={RADIUS_DIAMETER_DIAGRAM_SRC}
+        alt="Cutaway of Earth showing the radius from the center to the surface and the diameter straight through the planet"
+        caption="Visual explanation of radius as the distance from the center of Earth to the surface."
+      />
+      <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
+        The radius is the distance from the center of a round object to the
+        edge. It is half of the diameter.
+      </p>
+      <MathnasiumLink
+        href="https://www.mathnasium.com/math-terms/radius"
+        label="Mathnasium — Radius"
+      />
+    </section>
+  )
+}
+
+export function CircumferenceExplainerSection() {
+  return (
+    <section
+      aria-labelledby="circumference-explainer-heading"
+      className="rounded-xl px-0.5 py-0.5"
+    >
+      <h3
+        id="circumference-explainer-heading"
+        className="font-heading text-sm font-semibold text-sidebar-foreground"
+      >
+        Circumference
+      </h3>
+      <EducationDiagramFigure
+        src={CIRCUMFERENCE_DIAGRAM_SRC}
+        alt="Diagram of Earth with a line around the outside showing circumference"
+        caption="Visual explanation of circumference as the distance around the outside of a round object."
+      />
+      <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
+        The circumference is the distance around the outside of a round object.
+        A bigger circumference means a wider object.
+      </p>
+      <MathnasiumLink
+        href="https://www.mathnasium.com/math-terms/circumference"
+        label="Mathnasium — Circumference"
+      />
+    </section>
   )
 }
 
@@ -572,26 +624,19 @@ export function VolumeExplainerSection() {
       >
         Volume
       </h3>
-      <DiagramSpot
+      <EducationDiagramFigure
         src={VOLUME_DIAGRAM_SRC}
         alt="Diagram showing volume as the space inside a sphere"
+        caption="Visual explanation of volume as the space inside an object."
       />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         Volume is the space inside an object. A bigger volume means more room
         inside.
       </p>
-      <p className="mt-2">
-        <a
-          href="https://www.mathnasium.com/math-terms/volume"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
-        >
-          Mathnasium — Volume
-          <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
-          <span className="sr-only">(opens in new tab)</span>
-        </a>
-      </p>
+      <MathnasiumLink
+        href="https://www.mathnasium.com/math-terms/volume"
+        label="Mathnasium — Volume"
+      />
     </section>
   )
 }

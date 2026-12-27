@@ -41,7 +41,10 @@ export type LessonPiece =
   | { kind: "text"; text: string }
   | { kind: "length"; km: number }
   | { kind: "count"; text: string }
-  | { kind: "keyword"; word: "diameter" | "volume" | "Volume" }
+  | {
+      kind: "keyword"
+      word: "diameter" | "radius" | "circumference" | "volume" | "Volume"
+    }
 
 /** Which body the lineup sentence uses as the ruler. */
 export type SizeLessonLineupRuler = "compare" | "subject"
@@ -399,6 +402,10 @@ export function sizeLesson(input: SizeLessonInput): SizeLesson | null {
       " across. This distance, measured through the center from one side to the other, is called its "
     ),
     { kind: "keyword", word: "diameter" },
+    text(". Half of that distance, from the center to the edge, is the "),
+    { kind: "keyword", word: "radius" },
+    text(". The distance around the outside is the "),
+    { kind: "keyword", word: "circumference" },
     text("."),
   ]
 
