@@ -57,13 +57,10 @@ const PLANET_DISK_NAMES = new Set([
   "Neptune",
 ])
 
-/**
- * Dwarf-planet side art. Pluto files live under `planets/` even though Pluto
- * is catalogued as a dwarf.
- */
+/** Dwarf-planet side art under `public/assets/dwarf-planets/`. */
 const DWARF_DISK_SRC: Record<string, string> = {
   Ceres: `${DWARF_PLANETS_BASE}/Ceres.svg`,
-  Pluto: `${PLANETS_BASE}/Pluto.svg`,
+  Pluto: `${DWARF_PLANETS_BASE}/Pluto.svg`,
   Haumea: `${DWARF_PLANETS_BASE}/Haumea.svg`,
   Makemake: `${DWARF_PLANETS_BASE}/Makemake.svg`,
   Eris: `${DWARF_PLANETS_BASE}/Eris.svg`,
@@ -122,7 +119,7 @@ export const URANUS_NORTH_POLE_SRC = `${PLANETS_BASE}/Uranus_north-pole.svg`
 export const NEPTUNE_NORTH_POLE_SRC = `${PLANETS_BASE}/Neptune_north-pole.svg`
 
 /** Pluto disk seen from above the north pole, for top-down and spin views. */
-export const PLUTO_NORTH_POLE_SRC = `${PLANETS_BASE}/Pluto_north-pole.svg`
+export const PLUTO_NORTH_POLE_SRC = `${DWARF_PLANETS_BASE}/Pluto_north-pole.svg`
 
 /** Ceres disk seen from above the north pole, for top-down and spin views. */
 export const CERES_NORTH_POLE_SRC = `${DWARF_PLANETS_BASE}/Ceres_north-pole.svg`

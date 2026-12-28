@@ -60,11 +60,11 @@ const ART_DISKS: Array<{ id: string; title: string; src: string }> = [
     title: "Neptune, north pole",
     src: "/assets/planets/Neptune_north-pole.svg",
   },
-  { id: "art-pluto", title: "Pluto", src: "/assets/planets/Pluto.svg" },
+  { id: "art-pluto", title: "Pluto", src: "/assets/dwarf-planets/Pluto.svg" },
   {
     id: "art-pluto-north-pole",
     title: "Pluto, north pole",
-    src: "/assets/planets/Pluto_north-pole.svg",
+    src: "/assets/dwarf-planets/Pluto_north-pole.svg",
   },
   { id: "art-ceres", title: "Ceres", src: "/assets/dwarf-planets/Ceres.svg" },
   {

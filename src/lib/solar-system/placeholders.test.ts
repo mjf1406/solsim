@@ -40,7 +40,9 @@ describe("bodyDiskSrc", () => {
     expect(bodyDiskSrc("Ceres", "dwarf")).toBe(
       "/assets/dwarf-planets/Ceres.svg"
     )
-    expect(bodyDiskSrc("Pluto", "dwarf")).toBe("/assets/planets/Pluto.svg")
+    expect(bodyDiskSrc("Pluto", "dwarf")).toBe(
+      "/assets/dwarf-planets/Pluto.svg"
+    )
     expect(bodyDiskSrc("Haumea", "dwarf")).toBe(
       "/assets/dwarf-planets/Haumea.svg"
     )
@@ -75,7 +77,9 @@ describe("bodyDiskSrc", () => {
     expect(NEPTUNE_NORTH_POLE_SRC).toBe(
       "/assets/planets/Neptune_north-pole.svg"
     )
-    expect(PLUTO_NORTH_POLE_SRC).toBe("/assets/planets/Pluto_north-pole.svg")
+    expect(PLUTO_NORTH_POLE_SRC).toBe(
+      "/assets/dwarf-planets/Pluto_north-pole.svg"
+    )
     expect(CERES_NORTH_POLE_SRC).toBe(
       "/assets/dwarf-planets/Ceres_north-pole.svg"
     )

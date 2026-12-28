@@ -138,7 +138,7 @@ describe("buildDayLengthModel", () => {
       "/assets/dwarf-planets/Ceres_north-pole.svg"
     )
     expect(model.bodies.find((item) => item.name === "Pluto")?.diskSrc).toBe(
-      "/assets/planets/Pluto_north-pole.svg"
+      "/assets/dwarf-planets/Pluto_north-pole.svg"
     )
     expect(model.bodies.find((item) => item.name === "Haumea")?.diskSrc).toBe(
       "/assets/dwarf-planets/Haumea_north-pole.svg"

@@ -87,7 +87,7 @@ const NOTES_BY_SRC: Record<string, DiskArtNote> = {
     badges: ["Partial"],
     note: "Coastlines come from real map data, but the ice and terrain colouring follow a 3D rendering, not a photograph.",
   },
-  "/assets/planets/Pluto_north-pole.svg": {
+  "/assets/dwarf-planets/Pluto_north-pole.svg": {
     badges: ["Partial"],
     note: "Derived from real imagery, but with unseen areas filled in and features hand-placed.",
   },
@@ -149,8 +149,8 @@ export const DISK_ART_NOTE_LIST: ReadonlyArray<{
   },
   {
     title: "Pluto, north pole",
-    src: "/assets/planets/Pluto_north-pole.svg",
-    note: NOTES_BY_SRC["/assets/planets/Pluto_north-pole.svg"]!.note,
+    src: "/assets/dwarf-planets/Pluto_north-pole.svg",
+    note: NOTES_BY_SRC["/assets/dwarf-planets/Pluto_north-pole.svg"]!.note,
   },
   {
     title: "Ceres, north pole",
