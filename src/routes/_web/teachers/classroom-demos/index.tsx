@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { SourcesList } from "@/components/citations/sources-list"
 import { Button } from "@/components/ui/button"
+import { DAY_AND_NIGHT_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/day-and-night/-url-search"
+import { ECLIPSES_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/eclipses/-url-search"
+import { MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/moon-phases/-url-search"
 import { SEASONS_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/seasons/-url-search"
 
 import { FooterSection } from "../../-home-components/footer"
@@ -22,19 +25,53 @@ function ClassroomDemosPage() {
             Classroom demos
           </h1>
           <p className="max-w-2xl leading-relaxed text-muted-foreground">
-            Short setups you can run in class before or after the seasons
-            lesson. Both demos keep the distance the same and change only the
-            angle.
+            Short setups you can run in class before or after the Earth, Sun,
+            and Moon lessons. Use a lamp as the Sun. Never look at the lamp, and
+            never look at the real Sun without certified eclipse glasses.
           </p>
-          <Button asChild>
-            <Link
-              to="/lessons/seasons"
-              search={SEASONS_LESSON_DEFAULT_LINK_SEARCH}
-            >
-              Open the seasons lesson
-            </Link>
-          </Button>
         </header>
+
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">
+              Day and night: a spinning Earth
+            </h2>
+            <p className="max-w-2xl leading-relaxed text-muted-foreground">
+              The Sun lights one half of Earth. Earth spins west to east, so a
+              place moves from day into night.
+            </p>
+            <Button asChild>
+              <Link
+                to="/lessons/day-and-night"
+                search={DAY_AND_NIGHT_LESSON_DEFAULT_LINK_SEARCH}
+              >
+                Open the day and night lesson
+              </Link>
+            </Button>
+          </div>
+
+          <DemoCard
+            title="Lamp, globe, and a sticky-note pin"
+            materials={[
+              "One lamp with the shade removed, used as the Sun",
+              "A globe or a ball",
+              "A sticky note to mark one place",
+            ]}
+            safety="Keep the lamp on a stable table. Students do not look at the bulb. An adult turns the lamp on and off."
+            steps={[
+              "Darken the room enough that the lit half of the globe is easy to see.",
+              "Put the sticky note on the globe. Turn the globe until the note is on the lit half. That place has day.",
+              "Look down from above the North Pole. Turn the globe counterclockwise, from west to east, until the note moves into the dark half. That place has night.",
+              "Keep turning. Watch the note come back into the light on the east side, then leave on the west side.",
+            ]}
+            prompts={[
+              "Which half of the globe is lit?",
+              "Which way did you turn the globe, west to east or east to west?",
+              "Did the note enter the light from the east or from the west?",
+            ]}
+            takeaway="The lamp lights one half. As the globe spins west to east, the note moves from day into night. The Sun appears to rise in the east because Earth is turning that way."
+          />
+        </section>
 
         <section className="space-y-6">
           <div className="space-y-2">
@@ -47,6 +84,14 @@ function ClassroomDemosPage() {
               tilt changes that angle through the year. Distance from the Sun
               does not.
             </p>
+            <Button asChild>
+              <Link
+                to="/lessons/seasons"
+                search={SEASONS_LESSON_DEFAULT_LINK_SEARCH}
+              >
+                Open the seasons lesson
+              </Link>
+            </Button>
           </div>
 
           <DemoCard
@@ -92,12 +137,104 @@ function ClassroomDemosPage() {
           />
         </section>
 
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">
+              Moon phases: a ball in the lamp light
+            </h2>
+            <p className="max-w-2xl leading-relaxed text-muted-foreground">
+              The Moon stays a sphere. Students see more or less of the half
+              that the lamp lights as they turn in place.
+            </p>
+            <Button asChild>
+              <Link
+                to="/lessons/moon-phases"
+                search={MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH}
+              >
+                Open the moon phases lesson
+              </Link>
+            </Button>
+          </div>
+
+          <DemoCard
+            title="Lamp and a foam ball on a pencil"
+            materials={[
+              "One lamp with the shade removed, used as the Sun",
+              "A white foam ball on a pencil, used as the Moon",
+            ]}
+            safety="Keep the lamp on a stable table. Students do not look at the bulb. An adult turns the lamp on and off."
+            steps={[
+              "Darken the room. Place the lamp on a table.",
+              "Each student holds the ball at arm's length, a little above eye level so their head's shadow does not cover the ball.",
+              "The student turns slowly in place and watches the lit part of the ball change.",
+              "Stop at a thin crescent, a half-lit ball, a nearly full ball, and a dark ball facing the lamp.",
+            ]}
+            prompts={[
+              "Does the ball change shape, or does the lit part you can see change?",
+              "When the ball is between you and the lamp, how much of the near side is lit?",
+              "When the lamp is behind you, how much of the near side is lit?",
+            ]}
+            takeaway="The ball is always round. You see more or less of the half lit by the lamp. That changing view is a moon phase."
+          />
+        </section>
+
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">
+              Eclipses: lining up the shadows
+            </h2>
+            <p className="max-w-2xl leading-relaxed text-muted-foreground">
+              A solar eclipse happens when the Moon's shadow falls on Earth. A
+              lunar eclipse happens when Earth's shadow falls on the Moon. Most
+              months the shadows miss, because the Moon's path is tilted.
+            </p>
+            <Button asChild>
+              <Link
+                to="/lessons/eclipses"
+                search={ECLIPSES_LESSON_DEFAULT_LINK_SEARCH}
+              >
+                Open the eclipses lesson
+              </Link>
+            </Button>
+          </div>
+
+          <DemoCard
+            title="Same lamp and ball, lined up with a shadow"
+            materials={[
+              "The same lamp and foam ball from the moon phases demo",
+              "A second ball or a student's head, used as Earth",
+            ]}
+            safety="This demo uses a lamp, not the real Sun. Never look at the lamp. Never look at the real Sun without certified eclipse glasses. Regular sunglasses are not safe."
+            steps={[
+              "Hold the Moon ball between the lamp and the Earth ball, in a straight line. Watch the Moon ball's shadow fall on Earth. That model is a solar eclipse.",
+              "Move the Moon ball to the far side of Earth, still in a straight line. Watch Earth's shadow fall on the Moon ball. That model is a lunar eclipse.",
+              "Raise or lower the Moon ball a little so the three are not in a straight line. Notice that the shadows miss.",
+            ]}
+            prompts={[
+              "Which body is in the middle during the solar eclipse model?",
+              "Which body is in the middle during the lunar eclipse model?",
+              "Why did the shadows miss when the Moon ball moved up or down?",
+            ]}
+            takeaway="Eclipses need a straight line. The Moon's path is tilted, so most months the shadows miss. This classroom lamp is only a model. Real Sun viewing needs certified eclipse glasses."
+            warning="Do not use this demo as a reason to look at the real Sun. A classroom lamp is not the Sun, and looking at the Sun can hurt eyes."
+          />
+        </section>
+
         <section className="space-y-3">
           <h2 className="font-heading text-2xl font-semibold tracking-tight">
             Sources
           </h2>
           <SourcesList
-            citationIds={["nasa-space-place-seasons", "nasa-earth-facts"]}
+            citationIds={[
+              "nasa-space-place-earth",
+              "nasa-space-place-days",
+              "nasa-space-place-seasons",
+              "nasa-earth-facts",
+              "nasa-space-place-moon-phases",
+              "nasa-eclipses",
+              "nasa-eclipse-safety",
+              "aas-eclipse-safety",
+            ]}
           />
         </section>
       </article>

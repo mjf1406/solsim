@@ -108,28 +108,18 @@ function lessonSearch(to: LessonPath): MainNavSearch {
   return LESSON_DEFAULT_LINK_SEARCH
 }
 
-export const LESSON_SECTIONS: MainNavSection[] = LESSON_SEQUENCES.map(
-  (sequence) => ({
-    id: sequence.id,
-    label: sequence.label,
-    items:
-      sequence.lessons.length > 0
-        ? sequence.lessons.map((lesson, index) => ({
-            to: lesson.to,
-            label: lesson.label,
-            number: index + 1,
-            search: lessonSearch(lesson.to),
-          }))
-        : [
-            {
-              to: `#${sequence.id}`,
-              label: "Coming soon",
-              disabled: true,
-              badge: "Coming soon",
-            },
-          ],
-  })
-)
+export const LESSON_SECTIONS: MainNavSection[] = LESSON_SEQUENCES.filter(
+  (sequence) => sequence.lessons.length > 0
+).map((sequence) => ({
+  id: sequence.id,
+  label: sequence.label,
+  items: sequence.lessons.map((lesson, index) => ({
+    to: lesson.to,
+    label: lesson.label,
+    number: index + 1,
+    search: lessonSearch(lesson.to),
+  })),
+}))
 
 export const LESSON_LINKS: MainNavChildLink[] = LESSON_SECTIONS.flatMap(
   (section) => section.items

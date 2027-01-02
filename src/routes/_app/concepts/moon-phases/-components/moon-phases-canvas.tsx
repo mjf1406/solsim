@@ -34,7 +34,7 @@ import {
   type MoonPhasesOrbitLayout,
 } from "@/lib/solar-system/moon/moon-phases-layout"
 import { moonSkyViewFooter } from "@/lib/solar-system/moon/moon-sky-view"
-import { moonDirectionTeachCaptions } from "@/lib/solar-system/moon/moon-phases-wizard"
+import { moonDirectionTeachCaptions } from "@/lib/solar-system/moon/moon-phases-placement"
 import {
   getCanvasLocalCssPoint,
   getLayoutCssSize,

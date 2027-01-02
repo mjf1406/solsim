@@ -21,7 +21,7 @@ import { seasonsPageExportTarget } from "@/lib/export/page-export-target"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { EARTH_REFERENCE_TILT_DEG } from "@/lib/solar-system/tilt/focus-sun-beams"
-import { SEASON_WIZARD_STEP_COUNT } from "@/lib/solar-system/tilt/seasons-wizard"
+import { SEASONS_WIZARD_STEP_COUNT } from "@/lib/lessons/seasons-wizard"
 import {
   MARCH_EQUINOX_DAY,
   TILT_YEAR_DAYS,
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/_app/concepts/seasons/")({
     if (!legacy) return
     const step = Number(params.get("step"))
     const search: SeasonsLessonRouteSearch =
-      Number.isInteger(step) && step >= 2 && step <= SEASON_WIZARD_STEP_COUNT
+      Number.isInteger(step) && step >= 2 && step <= SEASONS_WIZARD_STEP_COUNT
         ? { step }
         : {}
     throw redirect({ to: "/lessons/seasons", search })

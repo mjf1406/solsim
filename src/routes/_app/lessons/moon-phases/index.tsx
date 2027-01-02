@@ -37,7 +37,7 @@ import {
   moonPhaseDropSlot,
   moonPhasePlaceMatches,
   moonPhasePlacementDone,
-} from "@/lib/solar-system/moon/moon-phases-wizard"
+} from "@/lib/solar-system/moon/moon-phases-placement"
 import {
   MoonPhasesCanvas,
   moonPhaseSlotsFromDrag,

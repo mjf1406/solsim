@@ -10,14 +10,16 @@ describe("WORKSHEETS", () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it("lists the seven Learn topics", () => {
+  it("lists the Learn topics, including every guided lesson", () => {
     expect(WORKSHEETS.map((worksheet) => worksheet.id)).toEqual([
       "size",
       "distance",
       "orbits",
+      "day-and-night",
       "tilt",
       "seasons",
       "moon-phases",
+      "eclipses",
       "day-length",
     ])
   })

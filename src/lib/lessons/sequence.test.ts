@@ -14,8 +14,6 @@ describe("lesson sequence", () => {
   it("keeps Earth, Sun, and Moon as the first sequence", () => {
     expect(LESSON_SEQUENCES.map((sequence) => sequence.label)).toEqual([
       "Earth, Sun, and Moon",
-      "Scale and Motion",
-      "Worlds of the Solar System",
     ])
     expect(EARTH_SUN_MOON_LESSONS.map((lesson) => lesson.to)).toEqual([
       "/lessons/day-and-night",
@@ -31,13 +29,6 @@ describe("lesson sequence", () => {
       "Moon Phases",
       "Eclipses",
     ])
-  })
-
-  it("marks the later sequences as coming soon", () => {
-    expect(LESSON_SEQUENCES[1]?.comingSoon).toBe(true)
-    expect(LESSON_SEQUENCES[1]?.lessons).toEqual([])
-    expect(LESSON_SEQUENCES[2]?.comingSoon).toBe(true)
-    expect(LESSON_SEQUENCES[2]?.lessons).toEqual([])
   })
 
   it("links each lesson to its sandbox and the next lesson", () => {

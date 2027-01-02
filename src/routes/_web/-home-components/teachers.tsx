@@ -30,7 +30,7 @@ const resourceList: TeacherResourceProps[] = [
   {
     title: "Classroom demos",
     description:
-      "Flashlight and heater setups that show direct and indirect sunlight, with the distance kept the same.",
+      "Short classroom setups for day and night, seasons, moon phases, and eclipses.",
     icon: "Flashlight",
     to: "/teachers/classroom-demos",
   },

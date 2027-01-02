@@ -103,6 +103,16 @@ describe("day and night wizard", () => {
     expect(text).not.toContain("sidereal")
     expect(text).not.toContain("solar day")
   })
+
+  it("teaches west to east before asking which way Earth spins", () => {
+    expect(textOf(DAY_AND_NIGHT_STEPS[9]!).toLowerCase()).toContain(
+      "west to east"
+    )
+    expect(DAY_AND_NIGHT_STEPS[10]?.task).toMatchObject({
+      type: "choice",
+      answer: "West to east",
+    })
+  })
 })
 
 describe("axial tilt wizard", () => {
@@ -149,6 +159,17 @@ describe("eclipses wizard", () => {
     expect(text).not.toContain("gibbous")
     expect(text).not.toContain("quarter")
   })
+
+  it("asks students to tell a lunar eclipse from a solar eclipse", () => {
+    expect(ECLIPSES_STEPS[6]?.task).toMatchObject({
+      type: "choice",
+      answer: "A solar eclipse",
+    })
+    expect(ECLIPSES_STEPS[14]?.task).toMatchObject({
+      type: "choice",
+      answer: "A lunar eclipse",
+    })
+  })
 })
 
 describe("seasons wizard", () => {
@@ -163,6 +184,16 @@ describe("seasons wizard", () => {
     noRevealTasks(SEASONS_STEPS)
     successStartsWithYes(SEASONS_STEPS)
     keywordsHaveArt(SEASONS_STEPS)
+  })
+
+  it("names March seasons before asking about the Northern Hemisphere", () => {
+    expect(textOf(SEASONS_STEPS[20]!)).toContain(
+      "Northern Hemisphere has spring"
+    )
+    expect(SEASONS_STEPS[21]?.task).toMatchObject({
+      type: "choice",
+      answer: "Spring",
+    })
   })
 })
 

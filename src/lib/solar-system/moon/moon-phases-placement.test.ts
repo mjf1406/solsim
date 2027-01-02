@@ -8,14 +8,11 @@ import { textOf } from "@/lib/lessons/types"
 
 import {
   MOON_PHASE_PLACE_CHOICES,
-  MOON_PHASE_QUIZ_IDS,
   moonDirectionTeachCaptions,
   moonPhaseDropSlot,
   moonPhasePlaceMatches,
   moonPhasePlacementDone,
-  moonPhaseQuizAnswer,
-  moonPhaseQuizConfirm,
-} from "./moon-phases-wizard"
+} from "./moon-phases-placement"
 
 describe("moon lesson helpers", () => {
   it("walks twenty steps through the eight phases", () => {
@@ -56,12 +53,7 @@ describe("moonDirectionTeachCaptions", () => {
 })
 
 describe("moon phase lesson checks", () => {
-  it("asks for three quiz phases and then orbit placement", () => {
-    expect(MOON_PHASE_QUIZ_IDS).toHaveLength(3)
-    expect(moonPhaseQuizAnswer(0)).toBe("waxing-gibbous")
-    expect(moonPhaseQuizConfirm("waxing-gibbous")).toBe(
-      "Yes, that is Waxing Gibbous."
-    )
+  it("keeps orbit placement matching and drop rules", () => {
     expect(MOON_PHASE_PLACE_CHOICES).toHaveLength(8)
     expect(MOON_PHASE_PLACE_CHOICES[0]).not.toBe("new")
     expect(moonPhasePlaceMatches("full", "full")).toBe(true)

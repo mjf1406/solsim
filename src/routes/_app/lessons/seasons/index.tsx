@@ -18,7 +18,7 @@ import {
   EARTH_REFERENCE_TILT_DEG,
   wideRayOffsetIsDirect,
 } from "@/lib/solar-system/tilt/focus-sun-beams"
-import { JUNE_INDIRECT_RAY_ID } from "@/lib/solar-system/tilt/seasons-wizard"
+import { JUNE_INDIRECT_RAY_ID } from "@/lib/solar-system/tilt/seasons-display-helpers"
 import {
   DECEMBER_SOLSTICE_DAY,
   JUNE_SOLSTICE_DAY,

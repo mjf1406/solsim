@@ -13,13 +13,14 @@ import { TILT_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/tilt/-url-
 import { SEASONS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/seasons/-url-search"
 import { MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/moon-phases/-url-search"
 import { ORBITS_PAGE_DEFAULT_LINK_SEARCH } from "@/routes/_app/concepts/orbits/-url-search"
-import { SEASONS_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/seasons/-url-search"
-import { MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/moon-phases/-url-search"
+import { HOME_LESSON_CARDS } from "@/lib/lessons/home-lesson-cards"
+import { LESSON_DEFAULT_LINK_SEARCH } from "@/lib/lessons/url-search"
+import type { LessonPath } from "@/lib/lessons/sequence"
 import type { ExportData } from "@/lib/export/types"
 
 import { HomeDiagram, useHomeExportData } from "./home-diagram"
 
-interface LearningPageProps {
+interface ConceptPageProps {
   title: string
   description: string
   catalogId: string
@@ -31,8 +32,6 @@ interface LearningPageProps {
     | "/concepts/seasons"
     | "/concepts/moon-phases"
     | "/concepts/day-length"
-    | "/lessons/seasons"
-    | "/lessons/moon-phases"
   search:
     | typeof SIZE_PAGE_DEFAULT_LINK_SEARCH
     | typeof DISTANCE_PAGE_DEFAULT_LINK_SEARCH
@@ -41,11 +40,9 @@ interface LearningPageProps {
     | typeof SEASONS_PAGE_DEFAULT_LINK_SEARCH
     | typeof MOON_PHASES_PAGE_DEFAULT_LINK_SEARCH
     | typeof DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH
-    | typeof SEASONS_LESSON_DEFAULT_LINK_SEARCH
-    | typeof MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH
 }
 
-const conceptList: LearningPageProps[] = [
+const conceptList: ConceptPageProps[] = [
   {
     title: "Solar System Size",
     description:
@@ -103,33 +100,14 @@ const conceptList: LearningPageProps[] = [
   },
 ]
 
-const lessonList: LearningPageProps[] = [
-  {
-    title: "Seasons lesson",
-    description:
-      "A guided reading that walks through why Earth has seasons, with the same ideas as the orbit model.",
-    catalogId: "seasons-earth",
-    to: "/lessons/seasons",
-    search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
-  },
-  {
-    title: "Moon phases lesson",
-    description:
-      "A guided reading that shows why the Moon changes shape as it goes around Earth.",
-    catalogId: "moon-overview",
-    to: "/lessons/moon-phases",
-    search: MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH,
-  },
-]
-
-function LearningCard({
+function ConceptCard({
   title,
   description,
   catalogId,
   to,
   search,
   exportData,
-}: LearningPageProps & { exportData: ExportData | null }) {
+}: ConceptPageProps & { exportData: ExportData | null }) {
   return (
     <Card
       asChild
@@ -140,6 +118,42 @@ function LearningCard({
           <HomeDiagram catalogId={catalogId} data={exportData} />
         </span>
         <CardHeader>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription className="mt-1.5">{description}</CardDescription>
+        </CardHeader>
+      </Link>
+    </Card>
+  )
+}
+
+function LessonCard({
+  title,
+  description,
+  catalogId,
+  to,
+  number,
+  exportData,
+}: {
+  title: string
+  description: string
+  catalogId: string
+  to: LessonPath
+  number: number
+  exportData: ExportData | null
+}) {
+  return (
+    <Card
+      asChild
+      className="h-full bg-muted/60 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:ring-primary/25 dark:bg-card"
+    >
+      <Link to={to} search={LESSON_DEFAULT_LINK_SEARCH}>
+        <span className="block px-4 pt-4">
+          <HomeDiagram catalogId={catalogId} data={exportData} />
+        </span>
+        <CardHeader>
+          <p className="text-xs font-medium tracking-wide text-muted-foreground">
+            Lesson {number}
+          </p>
           <CardTitle>{title}</CardTitle>
           <CardDescription className="mt-1.5">{description}</CardDescription>
         </CardHeader>
@@ -161,22 +175,27 @@ export const PagesSection = () => {
         Choose what to learn
       </h2>
       <h3 className="mx-auto mb-8 text-center text-xl text-muted-foreground md:w-1/2">
-        From interactive models to leveled texts, choose how to learn about the
-        Solar System.
+        Start with a guided lesson, then explore the interactive models.
       </h3>
 
+      <h3 className="mb-2 text-center font-heading text-xl font-semibold tracking-tight">
+        Earth, Sun, and Moon
+      </h3>
+      <p className="mx-auto mb-4 max-w-xl text-center text-muted-foreground">
+        Start here. Follow the lessons in order.
+      </p>
       <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[78%]">
-        {conceptList.map((page) => (
-          <LearningCard key={page.title} {...page} exportData={exportData} />
+        {HOME_LESSON_CARDS.map((page) => (
+          <LessonCard key={page.to} {...page} exportData={exportData} />
         ))}
       </div>
 
       <h3 className="mt-12 mb-4 text-center font-heading text-xl font-semibold tracking-tight">
-        Guided lessons
+        Interactive models
       </h3>
       <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 lg:w-[78%]">
-        {lessonList.map((page) => (
-          <LearningCard key={page.title} {...page} exportData={exportData} />
+        {conceptList.map((page) => (
+          <ConceptCard key={page.title} {...page} exportData={exportData} />
         ))}
       </div>
     </section>

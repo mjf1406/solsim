@@ -42,7 +42,7 @@ import {
   sunlightPartFromDiskOffset,
   type HemisphereSeasonLines,
   type SeasonSunlightPart,
-} from "@/lib/solar-system/tilt/seasons-wizard"
+} from "@/lib/solar-system/tilt/seasons-display-helpers"
 import {
   DECEMBER_SOLSTICE_DAY,
   JUNE_SOLSTICE_DAY,

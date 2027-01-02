@@ -29,8 +29,6 @@ export type LessonSequence = {
   id: string
   label: string
   lessons: LessonCatalogEntry[]
-  /** Shown in the Lessons menu when this sequence has no lessons yet. */
-  comingSoon?: boolean
 }
 
 export const EARTH_SUN_MOON_LESSONS: LessonCatalogEntry[] = [
@@ -71,18 +69,6 @@ export const LESSON_SEQUENCES: LessonSequence[] = [
     id: "earth-sun-moon",
     label: "Earth, Sun, and Moon",
     lessons: EARTH_SUN_MOON_LESSONS,
-  },
-  {
-    id: "scale-and-motion",
-    label: "Scale and Motion",
-    lessons: [],
-    comingSoon: true,
-  },
-  {
-    id: "worlds-of-the-solar-system",
-    label: "Worlds of the Solar System",
-    lessons: [],
-    comingSoon: true,
   },
 ]
 

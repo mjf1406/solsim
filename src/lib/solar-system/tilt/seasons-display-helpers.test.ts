@@ -13,8 +13,6 @@ import {
   SEPTEMBER_EQUINOX_DAY,
 } from "./tilt-model"
 import {
-  SEASON_COLOR_TRY_AGAIN,
-  SEASON_PART_TRY_AGAIN,
   directSunlightPart,
   hemisphereSeasonLines,
   hemisphereSunlightLabel,
@@ -24,7 +22,7 @@ import {
   orbitHemisphereSeasonLines,
   southSeasonWord,
   sunlightPartFromDiskOffset,
-} from "./seasons-wizard"
+} from "./seasons-display-helpers"
 
 describe("season lesson helpers", () => {
   it("keeps the twenty-two-step lesson on the shared shell", () => {
@@ -39,8 +37,6 @@ describe("season lesson helpers", () => {
     expect(directSunlightPart(JUNE_SOLSTICE_DAY, 23.4)).toBe("upper")
     expect(directSunlightPart(DECEMBER_SOLSTICE_DAY, 23.4)).toBe("lower")
     expect(sunlightPartFromDiskOffset(0, -10, 23.4)).toBe("upper")
-    expect(SEASON_PART_TRY_AGAIN).toContain("Try again")
-    expect(SEASON_COLOR_TRY_AGAIN).toBe("Try again.")
   })
 
   it("labels hemisphere seasons through the year", () => {

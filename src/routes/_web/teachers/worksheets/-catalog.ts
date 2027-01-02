@@ -173,6 +173,84 @@ export const WORKSHEETS: readonly Worksheet[] = [
     ],
   },
   {
+    id: "day-and-night",
+    title: "Day and night",
+    topic: "Day and night",
+    summary:
+      "The Sun lights one half of Earth. Earth spins, so a place moves from day into night.",
+    relatedLabel: "Day and Night",
+    sourceIds: [
+      "nasa-space-place-earth",
+      "nasa-space-place-days",
+      "nasa-earth-facts",
+    ],
+    pages: [
+      {
+        figures: [
+          {
+            catalogId: "day-night-earth",
+            caption: "The Sun lights one half of Earth. The pin marks a place.",
+            heightMm: 64,
+          },
+          {
+            catalogId: "diagram-sunrise-yard",
+            caption: "The Sun appears to rise in the east.",
+            heightMm: 52,
+          },
+        ],
+        questions: [
+          {
+            id: "day-night-halves",
+            prompt: "Which half of Earth has day? Which half has night?",
+            answer:
+              "The half facing the Sun has day. The half facing away from the Sun has night.",
+            lines: 2,
+          },
+          {
+            id: "day-night-equator",
+            prompt: "What does the equator divide Earth into?",
+            answer:
+              "Two hemispheres: the Northern Hemisphere and the Southern Hemisphere.",
+            lines: 2,
+          },
+          {
+            id: "day-night-spin",
+            prompt:
+              "Which way does Earth spin? From above the North Pole, which way does that look?",
+            answer:
+              "Earth spins west to east. From above the North Pole, that looks counterclockwise.",
+            lines: 2,
+          },
+          {
+            id: "day-night-sunrise",
+            prompt:
+              "Why does the Sun appear to rise in the east and set in the west?",
+            answer:
+              "Earth spins west to east, so a place turns toward the Sun in the east and away from the Sun in the west.",
+            lines: 3,
+          },
+        ],
+      },
+      {
+        figures: [
+          {
+            catalogId: "diagram-sunset-yard",
+            caption: "The Sun appears to set in the west.",
+            heightMm: 52,
+          },
+        ],
+        questions: [
+          {
+            id: "day-night-length",
+            prompt: "About how long does one spin of Earth take?",
+            answer: "About 24 hours. That is one day.",
+            lines: 2,
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: "tilt",
     title: "Axial tilt",
     topic: "Tilt",
@@ -399,6 +477,85 @@ export const WORKSHEETS: readonly Worksheet[] = [
               "In the Southern Hemisphere, is a waxing Moon lit on the same side as in the north?",
             answer: "No. In the south, waxing lights the left side.",
             lines: 2,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "eclipses",
+    title: "Eclipses",
+    topic: "Eclipses",
+    summary:
+      "A solar eclipse happens when the Moon's shadow falls on Earth. A lunar eclipse happens when Earth's shadow falls on the Moon.",
+    relatedLabel: "Eclipses",
+    sourceIds: [
+      "nasa-eclipses",
+      "nasa-moon-eclipses",
+      "nasa-eclipse-safety",
+      "aas-eclipse-safety",
+    ],
+    pages: [
+      {
+        figures: [
+          {
+            catalogId: "diagram-solar-eclipse-geometry",
+            caption: "The Moon is between the Sun and Earth.",
+            heightMm: 58,
+          },
+          {
+            catalogId: "diagram-lunar-eclipse-geometry",
+            caption: "Earth is between the Sun and the Moon.",
+            heightMm: 58,
+          },
+        ],
+        questions: [
+          {
+            id: "eclipse-solar",
+            prompt:
+              "When the Moon's shadow falls on Earth, what is that called?",
+            answer: "A solar eclipse.",
+          },
+          {
+            id: "eclipse-lunar",
+            prompt:
+              "When Earth's shadow falls on the Moon, what is that called?",
+            answer: "A lunar eclipse.",
+          },
+          {
+            id: "eclipse-middle",
+            prompt:
+              "Which body is in the middle during a solar eclipse? Which body is in the middle during a lunar eclipse?",
+            answer:
+              "Solar eclipse: the Moon is in the middle. Lunar eclipse: Earth is in the middle.",
+            lines: 2,
+          },
+        ],
+      },
+      {
+        figures: [
+          {
+            catalogId: "diagram-moon-orbit-tilt",
+            caption:
+              "The Moon's path is tilted about 5 degrees. The tilt is drawn bigger so it is easy to see.",
+            heightMm: 58,
+          },
+        ],
+        questions: [
+          {
+            id: "eclipse-not-monthly",
+            prompt: "Why is there not an eclipse every month?",
+            answer:
+              "The Moon's path is tilted, so the Sun, Earth, and Moon do not always line up.",
+            lines: 2,
+          },
+          {
+            id: "eclipse-safety",
+            prompt:
+              "During a solar eclipse, why are regular sunglasses not safe? What should you use instead?",
+            answer:
+              "Regular sunglasses do not block enough sunlight. Use certified eclipse glasses or a pinhole viewer.",
+            lines: 3,
           },
         ],
       },

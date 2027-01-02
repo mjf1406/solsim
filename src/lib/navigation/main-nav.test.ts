@@ -59,12 +59,10 @@ describe("mainNav", () => {
     ])
   })
 
-  it("lists Lessons as three expandable sequences", () => {
+  it("lists Lessons as the Earth, Sun, and Moon sequence", () => {
     const lessons = groupByLabel("Lessons")
     expect(lessons?.sections?.map((section) => section.label)).toEqual([
       "Earth, Sun, and Moon",
-      "Scale and Motion",
-      "Worlds of the Solar System",
     ])
     expect(lessons?.sections?.[0]?.items.map((item) => item.label)).toEqual([
       "Day and Night",
@@ -92,22 +90,6 @@ describe("mainNav", () => {
       number: 4,
       search: {},
     })
-    expect(lessons?.sections?.[1]?.items).toEqual([
-      {
-        to: "#scale-and-motion",
-        label: "Coming soon",
-        disabled: true,
-        badge: "Coming soon",
-      },
-    ])
-    expect(lessons?.sections?.[2]?.items).toEqual([
-      {
-        to: "#worlds-of-the-solar-system",
-        label: "Coming soon",
-        disabled: true,
-        badge: "Coming soon",
-      },
-    ])
     expect(groupByLabel("Interactive lessons")).toBeUndefined()
   })
 
