@@ -27,9 +27,9 @@ import {
 } from "./seasons-wizard"
 
 describe("season lesson helpers", () => {
-  it("keeps the nineteen-step lesson on the shared shell", () => {
-    expect(SEASONS_WIZARD_STEP_COUNT).toBe(19)
-    expect(SEASONS_STEPS).toHaveLength(19)
+  it("keeps the twenty-two-step lesson on the shared shell", () => {
+    expect(SEASONS_WIZARD_STEP_COUNT).toBe(22)
+    expect(SEASONS_STEPS).toHaveLength(22)
     expect(textOf(SEASONS_STEPS[0]!)).toContain("four seasons")
   })
 

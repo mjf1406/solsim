@@ -51,10 +51,16 @@ describe("phaseAngleFromDay", () => {
 describe("earthSpinDegFromDay", () => {
   it("turns Earth once per teaching day", () => {
     expect(earthSpinDegFromDay(NEW_MOON_DAY)).toBe(0)
-    expect(earthSpinDegFromDay(0.5)).toBe(180)
+    expect(earthSpinDegFromDay(0.25)).toBe(-90)
+    expect(earthSpinDegFromDay(0.5)).toBe(-180)
     expect(earthSpinDegFromDay(1)).toBe(0)
-    expect(earthSpinDegFromDay(7.5)).toBe(180)
+    expect(earthSpinDegFromDay(7.5)).toBe(-180)
     expect(earthSpinDegFromDay(SYNODIC_TEACHING_DAYS)).toBe(0)
+  })
+
+  it("turns Earth counterclockwise from above the North Pole", () => {
+    expect(earthSpinDegFromDay(0.25)).toBeLessThan(0)
+    expect(earthSpinDegFromDay(0.5)).toBeLessThan(earthSpinDegFromDay(0.25))
   })
 })
 

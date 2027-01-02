@@ -152,9 +152,9 @@ describe("eclipses wizard", () => {
 })
 
 describe("seasons wizard", () => {
-  it("has nineteen contiguous steps with a screen on each", () => {
-    expect(SEASONS_WIZARD_STEP_COUNT).toBe(19)
-    idsAreContiguous(SEASONS_STEPS, 19)
+  it("has twenty-two contiguous steps with a screen on each", () => {
+    expect(SEASONS_WIZARD_STEP_COUNT).toBe(22)
+    idsAreContiguous(SEASONS_STEPS, 22)
   })
 
   it("teaches first, then asks, with hints and Yes answers", () => {

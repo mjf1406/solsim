@@ -77,6 +77,13 @@ describe("sceneStateFromItem", () => {
     expect(state.showChrome).toBe(false)
   })
 
+  it("defaults the seasons daylight figure to June", () => {
+    const state = sceneStateFromItem(item("seasons-day-length"))
+    expect(state.scene).toBe("seasons-day-length")
+    if (state.scene !== "seasons-day-length") return
+    expect(state.preset).toBe("june")
+  })
+
   it("maps system slug and major moons", () => {
     const state = sceneStateFromItem(item("system-earth"))
     expect(state.scene).toBe("system")
@@ -114,6 +121,18 @@ describe("diagram editor search", () => {
     const customized = sceneStateFromSearch(catalogItem, { angle: 55 })
     const search = serializeDiagramEditorSearch(catalogItem, customized)
     expect(search.angle).toBe(55)
+    expect(
+      sceneStateFromSearch(catalogItem, parseDiagramEditorSearch(search))
+    ).toEqual(customized)
+  })
+
+  it("roundtrips the seasons daylight preset", () => {
+    const catalogItem = item("seasons-day-length")
+    const customized = sceneStateFromSearch(catalogItem, {
+      daylight: "december",
+    })
+    const search = serializeDiagramEditorSearch(catalogItem, customized)
+    expect(search.daylight).toBe("december")
     expect(
       sceneStateFromSearch(catalogItem, parseDiagramEditorSearch(search))
     ).toEqual(customized)

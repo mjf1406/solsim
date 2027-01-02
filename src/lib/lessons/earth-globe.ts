@@ -113,8 +113,8 @@ export function pinIsNight(rotationDeg: number): boolean {
 }
 
 export function pinIsNoon(rotationDeg: number): boolean {
-  const angle = wrapSpinDeg(rotationDeg)
-  return angle <= 28 || angle >= 332
+  if (!pinFacesCamera("side", rotationDeg)) return false
+  return Math.abs(pinHourAngleDeg(rotationDeg)) <= 35
 }
 
 export function pinIsDay(rotationDeg: number): boolean {

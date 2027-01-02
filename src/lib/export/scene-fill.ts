@@ -7,6 +7,7 @@ export function sceneFillForItem(item: ExportCatalogItem): string | undefined {
     item.topic === "day-length" ||
     item.scene === "sunlight-compare" ||
     item.scene === "sunlight-angle" ||
+    item.scene === "seasons-day-length" ||
     item.scene === "art"
   ) {
     return LIGHT_EXPORT_BACKGROUND

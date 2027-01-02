@@ -12,16 +12,16 @@ describe("parseSeasonsLessonRouteSearch", () => {
     expect(seasonsLessonStepFromSearch(search)).toBe(1)
   })
 
-  it("keeps steps 2 through 19", () => {
+  it("keeps steps 2 through 22", () => {
     expect(parseSeasonsLessonRouteSearch({ step: 2 })).toEqual({ step: 2 })
     expect(parseSeasonsLessonRouteSearch({ step: "10" })).toEqual({ step: 10 })
-    expect(parseSeasonsLessonRouteSearch({ step: 19 })).toEqual({ step: 19 })
+    expect(parseSeasonsLessonRouteSearch({ step: 22 })).toEqual({ step: 22 })
   })
 
   it("drops step 1 and steps outside the lesson", () => {
     expect(parseSeasonsLessonRouteSearch({ step: 1 })).toEqual({})
     expect(parseSeasonsLessonRouteSearch({ step: 0 })).toEqual({})
-    expect(parseSeasonsLessonRouteSearch({ step: 20 })).toEqual({})
+    expect(parseSeasonsLessonRouteSearch({ step: 23 })).toEqual({})
     expect(parseSeasonsLessonRouteSearch({ step: "nope" })).toEqual({})
   })
 })

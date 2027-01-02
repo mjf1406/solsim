@@ -288,7 +288,7 @@ function naturalSatelliteLesson(
 
   if (craft) {
     const paragraphs = [
-      pieces`${startName(featured.name)} is a ${keyword("natural satellite")}: a moon that orbits ${host}, not the Sun. ${craftStartName(craft.name)} is an ${keyword("artificial satellite")}: a machine people put in orbit.`,
+      pieces`${startName(featured.name)} is a ${keyword("natural satellite")}: a moon that orbits ${host} while traveling with ${host} around the Sun. ${craftStartName(craft.name)} is an ${keyword("artificial satellite")}: a machine people put in orbit.`,
       pieces`Both travel around ${host}. ${startName(featured.name)} takes ${period(featured.periodSec)} to go around once. ${craftStartName(craft.name)} takes ${period(craft.periodSec)}.`,
       pieces`Click each highlighted object and compare their sizes and their paths.`,
     ]
@@ -326,8 +326,8 @@ function naturalSatelliteLesson(
       cardRank: 40,
       overviewClause: pieces`how ${runningName(featured.name)} orbits ${host}`,
       paragraphs: [
-        pieces`${startName(featured.name)} is a ${keyword("natural satellite")} of ${host}. A moon orbits its ${worldKind(model)}, not the Sun.`,
-        pieces`It travels with ${host} around the Sun. Click ${runningName(featured.name)} and notice how far it sits from ${host}.`,
+        pieces`${startName(featured.name)} is a ${keyword("natural satellite")} of ${host}. A moon orbits its ${worldKind(model)} while traveling with it around the Sun.`,
+        pieces`Click ${runningName(featured.name)} and notice how far it sits from ${host}.`,
       ],
     })
   }

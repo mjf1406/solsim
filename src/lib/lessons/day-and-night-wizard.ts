@@ -133,7 +133,7 @@ export const DAY_AND_NIGHT_STEPS: LessonStep[] = [
         pieces: [
           { kind: "text", text: "Earth turns " },
           { kind: "keyword", word: "counterclockwise" },
-          { kind: "text", text: " from here." },
+          { kind: "text", text: " from here, from west to east." },
         ],
       },
     ],
@@ -210,7 +210,7 @@ export const DAY_AND_NIGHT_STEPS: LessonStep[] = [
     title: "Turn the pin to noon",
     screen: "noon-drag",
     paragraphs: [lessonText("Drag Earth until the pin is at noon.")],
-    hints: ["Noon is in the middle of the lit half."],
+    hints: ["Turn the pin to the edge facing straight toward the Sun."],
     task: { type: "reach", target: "noon" },
   },
   {

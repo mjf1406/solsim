@@ -696,6 +696,15 @@ export const EXPORT_CATALOG: readonly ExportCatalogItem[] = [
     keywords: ["sunlight", "angle"],
   }),
   still({
+    id: "seasons-day-length",
+    title: "Daylight hours through the year",
+    topic: "seasons",
+    scene: "seasons-day-length",
+    customizable: true,
+    keywords: ["daylight", "day length", "june", "december", "tilt"],
+    preset: { daylight: "june" },
+  }),
+  still({
     id: "seasons-june-closeup",
     title: "June close-up",
     topic: "seasons",

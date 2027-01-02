@@ -7,7 +7,7 @@ export const LESSON_GLOSSARY = {
   hemisphere:
     "One half of Earth. The equator splits Earth into the Northern Hemisphere and the Southern Hemisphere.",
   "direct sunlight":
-    "Sunlight that hits the ground straight on. It lights a smaller patch, so that patch gets more heat.",
+    "Sunlight that hits the ground nearly straight on. It lights a smaller patch, so that patch gets more heat.",
   "indirect sunlight":
     "Sunlight that hits the ground at a slant. It spreads over a bigger patch, so each spot gets less heat.",
   waxing: "The lit part of the Moon is growing.",

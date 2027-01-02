@@ -68,6 +68,7 @@ export type SceneId =
   | "seasons"
   | "sunlight-compare"
   | "sunlight-angle"
+  | "seasons-day-length"
   | "equinox-globe"
   | "equinox-pair"
   | "moon-phases"

@@ -20,6 +20,7 @@ describe("EXPORT_CATALOG", () => {
       "seasons-june-january-pair",
       "seasons-equinox-pair",
       "seasons-sunlight-compare",
+      "seasons-day-length",
       "moon-overview",
       "moon-phase-full",
       "moon-shape-teach",

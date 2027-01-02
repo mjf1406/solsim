@@ -79,4 +79,14 @@ describe("earth globe projection", () => {
     expect(Math.abs(pinHourAngleDeg(180))).toBeGreaterThan(90)
     expect(wrapSpinDeg(-20)).toBe(340)
   })
+
+  it("counts noon only while the pin faces the camera near the Sun", () => {
+    expect(pinIsNoon(0)).toBe(true)
+    expect(pinIsNoon(10)).toBe(true)
+    expect(pinIsNoon(345)).toBe(true)
+    expect(pinFacesCamera("side", 335)).toBe(false)
+    expect(pinIsNoon(335)).toBe(false)
+    expect(pinIsNoon(40)).toBe(false)
+    expect(pinIsNoon(130)).toBe(false)
+  })
 })

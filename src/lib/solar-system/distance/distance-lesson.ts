@@ -217,9 +217,8 @@ function moonLesson(input: DistanceLessonInput): DistanceLesson {
   const running = bodyRunningName(input.name)
   const parent = input.parentPlanetName?.trim() || null
   const parentLabel = parent ?? "its planet"
-  const parentSubject = parent ?? "That planet"
   const paragraphs: DistanceLessonPiece[][] = [
-    pieces`${start} orbits ${parentLabel}. It does not orbit the Sun. ${parentSubject} does.`,
+    pieces`${start} orbits ${parentLabel}, and travels with ${parentLabel} around the Sun.`,
   ]
 
   if (positiveKm(input.distanceFromSunKm)) {

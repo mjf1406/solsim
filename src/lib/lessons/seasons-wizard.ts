@@ -1,6 +1,6 @@
 import { lessonSuccess, lessonText, type LessonStep } from "./types"
 
-export const SEASONS_WIZARD_STEP_COUNT = 19
+export const SEASONS_WIZARD_STEP_COUNT = 22
 
 export type SeasonsScreen =
   | "four-seasons"
@@ -16,7 +16,10 @@ export type SeasonsScreen =
   | "june-hemisphere"
   | "december-hemisphere"
   | "direct-color"
+  | "daylight-hours"
+  | "daylight-question"
   | "no-tilt"
+  | "not-distance"
   | "summer-winter"
   | "summer-winter-question"
   | "march-september"
@@ -29,7 +32,7 @@ export const SEASONS_STEPS: LessonStep[] = [
     title: "Four seasons",
     screen: "four-seasons",
     paragraphs: [
-      lessonText("Earth has four seasons."),
+      lessonText("Many places on Earth have four seasons."),
       lessonText("They are spring, summer, fall, and winter."),
     ],
     task: { type: "none" },
@@ -86,11 +89,12 @@ export const SEASONS_STEPS: LessonStep[] = [
   },
   {
     id: 5,
-    title: "Two colors of sunlight",
+    title: "Two ways sunlight hits Earth",
     screen: "two-colors",
     paragraphs: [
       lessonText("Sunlight can hit Earth in two ways."),
       lessonText("The colors show those two ways."),
+      lessonText("Real sunlight does not change color."),
     ],
     task: { type: "none" },
   },
@@ -102,7 +106,7 @@ export const SEASONS_STEPS: LessonStep[] = [
       {
         pieces: [
           { kind: "keyword", word: "direct sunlight" },
-          { kind: "text", text: " hits the ground straight on." },
+          { kind: "text", text: " hits the ground nearly straight on." },
         ],
       },
       {
@@ -167,7 +171,9 @@ export const SEASONS_STEPS: LessonStep[] = [
     id: 11,
     title: "June sunlight",
     screen: "june-hemisphere",
-    paragraphs: [lessonText("Which hemisphere gets direct sunlight in June?")],
+    paragraphs: [
+      lessonText("Which hemisphere gets more direct sunlight in June?"),
+    ],
     hints: ["In June, the Northern Hemisphere leans toward the Sun."],
     task: { type: "click", target: "upper" },
   },
@@ -176,53 +182,102 @@ export const SEASONS_STEPS: LessonStep[] = [
     title: "December sunlight",
     screen: "december-hemisphere",
     paragraphs: [
-      lessonText("Which hemisphere gets direct sunlight in December?"),
+      lessonText("Which hemisphere gets more direct sunlight in December?"),
     ],
     hints: ["In December, the Southern Hemisphere leans toward the Sun."],
     task: { type: "click", target: "lower" },
   },
   {
     id: 13,
-    title: "The direct color",
+    title: "Find more direct sunlight",
     screen: "direct-color",
-    paragraphs: [lessonText("Which color is the direct sunlight?")],
-    hints: ["Direct sunlight is the warmer color."],
+    paragraphs: [
+      lessonText("Click the band of more direct sunlight on Earth."),
+    ],
+    hints: ["Look for the smaller, warmer-colored patch."],
     task: { type: "click", target: "direct" },
   },
   {
     id: 14,
-    title: "No tilt, no seasons",
-    screen: "no-tilt",
+    title: "Longer and shorter days",
+    screen: "daylight-hours",
     paragraphs: [
-      lessonText("This is June and January with no tilt."),
-      lessonText("Each place would get the same sunlight all year."),
+      lessonText("Earth's tilt also changes how long the day lasts."),
+      lessonText("In summer, a hemisphere has longer days."),
+      lessonText("Longer days give the ground more hours to warm up."),
+      lessonText("In winter, the days are shorter."),
     ],
     task: { type: "none" },
   },
   {
     id: 15,
+    title: "Summer day length",
+    screen: "daylight-question",
+    paragraphs: [
+      lessonText("In summer, what happens to the length of the day?"),
+    ],
+    hints: ["Summer days last longer than winter days."],
+    task: {
+      type: "choice",
+      answer: "Days are longer",
+      options: ["Days are shorter", "Days are longer", "Days stay the same"],
+    },
+  },
+  {
+    id: 16,
+    title: "No tilt, no seasons",
+    screen: "no-tilt",
+    paragraphs: [
+      lessonText("This is June and January with no tilt."),
+      lessonText("Each place would get the same sunlight all year."),
+      lessonText("Every place would have 12 hours of daylight all year."),
+    ],
+    task: { type: "none" },
+  },
+  {
+    id: 17,
+    title: "Not the distance",
+    screen: "not-distance",
+    paragraphs: [
+      lessonText(
+        "Some people think summer happens when Earth is closer to the Sun."
+      ),
+      lessonText("It does not."),
+      lessonText(
+        "Earth is actually closest to the Sun in early January, when the Northern Hemisphere has winter!"
+      ),
+    ],
+    task: { type: "none" },
+  },
+  {
+    id: 18,
     title: "Summer and winter",
     screen: "summer-winter",
     paragraphs: [
       lessonText("Watch the tilt grow."),
       lessonText("The hemisphere toward the Sun has summer."),
+      lessonText("That hemisphere gets more direct sunlight and longer days."),
     ],
     task: { type: "none" },
   },
   {
-    id: 16,
+    id: 19,
     title: "Why summer and winter",
     screen: "summer-winter-question",
     paragraphs: [lessonText("Why does Earth have summer and winter?")],
-    hints: ["The tilt changes which hemisphere gets direct sunlight."],
+    hints: ["The tilt changes which hemisphere gets more direct sunlight."],
     task: {
       type: "choice",
       answer: "Earth's tilt",
-      options: ["The Moon's shadow", "Earth's tilt", "Earth's spin"],
+      options: [
+        "Earth's distance from the Sun",
+        "Earth's tilt",
+        "Earth's spin",
+      ],
     },
   },
   {
-    id: 17,
+    id: 20,
     title: "March and September",
     screen: "march-september",
     paragraphs: [
@@ -232,17 +287,20 @@ export const SEASONS_STEPS: LessonStep[] = [
     task: { type: "none" },
   },
   {
-    id: 18,
+    id: 21,
     title: "Spring and fall",
     screen: "spring-fall",
     paragraphs: [
       lessonText("Both halves get the same sunlight."),
-      lessonText("One half has spring. The other has fall."),
+      lessonText(
+        "In March, the Northern Hemisphere has spring and the Southern Hemisphere has fall."
+      ),
+      lessonText("In September, they trade."),
     ],
     task: { type: "none" },
   },
   {
-    id: 19,
+    id: 22,
     title: "March in the north",
     screen: "spring-fall-question",
     paragraphs: [
@@ -257,32 +315,28 @@ export const SEASONS_STEPS: LessonStep[] = [
   },
 ]
 
-SEASONS_STEPS[3]!.paragraphs.push(
-  lessonSuccess("Yes. Earth tilts about 23.4 degrees.")
+function pushSuccess(id: number, text: string) {
+  const step = SEASONS_STEPS.find((item) => item.id === id)
+  if (!step) return
+  step.paragraphs.push(lessonSuccess(text))
+}
+
+pushSuccess(4, "Yes. Earth tilts about 23.4 degrees.")
+pushSuccess(7, "Yes. Indirect sunlight covers more ground.")
+pushSuccess(9, "Yes. Each spot gets less heat.")
+pushSuccess(10, "Yes. That long patch is indirect sunlight.")
+pushSuccess(
+  11,
+  "Yes. The Northern Hemisphere gets more direct sunlight in June."
 )
-SEASONS_STEPS[6]!.paragraphs.push(
-  lessonSuccess("Yes. Indirect sunlight covers more ground.")
+pushSuccess(
+  12,
+  "Yes. The Southern Hemisphere gets more direct sunlight in December."
 )
-SEASONS_STEPS[8]!.paragraphs.push(
-  lessonSuccess("Yes. Each spot gets less heat.")
+pushSuccess(
+  13,
+  "Yes. That orange band is more direct sunlight. Orange is a diagram color."
 )
-SEASONS_STEPS[9]!.paragraphs.push(
-  lessonSuccess("Yes. That long patch is indirect sunlight.")
-)
-SEASONS_STEPS[10]!.paragraphs.push(
-  lessonSuccess("Yes. The Northern Hemisphere gets direct sunlight in June.")
-)
-SEASONS_STEPS[11]!.paragraphs.push(
-  lessonSuccess(
-    "Yes. The Southern Hemisphere gets direct sunlight in December."
-  )
-)
-SEASONS_STEPS[12]!.paragraphs.push(
-  lessonSuccess("Yes. Orange is direct sunlight.")
-)
-SEASONS_STEPS[15]!.paragraphs.push(
-  lessonSuccess("Yes. Earth's tilt makes summer and winter.")
-)
-SEASONS_STEPS[18]!.paragraphs.push(
-  lessonSuccess("Yes. The Northern Hemisphere has spring in March.")
-)
+pushSuccess(15, "Yes. Days are longer in summer.")
+pushSuccess(19, "Yes. Earth's tilt makes summer and winter.")
+pushSuccess(22, "Yes. The Northern Hemisphere has spring in March.")

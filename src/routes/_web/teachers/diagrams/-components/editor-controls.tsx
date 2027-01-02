@@ -684,6 +684,22 @@ export function EditorControls({
     )
   }
 
+  if (state.scene === "seasons-day-length") {
+    return (
+      <Field label="Month">
+        <ChoiceRow
+          value={state.preset}
+          options={[
+            { id: "june", label: "June" },
+            { id: "december", label: "December" },
+            { id: "flat", label: "No tilt (0°)" },
+          ]}
+          onChange={(preset) => onChange({ ...state, preset })}
+        />
+      </Field>
+    )
+  }
+
   if (state.scene === "sunlight-angle") {
     return (
       <div className="space-y-4">

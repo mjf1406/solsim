@@ -12,6 +12,7 @@ import {
 } from "@/lib/solar-system/distance/distance-units"
 import { findTravelSpeedPreset } from "@/lib/solar-system/distance/light-speed"
 import type { DayLengthSort } from "@/lib/solar-system/day-length/day-length-model"
+import type { DayLengthPreset } from "@/lib/solar-system/tilt/day-length"
 import type { MoonSkyView } from "@/lib/solar-system/moon/moon-phase-model"
 import type { OrbitPathModel } from "@/lib/solar-system/orbits/orbit-path-sample"
 import { pxPerKmForMoonOnePx } from "@/lib/solar-system/scale/scale-presets"
@@ -145,6 +146,11 @@ export type SunlightAngleSceneState = {
   showChrome: boolean
 }
 
+export type SeasonsDayLengthSceneState = {
+  scene: "seasons-day-length"
+  preset: DayLengthPreset
+}
+
 export type EquinoxGlobeSceneState = {
   scene: "equinox-globe"
   tip: "toward" | "away"
@@ -233,6 +239,7 @@ export type SceneState =
   | SeasonsSceneState
   | SunlightCompareSceneState
   | SunlightAngleSceneState
+  | SeasonsDayLengthSceneState
   | EquinoxGlobeSceneState
   | EquinoxPairSceneState
   | MoonPhasesSceneState
@@ -283,6 +290,7 @@ export type DiagramEditorSearch = {
   compact?: boolean
   angle?: number
   chrome?: boolean
+  daylight?: DayLengthPreset
   tip?: "toward" | "away"
   sun?: "left" | "right"
   globe_labels?: boolean
@@ -501,6 +509,14 @@ export function sceneStateFromItem(item: ExportCatalogItem): SceneState {
         angleDeg: DIRECT_SUN_DEG,
         showChrome: false,
       }
+    case "seasons-day-length": {
+      const daylight = presetString(preset, "daylight", "june")
+      return {
+        scene: "seasons-day-length",
+        preset:
+          daylight === "december" || daylight === "flat" ? daylight : "june",
+      }
+    }
     case "equinox-globe":
       return {
         scene: "equinox-globe",
@@ -753,6 +769,13 @@ export function parseDiagramEditorSearch(
   if (angle != null) out.angle = angle
   const chrome = parseBool(search.chrome)
   if (chrome != null) out.chrome = chrome
+  if (
+    search.daylight === "june" ||
+    search.daylight === "december" ||
+    search.daylight === "flat"
+  ) {
+    out.daylight = search.daylight
+  }
   if (search.tip === "toward" || search.tip === "away") out.tip = search.tip
   if (search.sun === "left" || search.sun === "right") out.sun = search.sun
   const globeLabels = parseBool(search.globe_labels)
@@ -890,6 +913,11 @@ export function sceneStateFromSearch(
         ...defaults,
         angleDeg: search.angle ?? defaults.angleDeg,
         showChrome: search.chrome ?? defaults.showChrome,
+      }
+    case "seasons-day-length":
+      return {
+        ...defaults,
+        preset: search.daylight ?? defaults.preset,
       }
     case "equinox-globe":
       return {
@@ -1135,6 +1163,12 @@ export function serializeDiagramEditorSearch(
       if (angle != null) out.angle = angle
       const chrome = omitEqual(state.showChrome, defaults.showChrome)
       if (chrome != null) out.chrome = chrome
+      return out
+    }
+    case "seasons-day-length": {
+      if (defaults.scene !== "seasons-day-length") return out
+      const daylight = omitEqual(state.preset, defaults.preset)
+      if (daylight) out.daylight = daylight
       return out
     }
     case "equinox-globe": {

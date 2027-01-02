@@ -367,7 +367,7 @@ function moonLesson(input: OrbitsBodyLessonInput): OrbitsLessonPiece[][] {
   const paragraphs: OrbitsLessonPiece[][] = [
     [
       text(
-        `${start} orbits ${parent}. It does not orbit the Sun. ${parent} does.`
+        `${start} orbits ${parent}, and travels with ${parent} around the Sun.`
       ),
     ],
   ]

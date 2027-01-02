@@ -170,7 +170,7 @@ describe("orbits lesson", () => {
   it("teaches a moon around its planet", () => {
     const moon = bodyText("Moon")
     expect(moon).toContain("The Moon orbits Earth")
-    expect(moon).toContain("does not orbit the Sun")
+    expect(moon).toContain("travels with Earth around the Sun")
     expect(moon).toContain("eccentricity")
     expect(moon).toContain("trip around Earth")
     expect(moon).toContain("The farthest point is called apoapsis.")

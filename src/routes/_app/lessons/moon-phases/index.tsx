@@ -371,7 +371,11 @@ function MoonPhasesLessonPage() {
                 showWaxingWaning={false}
                 showOrbitLabels={false}
                 skyView={view}
-                caption="The Sun always lights half of the Moon."
+                caption={
+                  lessonStep.task.type !== "none" && !progress.taskDone
+                    ? ""
+                    : "The Sun always lights half of the Moon."
+                }
               />
             )
           }

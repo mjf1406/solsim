@@ -28,6 +28,7 @@ import {
 } from "@/lib/solar-system/tilt/tilt-model"
 import { fetchSolarSystemJson } from "../../concepts/size/-data"
 import { SeasonsCanvas } from "../../concepts/seasons/-components/seasons-canvas"
+import { DayLengthVisual } from "../../concepts/seasons/-components/day-length-visual"
 import {
   SunlightAngleVisual,
   SunlightCompare,
@@ -183,8 +184,19 @@ function SeasonsLessonPage() {
           if (view === "change-angle" || view === "heat-spread") {
             return <SunlightAngleVisual />
           }
+          if (view === "daylight-hours" || view === "daylight-question") {
+            return (
+              <div
+                className="h-full min-h-0 overflow-auto p-4"
+                style={{ paddingBottom: bottomInset }}
+              >
+                <DayLengthVisual />
+              </div>
+            )
+          }
           if (
             view === "no-tilt" ||
+            view === "not-distance" ||
             view === "summer-winter" ||
             view === "summer-winter-question" ||
             view === "march-september" ||

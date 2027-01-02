@@ -89,7 +89,13 @@ function latitudeChord(
   }
 }
 
-function DayLengthGlobe({ scene }: { scene: DayLengthScene }) {
+function DayLengthGlobe({
+  scene,
+  fill = false,
+}: {
+  scene: DayLengthScene
+  fill?: boolean
+}) {
   const width = 640
   const height = 340
   const cx = width / 2
@@ -128,10 +134,16 @@ function DayLengthGlobe({ scene }: { scene: DayLengthScene }) {
   const sunClipId = `day-length-sun-${scene.preset}`
 
   return (
-    <div className="overflow-hidden rounded-xl bg-[#020617] text-white">
+    <div
+      className={
+        fill
+          ? "flex h-full min-h-0 items-center overflow-hidden rounded-xl bg-[#020617] text-white"
+          : "overflow-hidden rounded-xl bg-[#020617] text-white"
+      }
+    >
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-64 w-full sm:h-72"
+        className={fill ? "h-full w-full" : "h-64 w-full sm:h-72"}
         role="img"
         aria-label={`Earth in ${scene.preset === "flat" ? "no tilt" : scene.preset}. North gets ${scene.north.daylightHours.toFixed(1)} hours of daylight. South gets ${scene.south.daylightHours.toFixed(1)} hours of daylight.`}
       >
@@ -414,9 +426,9 @@ function HemisphereCard({ data }: { data: HemisphereDaylight }) {
         </div>
         <p className="text-xs leading-snug text-muted-foreground">
           {isSummer
-            ? "Direct sunlight plus a longer day gives the ground much more time to absorb heat."
+            ? "More direct sunlight plus a longer day gives the ground much more time to absorb heat."
             : isWinter
-              ? "Indirect sunlight plus a shorter day gives the ground less time to absorb heat."
+              ? "More slanted sunlight plus a shorter day gives the ground less time to absorb heat."
               : "Every place gets 12 hours of daylight all year, so days never grow longer or shorter."}
         </p>
       </div>
@@ -424,37 +436,67 @@ function HemisphereCard({ data }: { data: HemisphereDaylight }) {
   )
 }
 
-/** Step 6. Compare daylight hours and heat absorbed between June, December, and 0° tilt. */
-export function DayLengthVisual() {
-  const [preset, setPreset] = useState<DayLengthPreset>("june")
+/** Compare daylight hours and heat absorbed between June, December, and 0° tilt. */
+export function DayLengthVisual({
+  preset: controlledPreset,
+  onPresetChange,
+  hideControls = false,
+  fillStage = false,
+}: {
+  preset?: DayLengthPreset
+  onPresetChange?: (preset: DayLengthPreset) => void
+  hideControls?: boolean
+  fillStage?: boolean
+} = {}) {
+  const [internalPreset, setInternalPreset] = useState<DayLengthPreset>("june")
+  const preset = controlledPreset ?? internalPreset
   const scene = dayLengthScene(preset)
 
+  const setPreset = (next: DayLengthPreset) => {
+    if (controlledPreset == null) setInternalPreset(next)
+    onPresetChange?.(next)
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {PRESETS.map((item) => (
-            <Button
-              key={item.id}
-              type="button"
-              size="sm"
-              variant={preset === item.id ? "default" : "outline"}
-              aria-pressed={preset === item.id}
-              onClick={() => setPreset(item.id)}
-            >
-              {item.label}
-            </Button>
-          ))}
+    <div
+      className={
+        fillStage
+          ? "grid h-full w-full grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3"
+          : "flex flex-col gap-4"
+      }
+    >
+      {hideControls ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {PRESETS.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                size="sm"
+                variant={preset === item.id ? "default" : "outline"}
+                aria-pressed={preset === item.id}
+                onClick={() => setPreset(item.id)}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Gold bars on Earth show how much of each 24-hour spin stays in the
+            Sun.
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Gold bars on Earth show how much of each 24-hour spin stays in the
-          Sun.
-        </p>
-      </div>
+      )}
 
-      <DayLengthGlobe scene={scene} />
+      <DayLengthGlobe scene={scene} fill={fillStage} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div
+        className={
+          fillStage
+            ? "grid min-h-0 grid-rows-2 gap-3"
+            : "grid gap-4 lg:grid-cols-2"
+        }
+      >
         <HemisphereCard data={scene.north} />
         <HemisphereCard data={scene.south} />
       </div>

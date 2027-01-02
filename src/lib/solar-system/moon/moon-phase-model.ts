@@ -70,11 +70,12 @@ export function phaseAngleFromDay(day: number): number {
 
 /**
  * Earth spin for the north-pole orbit view.
- * One teaching day is one solar rotation. Positive CSS degrees match
- * the Moon’s clockwise on-screen orbit.
+ * One teaching day is one solar rotation. Negative CSS degrees turn
+ * Earth counterclockwise, matching the Moon's counterclockwise orbit.
  */
 export function earthSpinDegFromDay(day: number): number {
-  return (wrapMoonDay(day) * 360) % 360
+  const deg = (wrapMoonDay(day) * 360) % 360
+  return deg === 0 ? 0 : -deg
 }
 
 export function dayFromPhaseAngle(angleDeg: number): number {

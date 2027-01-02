@@ -104,6 +104,10 @@ export const ECLIPSES_STEPS: LessonStep[] = [
     paragraphs: [
       lessonText("The Sun can hurt your eyes."),
       lessonText("Never look at the Sun without eclipse glasses."),
+      lessonText("Regular sunglasses are not safe."),
+      lessonText(
+        "Only certified eclipse glasses or a pinhole viewer protect your eyes."
+      ),
     ],
     task: { type: "none" },
   },
@@ -117,9 +121,9 @@ export const ECLIPSES_STEPS: LessonStep[] = [
       type: "choice",
       answer: "Look at the Sun without eclipse glasses",
       options: [
-        "Wear eclipse glasses",
+        "Wear certified eclipse glasses",
         "Look at the Sun without eclipse glasses",
-        "Watch the Moon",
+        "Use a pinhole viewer",
       ],
     },
   },
@@ -146,6 +150,9 @@ export const ECLIPSES_STEPS: LessonStep[] = [
           { kind: "text", text: "." },
         ],
       },
+      lessonText(
+        "Earth's air bends red sunlight onto the Moon, so it can glow coppery red."
+      ),
     ],
     task: { type: "none" },
   },
@@ -200,13 +207,15 @@ export const ECLIPSES_STEPS: LessonStep[] = [
     title: "Tell the two apart",
     screen: "both-geometry",
     paragraphs: [
-      lessonText("When the Moon's shadow falls on Earth, what is it?"),
+      lessonText(
+        "When Earth sits between the Sun and the Moon and casts its shadow on the Moon, what is it?"
+      ),
     ],
-    hints: ["Solar means the Sun is blocked. The Moon's shadow is on Earth."],
+    hints: ["Lunar means the Moon is in Earth's shadow."],
     task: {
       type: "choice",
-      answer: "A solar eclipse",
-      options: ["A lunar eclipse", "A solar eclipse", "A new month"],
+      answer: "A lunar eclipse",
+      options: ["A solar eclipse", "A lunar eclipse", "A new month"],
     },
   },
 ]
@@ -233,5 +242,5 @@ ECLIPSES_STEPS[13]!.paragraphs.push(
   lessonSuccess("Yes. The Moon's path is tilted.")
 )
 ECLIPSES_STEPS[14]!.paragraphs.push(
-  lessonSuccess("Yes. The Moon's shadow on Earth is a solar eclipse.")
+  lessonSuccess("Yes. Earth's shadow on the Moon is a lunar eclipse.")
 )

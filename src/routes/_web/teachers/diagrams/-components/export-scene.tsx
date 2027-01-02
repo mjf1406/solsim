@@ -55,6 +55,7 @@ import { DayLengthGrid } from "@/routes/_app/concepts/day-length/-components/day
 import { MoonPhasesCanvas } from "@/routes/_app/concepts/moon-phases/-components/moon-phases-canvas"
 import { OrbitsCanvas } from "@/routes/_app/concepts/orbits/-components/orbits-canvas"
 import { SeasonsCanvas } from "@/routes/_app/concepts/seasons/-components/seasons-canvas"
+import { DayLengthVisual } from "@/routes/_app/concepts/seasons/-components/day-length-visual"
 import {
   SunlightAngleVisual,
   SunlightCompare,
@@ -623,6 +624,32 @@ export function ExportScene({
           compact={state.compact}
           fillStage
           transparentBackground={transparentBackground}
+        />
+      </div>
+    )
+  }
+
+  if (
+    item.scene === "seasons-day-length" &&
+    state.scene === "seasons-day-length"
+  ) {
+    return (
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full p-4"
+        style={stageStyle}
+      >
+        <DayLengthVisual
+          preset={state.preset}
+          hideControls
+          fillStage
+          onPresetChange={
+            interactive && onStateChange
+              ? (preset) => onStateChange({ ...state, preset })
+              : undefined
+          }
         />
       </div>
     )

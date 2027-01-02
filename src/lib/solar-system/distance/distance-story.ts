@@ -409,7 +409,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:oort-hello",
     au: 2200,
     priority: 1,
-    text: "You are in the Oort Cloud. It is a giant shell of icy bodies around the Sun. Those icy bodies are very, very, very far apart.",
+    text: "You are in the Oort Cloud. Scientists predict this giant shell of icy bodies from comets that visit from far away. Those icy bodies are very, very, very far apart.",
   },
   {
     id: "story:oort-not-packed",
@@ -499,7 +499,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:proxima",
     au: 70000,
     priority: 2,
-    text: "You passed one light-year. The next star, Proxima Centauri, is still more than four light-years away.",
+    text: "You passed one light-year. The next star, Proxima Centauri, is more than four light-years from the Sun—still over three light-years ahead.",
   },
   {
     id: "story:other-planets",
@@ -541,13 +541,13 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:two-light-years",
     au: 126482,
     priority: 1,
-    text: "Two light-years from the Sun. Light left home two years ago to get this far. That is a whole grade of school.",
+    text: "Two light-years from the Sun. Light left home two years ago to get this far. That is two whole grades of school.",
   },
   {
     id: "story:homework",
     au: 135000,
     priority: 2,
-    text: "You just crossed a school year of light. Your homework did not come with you. Lucky.",
+    text: "You just crossed two school years of light. Your homework did not come with you. Lucky.",
   },
   {
     id: "story:no-lunch",

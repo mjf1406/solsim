@@ -87,7 +87,7 @@ describe("distanceLesson", () => {
     const lesson = lessonFor("Moon")
     const text = distanceLessonText(lesson)
     expect(text).toContain(
-      "The Moon orbits Earth. It does not orbit the Sun. Earth does."
+      "The Moon orbits Earth, and travels with Earth around the Sun."
     )
     expect(text).toContain(
       "On this page, the Moon is about as far from the Sun as Earth:"

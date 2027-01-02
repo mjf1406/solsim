@@ -8,7 +8,7 @@
       "facts": [
         "Mercury is the smallest planet, and it has no moons.",
         "Mercury's path around the Sun is more stretched than Earth's.",
-        "A day on Mercury lasts about 59 Earth days, while a year lasts about 88 Earth days."
+        "One spin on Mercury takes about 59 Earth days, while sunrise to sunrise takes about 176 Earth days—twice as long as its 88-day year."
       ],
       "moons": []
     },
@@ -18,7 +18,7 @@
       "kind": "planet",
       "facts": [
         "Venus spins backwards compared with most planets.",
-        "A day on Venus is longer than its year.",
+        "One full spin on Venus takes longer than its year around the Sun.",
         "Venus has no moons."
       ],
       "moons": []
@@ -79,7 +79,7 @@
       "name": "Jupiter",
       "kind": "planet",
       "facts": [
-        "Jupiter is the largest planet, with dozens of moons around it.",
+        "Jupiter is the largest planet, with more than 95 known moons around it.",
         "Io, Europa, and Ganymede share a rhythm: their orbital times line up in a 1 to 2 to 4 pattern.",
         "Many of Jupiter's outer moons orbit backwards, opposite the way Jupiter spins."
       ],

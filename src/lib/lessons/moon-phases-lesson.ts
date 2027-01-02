@@ -34,19 +34,27 @@ function phaseTeach(
   const phase = moonPhaseById(phaseId)
   const waxing = waxingSide(view)
   const waning = waningSide(view)
+  const both = view === "both"
   const lines: Record<MoonPhaseId, string[]> = {
     new: [
       "At New Moon, the Moon is between Earth and the Sun.",
       "The lit half faces away from Earth.",
     ],
-    "waxing-crescent": [
-      `A thin lit strip shows on the ${waxing}.`,
-      "The lit part is growing.",
-    ],
-    "first-quarter": [
-      `Half of the Moon is lit on the ${waxing}.`,
-      "That is First Quarter.",
-    ],
+    "waxing-crescent": both
+      ? [
+          "A thin lit strip shows on the right in the north and on the left in the south.",
+          "The lit part is growing.",
+        ]
+      : [
+          `A thin lit strip shows on the ${waxing}.`,
+          "The lit part is growing.",
+        ],
+    "first-quarter": both
+      ? [
+          "Half of the Moon is lit on the right in the north and on the left in the south.",
+          "That is First Quarter.",
+        ]
+      : [`Half of the Moon is lit on the ${waxing}.`, "That is First Quarter."],
     "waxing-gibbous": [
       "The lit part grows past half.",
       "That is Waxing Gibbous.",
@@ -55,18 +63,32 @@ function phaseTeach(
       "Earth is between the Sun and the Moon.",
       "The whole side facing Earth is lit.",
     ],
-    "waning-gibbous": [
-      `The lit part starts to shrink on the ${waning}.`,
-      "That is Waning Gibbous.",
-    ],
-    "third-quarter": [
-      `Half of the Moon is lit on the ${waning}.`,
-      "That is Third Quarter.",
-    ],
-    "waning-crescent": [
-      `A thin strip remains on the ${waning}.`,
-      "Then the cycle starts again.",
-    ],
+    "waning-gibbous": both
+      ? [
+          "The lit part starts to shrink.",
+          "Most of the left stays lit in the north, and most of the right in the south.",
+          "That is Waning Gibbous.",
+        ]
+      : [
+          "The lit part starts to shrink.",
+          `Most of the ${waning} side stays lit.`,
+          "That is Waning Gibbous.",
+        ],
+    "third-quarter": both
+      ? [
+          "Half of the Moon is lit on the left in the north and on the right in the south.",
+          "That is Third Quarter.",
+        ]
+      : [`Half of the Moon is lit on the ${waning}.`, "That is Third Quarter."],
+    "waning-crescent": both
+      ? [
+          "A thin strip remains on the left in the north and on the right in the south.",
+          "Then the cycle starts again.",
+        ]
+      : [
+          `A thin strip remains on the ${waning}.`,
+          "Then the cycle starts again.",
+        ],
   }
   return {
     id,
@@ -121,6 +143,9 @@ export function moonPhasesLessonSteps(
       title: "Pick the real phase",
       screen: "compare-shadow",
       paragraphs: [
+        lessonText(
+          "Some people think Earth's shadow makes Moon phases. It does not."
+        ),
         {
           pieces: [
             { kind: "text", text: "Click the real " },
@@ -206,6 +231,9 @@ export function moonPhasesLessonSteps(
       paragraphs: [
         lessonText("Drag the Moon around Earth."),
         lessonText("The picture from Earth changes."),
+        lessonText(
+          "One full cycle of Moon phases takes about 29.5 days. That is about a month."
+        ),
       ],
       task: { type: "none" },
     },
@@ -216,7 +244,15 @@ export function moonPhasesLessonSteps(
     phaseTeach(13, "full", view),
     phaseTeach(14, "waning-gibbous", view),
     phaseTeach(15, "third-quarter", view),
-    phaseTeach(16, "waning-crescent", view),
+    {
+      ...phaseTeach(16, "waning-crescent", view),
+      paragraphs: [
+        ...phaseTeach(16, "waning-crescent", view).paragraphs,
+        lessonText(
+          "The whole cycle takes about 29.5 days. Then it starts again."
+        ),
+      ],
+    },
     quizStep(17, "waxing-gibbous", view),
     quizStep(18, "waning-crescent", view),
     quizStep(19, "first-quarter", view),
@@ -242,9 +278,18 @@ export function moonPhasesLessonSteps(
   ]
 }
 
+const QUIZ_OPTIONS: Record<
+  "waxing-gibbous" | "waning-crescent" | "first-quarter",
+  string[]
+> = {
+  "waxing-gibbous": ["Waning Gibbous", "Waxing Gibbous", "Waxing Crescent"],
+  "waning-crescent": ["Waxing Crescent", "Waning Crescent", "Waning Gibbous"],
+  "first-quarter": ["Third Quarter", "First Quarter", "Waxing Gibbous"],
+}
+
 function quizStep(
   id: number,
-  phaseId: MoonPhaseId,
+  phaseId: "waxing-gibbous" | "waning-crescent" | "first-quarter",
   view: MoonSkyView
 ): LessonStep {
   const phase = moonPhaseById(phaseId)
@@ -264,11 +309,7 @@ function quizStep(
     task: {
       type: "choice",
       answer: phase.name,
-      options: [
-        moonPhaseById("new").name,
-        phase.name,
-        moonPhaseById("full").name,
-      ].filter((name, index, all) => all.indexOf(name) === index),
+      options: QUIZ_OPTIONS[phaseId],
     },
   }
 }
@@ -290,7 +331,7 @@ export function withMoonSuccess(steps: LessonStep[]): LessonStep[] {
       step.task.type === "choice"
         ? `Yes. ${step.task.answer}.`
         : step.task.type === "click"
-          ? "Yes. That is the real phase."
+          ? "Yes. That is the real phase. Earth's shadow only covers the Moon during a lunar eclipse."
           : "Yes. That is the cycle of Moon phases."
     return {
       ...step,

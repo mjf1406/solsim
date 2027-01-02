@@ -134,6 +134,9 @@ export function seasonsLessonExportTarget(screen: string): PageExportTarget {
   if (screen === "change-angle" || screen === "heat-spread") {
     return { itemId: "seasons-sunlight-angle" }
   }
+  if (screen === "daylight-hours" || screen === "daylight-question") {
+    return { itemId: "seasons-day-length" }
+  }
   if (screen === "indirect-ray") {
     return {
       itemId: "seasons-june-closeup",
@@ -158,6 +161,7 @@ export function seasonsLessonExportTarget(screen: string): PageExportTarget {
   }
   if (
     screen === "no-tilt" ||
+    screen === "not-distance" ||
     screen === "summer-winter" ||
     screen === "summer-winter-question"
   ) {
