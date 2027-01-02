@@ -1,13 +1,12 @@
 import { useId, useMemo, useState, type ReactNode } from "react"
-import {
-  ChevronUp,
-  CircleDot,
-  Crosshair,
-  ExternalLink,
-  Ruler,
-  Scan,
-} from "lucide-react"
+import { ChevronUp, CircleDot, Crosshair, Ruler, Scan } from "lucide-react"
 
+import {
+  CitationInlineLink,
+  SourcesSection,
+} from "@/components/citations/sources-list"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
+import { CONCEPT_KEYWORD_SOURCES } from "@/lib/citations/glossary-sources"
 import { EducationDiagramFigure } from "@/components/solar-system/body-diameter-stats-section"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Badge } from "@/components/ui/badge"
@@ -230,6 +229,10 @@ export function DistanceRegionSidebarPanel({
           />
         </dl>
       </SidebarStatsDataCollapsible>
+      <SourcesSection
+        citationIds={CONCEPT_SOURCES.distance.citationIds}
+        simplifications={CONCEPT_SOURCES.distance.simplifications}
+      />
     </div>
   )
 }
@@ -564,6 +567,10 @@ export function DistanceSelectedBodySidebarContent({
             ))}
           </div>
         ) : null}
+        <SourcesSection
+          citationIds={CONCEPT_SOURCES.distance.citationIds}
+          simplifications={CONCEPT_SOURCES.distance.simplifications}
+        />
       </div>
     )
   }
@@ -586,6 +593,10 @@ export function DistanceSelectedBodySidebarContent({
         isCalibrated={isCalibrated}
         onOpenCalibration={onOpenCalibration}
         orbitGuide={orbitGuide}
+      />
+      <SourcesSection
+        citationIds={CONCEPT_SOURCES.distance.citationIds}
+        simplifications={CONCEPT_SOURCES.distance.simplifications}
       />
     </div>
   )
@@ -715,19 +726,11 @@ function FooterIconButton({
   )
 }
 
-function orbitExplainerLink(href: string, label: string) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
-    >
-      {label}
-      <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
-      <span className="sr-only">(opens in new tab)</span>
-    </a>
-  )
+function orbitExplainerLink(
+  citationId: (typeof CONCEPT_KEYWORD_SOURCES)[keyof typeof CONCEPT_KEYWORD_SOURCES],
+  label: string
+) {
+  return <CitationInlineLink citationId={citationId} label={label} />
 }
 
 function DistanceLessonParagraphs({ detail }: { detail: DistanceBodyDetail }) {
@@ -909,6 +912,7 @@ function SemiMajorAxisExplainer() {
             <KeywordPopoverBody
               definition="A stretched oval. An orbit is an ellipse."
               diagram={glossaryDiagram("ellipse")}
+              sourceId={CONCEPT_KEYWORD_SOURCES.ellipse}
             />
           }
           popoverContentProps={ORBIT_KEYWORD_POPOVER_PROPS}
@@ -920,8 +924,8 @@ function SemiMajorAxisExplainer() {
         goes around.
       </p>
       {orbitExplainerLink(
-        "https://en.wikipedia.org/wiki/Semi-major_and_semi-minor_axes",
-        "Wikipedia — semi-major axis"
+        CONCEPT_KEYWORD_SOURCES["semi-major axis"],
+        "NASA JPL — semi-major axis"
       )}
     </section>
   )
@@ -943,8 +947,8 @@ function PerihelionExplainer() {
         the closest the object gets to the Sun along its path.
       </p>
       {orbitExplainerLink(
-        "https://en.wikipedia.org/wiki/Perihelion_and_aphelion",
-        "Wikipedia — perihelion and aphelion"
+        CONCEPT_KEYWORD_SOURCES.perihelion,
+        "NASA JPL — perihelion"
       )}
     </section>
   )
@@ -966,8 +970,8 @@ function PeriapsisExplainer() {
         planet, dwarf planet, or other body that is not the Sun.
       </p>
       {orbitExplainerLink(
-        "https://en.wikipedia.org/wiki/Apsis",
-        "Wikipedia — apsis"
+        CONCEPT_KEYWORD_SOURCES.periapsis,
+        "NASA JPL — periapsis"
       )}
     </section>
   )
@@ -989,8 +993,8 @@ function ApoapsisExplainer() {
         planet, dwarf planet, or other body that is not the Sun.
       </p>
       {orbitExplainerLink(
-        "https://en.wikipedia.org/wiki/Apsis",
-        "Wikipedia — apsis"
+        CONCEPT_KEYWORD_SOURCES.apoapsis,
+        "NASA JPL — apoapsis"
       )}
     </section>
   )
@@ -1012,8 +1016,8 @@ function AphelionExplainer() {
         farthest the object gets from the Sun along its path.
       </p>
       {orbitExplainerLink(
-        "https://en.wikipedia.org/wiki/Perihelion_and_aphelion",
-        "Wikipedia — perihelion and aphelion"
+        CONCEPT_KEYWORD_SOURCES.aphelion,
+        "NASA JPL — aphelion"
       )}
     </section>
   )

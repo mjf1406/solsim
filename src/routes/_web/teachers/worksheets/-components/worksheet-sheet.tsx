@@ -1,3 +1,4 @@
+import { citationsFor } from "@/lib/citations/registry"
 import { APP_NAME, SITE_HOST } from "@/lib/constants"
 import { BY_NC_ATTRIBUTION } from "@/lib/export/license"
 import type { ExportData } from "@/lib/export/types"
@@ -125,6 +126,21 @@ export function WorksheetSheet({
           ))}
         </ol>
       </div>
+
+      {keyMode && pageNumber === pageCount ? (
+        <p className="mt-1 text-[9px] leading-snug">
+          Sources:{" "}
+          {worksheet.sourceIds
+            .map((id) => {
+              const citation = citationsFor([id])[0]
+              return citation
+                ? `${citation.publisher}, ${citation.title}`
+                : null
+            })
+            .filter((label) => label != null)
+            .join("; ")}
+        </p>
+      ) : null}
 
       <footer className="mt-2 flex items-end justify-between border-t border-black pt-1 text-[10px]">
         <span>{SITE_HOST}</span>

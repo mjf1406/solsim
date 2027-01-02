@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { ExternalLink } from "lucide-react"
 
 import { DiskArtBadgeGlossary } from "@/components/solar-system/disk-art-note"
@@ -110,7 +110,7 @@ function AboutPage() {
               <p>
                 It&apos;s important to know that this site uses{" "}
                 <a
-                  href="https://en.wikipedia.org/wiki/Kepler_orbit"
+                  href="https://ssd.jpl.nasa.gov/planets/approx_pos.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
@@ -118,8 +118,8 @@ function AboutPage() {
                   Keplerian orbits
                 </a>{" "}
                 for the orbits of all celestial bodies in the simulation. While
-                Keplerian orbits are not the most accurate methdod for
-                displaying orbits, they are good enough for NASA for the{" "}
+                Keplerian orbits are not the most accurate method for displaying
+                orbits, they are good enough for NASA for the{" "}
                 <a
                   href="https://ssd.jpl.nasa.gov/planets/approx_pos.html"
                   target="_blank"
@@ -134,7 +134,7 @@ function AboutPage() {
               </p>
               <p>
                 <a
-                  href="https://github.com/mjf1406/solar-system/blob/main/public/data/solar_system_data.json"
+                  href="https://github.com/mjf1406/solsim/blob/main/public/data/solar_system_data.json"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
@@ -261,13 +261,8 @@ function AboutPage() {
                 </li>
               </ul>
               <p>
-                I had paid on Fiverr for her to do all of the pieces, but she
-                ghosted me 😢
-              </p>
-              <p>
-                I then found another Fiverr artist to do it, but he ghosted me
-                after working together for 2 weeks. He completed no pieces in
-                that time.
+                Commissioned artwork for the remaining worlds was not completed,
+                so those drawings were made for this site instead.
               </p>
               <p>The rest of the art was created by Claude.</p>
               <h4 className="font-heading text-base font-semibold tracking-tight text-foreground">
@@ -312,8 +307,13 @@ function AboutPage() {
               <p>
                 All of the content on the site was either written by me, written
                 by me then refined by AI, or written by AI with my personal
-                approval. Citations make the content stronger and they are
-                available where necessary.
+                approval. Citations make the content stronger. The full list is
+                on the{" "}
+                <Link to="/sources" className="underline">
+                  Sources
+                </Link>{" "}
+                page, and each lesson, concept, and teacher sheet also shows the
+                sources for that topic.
               </p>
             </div>
           </section>
@@ -325,7 +325,10 @@ function AboutPage() {
               Author
             </h2>
             <p className="leading-relaxed text-muted-foreground">
-              🚧 UNDER CONSTRUCTION 🚧
+              Michael Fitzgerald built SolSim for elementary students who are
+              learning the Solar System. The site pairs short guided lessons
+              with interactive models, printable classroom materials, and
+              sources teachers can check.
             </p>
           </section>
         </div>

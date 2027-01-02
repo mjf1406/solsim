@@ -4,7 +4,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react"
-import { ChevronUp, ExternalLink } from "lucide-react"
+import { ChevronUp } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -507,23 +507,6 @@ export function EducationDiagramFigure({
   )
 }
 
-function MathnasiumLink({ href, label }: { href: string; label: string }) {
-  return (
-    <p className="mt-2">
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-sm font-medium text-link underline underline-offset-2 hover:text-link/90"
-      >
-        {label}
-        <ExternalLink aria-hidden className="size-3.5 shrink-0 text-link" />
-        <span className="sr-only">(opens in new tab)</span>
-      </a>
-    </p>
-  )
-}
-
 export function DiameterExplainerSection() {
   return (
     <section
@@ -546,10 +529,6 @@ export function DiameterExplainerSection() {
         side to the other. It passes through the center. The diameter is twice
         the radius.
       </p>
-      <MathnasiumLink
-        href="https://www.mathnasium.com/math-terms/diameter"
-        label="Mathnasium — Diameter"
-      />
     </section>
   )
 }
@@ -575,10 +554,6 @@ export function RadiusExplainerSection() {
         The radius is the distance from the center of a round object to the
         edge. It is half of the diameter.
       </p>
-      <MathnasiumLink
-        href="https://www.mathnasium.com/math-terms/radius"
-        label="Mathnasium — Radius"
-      />
     </section>
   )
 }
@@ -604,10 +579,6 @@ export function CircumferenceExplainerSection() {
         The circumference is the distance around the outside of a round object.
         A bigger circumference means a wider object.
       </p>
-      <MathnasiumLink
-        href="https://www.mathnasium.com/math-terms/circumference"
-        label="Mathnasium — Circumference"
-      />
     </section>
   )
 }
@@ -633,10 +604,6 @@ export function VolumeExplainerSection() {
         Volume is the space inside an object. A bigger volume means more room
         inside.
       </p>
-      <MathnasiumLink
-        href="https://www.mathnasium.com/math-terms/volume"
-        label="Mathnasium — Volume"
-      />
     </section>
   )
 }

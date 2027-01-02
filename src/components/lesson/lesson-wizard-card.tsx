@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react"
 
+import { SourcesPopoverButton } from "@/components/citations/sources-list"
 import { LessonFinishButtons } from "@/components/lesson/lesson-finish-buttons"
+import type { SourceBundle } from "@/lib/citations/lesson-sources"
 import { GlossaryPopoverBody } from "@/components/reading/glossary-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { Button } from "@/components/ui/button"
@@ -46,6 +48,7 @@ export function LessonWizardCard({
   wrongCount,
   extra,
   finish,
+  sources,
   onStep,
   onChoice,
 }: {
@@ -56,6 +59,7 @@ export function LessonWizardCard({
   wrongCount: number
   extra?: ReactNode
   finish: LessonFinishLinks
+  sources?: SourceBundle
   onStep: (step: number) => void
   onChoice?: (choice: string, origin: { x: number; y: number }) => void
 }) {
@@ -86,9 +90,18 @@ export function LessonWizardCard({
   return (
     <div className="pointer-events-auto mx-auto flex max-h-[min(48svh,28rem)] w-full max-w-3xl shrink-0 flex-col gap-2 rounded-2xl border border-white/15 bg-[#0f172a]/92 px-3 py-2.5 text-white shadow-xl backdrop-blur-md md:max-h-[min(52svh,36rem)] md:gap-3 md:px-4 md:py-3 lg:max-h-none lg:max-w-4xl">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-        <p className="text-xs font-medium text-white/65 lg:text-sm">
-          Step {step.id} of {stepCount}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-white/65 lg:text-sm">
+            Step {step.id} of {stepCount}
+          </p>
+          {sources ? (
+            <SourcesPopoverButton
+              citationIds={sources.citationIds}
+              simplifications={sources.simplifications}
+              tone="lesson"
+            />
+          ) : null}
+        </div>
         <h2 className="font-heading text-xl text-white lg:text-2xl">
           {step.title}
         </h2>

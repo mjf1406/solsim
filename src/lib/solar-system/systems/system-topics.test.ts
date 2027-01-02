@@ -149,8 +149,9 @@ describe("evaluateSystemLearning", () => {
     expect(moons?.title).toBe("Satellites")
     expect(moons?.focusLocalIds).toContain("craft:iss")
     const text = systemLessonPlainText(moons?.paragraphs ?? [])
-    expect(text).toContain("20,000")
-    expect(text).toContain("Flight Atlas")
+    expect(text).toContain("Thousands")
+    expect(text).toContain("Orbital Debris Program Office")
+    expect(text).toContain("as of 2026")
     expect(text).toContain("View them")
     const links = (moons?.paragraphs ?? [])
       .flat()
@@ -158,8 +159,8 @@ describe("evaluateSystemLearning", () => {
     expect(links).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          text: "Flight Atlas",
-          href: "https://www.flightatlas.org/how-many-satellites-in-orbit",
+          text: "NASA's Orbital Debris Program Office",
+          href: "https://orbitaldebris.jsc.nasa.gov/",
         }),
         expect.objectContaining({
           text: "View them",

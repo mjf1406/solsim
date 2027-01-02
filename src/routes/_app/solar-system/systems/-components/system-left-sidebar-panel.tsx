@@ -1,6 +1,12 @@
 import { createPortal } from "react-dom"
 import { ExternalLink } from "lucide-react"
 
+import {
+  SourcesList,
+  SourcesSection,
+} from "@/components/citations/sources-list"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
+import type { CitationId } from "@/lib/citations/registry"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
@@ -10,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
   factsForBody,
+  sourcesForBody,
   type PlanetaryFactsCatalog,
 } from "@/lib/solar-system/systems/system-facts"
 import {
@@ -81,7 +88,13 @@ function catalogIdFor(
   return findSatellite(model, localId)?.id ?? null
 }
 
-function CoolFacts({ facts }: { facts: readonly string[] }) {
+function CoolFacts({
+  facts,
+  sourceIds,
+}: {
+  facts: readonly string[]
+  sourceIds: readonly CitationId[]
+}) {
   const listed = facts.filter((fact) => fact.trim() !== "")
   if (listed.length === 0) return null
   return (
@@ -94,6 +107,11 @@ function CoolFacts({ facts }: { facts: readonly string[] }) {
           <li key={fact}>{fact}</li>
         ))}
       </ul>
+      {sourceIds.length > 0 ? (
+        <div className="mt-2">
+          <SourcesList citationIds={sourceIds} compact />
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -115,11 +133,13 @@ function BodyStats({
   localId,
   pxPerKmSize,
   facts,
+  sourceIds,
 }: {
   model: PlanetarySystemModel
   localId: string
   pxPerKmSize: number
   facts: readonly string[]
+  sourceIds: readonly CitationId[]
 }) {
   if (localId === HOST_LOCAL_ID) {
     const pixelDiameter = model.host.diameterKm * pxPerKmSize
@@ -151,7 +171,7 @@ function BodyStats({
             </dd>
           </div>
         </dl>
-        <CoolFacts facts={facts} />
+        <CoolFacts facts={facts} sourceIds={sourceIds} />
       </section>
     )
   }
@@ -235,7 +255,7 @@ function BodyStats({
           <span className="sr-only">(opens in new tab)</span>
         </a>
       ) : null}
-      <CoolFacts facts={facts} />
+      <CoolFacts facts={facts} sourceIds={sourceIds} />
     </section>
   )
 }
@@ -468,6 +488,7 @@ export function SystemLeftSidebarPortal({
   const showObject = localId != null && !showSystemTopic
   const catalogId = localId ? catalogIdFor(model, localId) : null
   const objectFacts = catalogId ? factsForBody(facts, catalogId) : []
+  const objectSources = catalogId ? sourcesForBody(facts, catalogId) : []
 
   return createPortal(
     <div className="flex flex-col gap-2">
@@ -499,6 +520,7 @@ export function SystemLeftSidebarPortal({
             localId={localId}
             pxPerKmSize={pxPerKmSize}
             facts={objectFacts}
+            sourceIds={objectSources}
           />
           {onPrimary ? (
             <ObjectLessons
@@ -519,9 +541,16 @@ export function SystemLeftSidebarPortal({
           <div className="mt-2">
             <SystemLessonText paragraphs={learning.overview} />
           </div>
-          <CoolFacts facts={factsForBody(facts, primary.host.catalogId)} />
+          <CoolFacts
+            facts={factsForBody(facts, primary.host.catalogId)}
+            sourceIds={sourcesForBody(facts, primary.host.catalogId)}
+          />
         </section>
       ) : null}
+      <SourcesSection
+        citationIds={CONCEPT_SOURCES.systems.citationIds}
+        simplifications={CONCEPT_SOURCES.systems.simplifications}
+      />
       {onPrimary && activeTopicId === "barycenters" ? (
         <BarycenterCard
           model={primary}

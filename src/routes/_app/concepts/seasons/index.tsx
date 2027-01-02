@@ -13,8 +13,10 @@ import {
 } from "@tanstack/react-router"
 import { Pause, Play } from "lucide-react"
 
+import { SourcesPopoverButton } from "@/components/citations/sources-list"
 import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
 import { seasonsPageExportTarget } from "@/lib/export/page-export-target"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
@@ -170,6 +172,10 @@ function SeasonsPage() {
         target={seasonsPageExportTarget({ orbit: orbiting, day })}
       />
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <SourcesPopoverButton
+          citationIds={CONCEPT_SOURCES.seasons.citationIds}
+          simplifications={CONCEPT_SOURCES.seasons.simplifications}
+        />
         {orbiting ? (
           <div className="flex min-w-56 flex-1 flex-wrap items-center gap-2">
             <Button

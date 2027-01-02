@@ -1,4 +1,5 @@
 import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
+import { LESSON_GLOSSARY_SOURCES } from "@/lib/citations/glossary-sources"
 import {
   LESSON_GLOSSARY,
   type LessonGlossaryWord,
@@ -10,6 +11,7 @@ export function GlossaryPopoverBody({ word }: { word: LessonGlossaryWord }) {
     <KeywordPopoverBody
       definition={LESSON_GLOSSARY[word]}
       diagram={glossaryDiagram(word)}
+      sourceId={LESSON_GLOSSARY_SOURCES[word]}
     />
   )
 }

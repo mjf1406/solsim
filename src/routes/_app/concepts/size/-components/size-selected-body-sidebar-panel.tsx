@@ -1,6 +1,8 @@
 import { Fragment, memo, useMemo, type ReactNode } from "react"
 import { ChevronUp, Ruler, Scan } from "lucide-react"
 
+import { SourcesSection } from "@/components/citations/sources-list"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -234,6 +236,10 @@ export const SizeSelectedBodySidebarContent = memo(
               </Button>
             ))}
           </div>
+          <SourcesSection
+            citationIds={CONCEPT_SOURCES.size.citationIds}
+            simplifications={CONCEPT_SOURCES.size.simplifications}
+          />
         </div>
       )
     }
@@ -345,6 +351,10 @@ export const SizeSelectedBodySidebarContent = memo(
           onOpenCalibration={onOpenCalibration}
           unitSystem={unitSystem}
           onSystemChange={setUnitSystem}
+        />
+        <SourcesSection
+          citationIds={CONCEPT_SOURCES.size.citationIds}
+          simplifications={CONCEPT_SOURCES.size.simplifications}
         />
       </div>
     )

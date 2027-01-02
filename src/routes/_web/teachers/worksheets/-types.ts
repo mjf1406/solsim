@@ -1,3 +1,4 @@
+import type { CitationId } from "@/lib/citations/registry"
 import type { MoonSkyView } from "@/lib/solar-system/moon/moon-phase-model"
 import type { MoonPhasesCanvasView } from "@/routes/_app/concepts/moon-phases/-components/moon-phases-canvas"
 import type { SizeCanvasLabelMode } from "@/routes/_app/concepts/size/-data"
@@ -53,5 +54,6 @@ export type Worksheet = {
   topic: string
   summary: string
   relatedLabel: string
+  sourceIds: readonly CitationId[]
   pages: WorksheetPage[]
 }

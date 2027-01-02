@@ -1,5 +1,7 @@
 import { useMemo } from "react"
 
+import { SourcesSection } from "@/components/citations/sources-list"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
@@ -282,6 +284,10 @@ export function OrbitsSelectedBodySidebarContent({
           </div>
         </section>
       ) : null}
+      <SourcesSection
+        citationIds={CONCEPT_SOURCES.orbits.citationIds}
+        simplifications={CONCEPT_SOURCES.orbits.simplifications}
+      />
     </div>
   )
 }

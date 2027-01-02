@@ -14,6 +14,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     topic: "Size",
     summary: "Compare planet widths and say what a bigger circle means.",
     relatedLabel: "Size",
+    sourceIds: ["jpl-phys-par", "nasa-solar-system"],
     pages: [
       {
         stackFigures: true,
@@ -71,6 +72,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     summary:
       "Order the planets from the Sun and notice the empty space between them.",
     relatedLabel: "Distance",
+    sourceIds: ["jpl-horizons", "nasa-solar-system"],
     pages: [
       {
         figures: [
@@ -124,6 +126,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     topic: "Orbits",
     summary: "A year is one trip around the Sun. Inner planets finish sooner.",
     relatedLabel: "Orbits",
+    sourceIds: ["jpl-horizons", "nasa-orbits"],
     pages: [
       {
         figures: [
@@ -175,6 +178,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     topic: "Tilt",
     summary: "Earth is tilted. Other worlds lean by different amounts.",
     relatedLabel: "Tilt",
+    sourceIds: ["nasa-earth-facts", "jpl-phys-par"],
     pages: [
       {
         figures: [
@@ -222,6 +226,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     summary:
       "Tilt, not distance, changes the seasons. Direct sunlight is more concentrated.",
     relatedLabel: "Seasons lesson",
+    sourceIds: ["nasa-space-place-seasons", "nasa-earth-facts"],
     pages: [
       {
         figures: [
@@ -312,6 +317,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     summary:
       "The Moon stays a sphere. We see more or less of the half lit by the Sun.",
     relatedLabel: "Moon phases lesson",
+    sourceIds: ["nasa-space-place-moon-phases", "nasa-moon-phases"],
     pages: [
       {
         stackFigures: true,
@@ -405,6 +411,7 @@ export const WORKSHEETS: readonly Worksheet[] = [
     summary:
       "Every circle is the same size. The mark shows how fast each world spins.",
     relatedLabel: "Day length",
+    sourceIds: ["nasa-space-place-days", "jpl-phys-par"],
     pages: [
       {
         figures: [

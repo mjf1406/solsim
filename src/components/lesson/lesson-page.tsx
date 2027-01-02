@@ -10,6 +10,7 @@ import { deepEqual } from "@tanstack/react-router"
 
 import { LessonWizardCard } from "@/components/lesson/lesson-wizard-card"
 import { burstConfetti } from "@/lib/confetti"
+import { lessonSourcesForTopic } from "@/lib/citations/lesson-sources"
 import type { LessonFinishLinks } from "@/lib/lessons/sequence"
 import { shuffleChoiceOptions } from "@/lib/lessons/shuffle-choices"
 import {
@@ -227,6 +228,7 @@ export function LessonPage({
           wrongCount={shownWrongCount}
           extra={cardExtra?.({ step, progress })}
           finish={finish}
+          sources={lessonSourcesForTopic(finish.topic)}
           onStep={goToStep}
           onChoice={(choice, origin) => {
             if (step.task.type !== "choice") return

@@ -199,8 +199,7 @@ function link(text: string, href: string): SystemLessonPiece {
   return { kind: "link", text, href }
 }
 
-const EARTH_SATELLITE_COUNT_URL =
-  "https://www.flightatlas.org/how-many-satellites-in-orbit"
+const EARTH_SATELLITE_COUNT_URL = "https://orbitaldebris.jsc.nasa.gov/"
 const EARTH_SATELLITE_TRACKER_URL = "https://satellitetracker3d.com/"
 
 function startName(name: string): string {
@@ -294,7 +293,7 @@ function naturalSatelliteLesson(
     ]
     if (model.slug === "earth") {
       paragraphs.push(
-        pieces`Roughly 20,000 artificial satellites are in orbit around Earth, according to ${link("Flight Atlas", EARTH_SATELLITE_COUNT_URL)}. ${link("View them", EARTH_SATELLITE_TRACKER_URL)}.`
+        pieces`Thousands of artificial satellites are in orbit around Earth, according to ${link("NASA's Orbital Debris Program Office", EARTH_SATELLITE_COUNT_URL)} as of 2026. ${link("View them", EARTH_SATELLITE_TRACKER_URL)}.`
       )
     }
     return emptyLesson({

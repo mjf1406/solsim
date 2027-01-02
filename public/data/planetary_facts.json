@@ -1,5 +1,6 @@
 {
   "note": "Cool facts for planetary system pages. Edit the sentences here. Each body has three facts for elementary and middle school students. Ids match the solar system snapshot.",
+  "defaultSourceIds": ["nasa-solar-system", "jpl-phys-par"],
   "systems": [
     {
       "id": "199",
@@ -27,6 +28,7 @@
       "id": "399",
       "name": "Earth",
       "kind": "planet",
+      "sourceIds": ["nasa-earth-facts", "nasa-space-place-earth"],
       "facts": [
         "Earth is our home planet, and it has one natural moon.",
         "People have also put machines in orbit around Earth, such as the space station.",
@@ -36,6 +38,7 @@
         {
           "id": "301",
           "name": "Moon",
+          "sourceIds": ["nasa-moon", "nasa-moon-phases"],
           "facts": [
             "The Moon keeps the same face toward Earth.",
             "The Moon is about one quarter as wide as Earth.",
@@ -78,6 +81,7 @@
       "id": "599",
       "name": "Jupiter",
       "kind": "planet",
+      "sourceIds": ["nasa-jupiter-moons"],
       "facts": [
         "Jupiter is the largest planet, with more than 95 known moons around it.",
         "Io, Europa, and Ganymede share a rhythm: their orbital times line up in a 1 to 2 to 4 pattern.",
@@ -324,6 +328,7 @@
       "id": "999",
       "name": "Pluto",
       "kind": "dwarf",
+      "sourceIds": ["nasa-kuiper-belt", "jpl-phys-par"],
       "facts": [
         "Charon does not really orbit Pluto — they orbit each other, circling an empty spot in space between them.",
         "Pluto and Charon keep the same face toward each other.",

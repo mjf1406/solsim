@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 
+import { SourcesList } from "@/components/citations/sources-list"
 import { Button } from "@/components/ui/button"
 import { SEASONS_LESSON_DEFAULT_LINK_SEARCH } from "@/routes/_app/lessons/seasons/-url-search"
 
@@ -88,6 +89,15 @@ function ClassroomDemosPage() {
             ]}
             takeaway="A flat palm faces the heat straight on, like direct sunlight. A tilted palm gets the same heat spread over a slanted surface, so it feels cooler. The distance never changed."
             warning="Do not have students walk closer and farther. That teaches distance, and distance is the wrong cause. Earth is closest to the Sun in early January, which is winter in the north and summer in the south."
+          />
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="font-heading text-2xl font-semibold tracking-tight">
+            Sources
+          </h2>
+          <SourcesList
+            citationIds={["nasa-space-place-seasons", "nasa-earth-facts"]}
           />
         </section>
       </article>

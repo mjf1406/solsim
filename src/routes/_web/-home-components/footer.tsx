@@ -43,6 +43,16 @@ export function FooterSection({
 
           <div className="flex flex-col gap-8 sm:flex-row sm:gap-12 md:gap-16">
             <div className="flex flex-col gap-2">
+              <h3 className="text-lg font-bold">Sources</h3>
+              <Link
+                to="/sources"
+                className="inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-primary/90"
+              >
+                Science sources
+              </Link>
+            </div>
+
+            <div className="flex flex-col gap-2">
               <h3 className="text-lg font-bold">Contact</h3>
               <a
                 href="https://github.com/mjf1406/solsim"

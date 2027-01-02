@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 
+import { SourcesList } from "@/components/citations/sources-list"
 import { Button } from "@/components/ui/button"
 import { loadExportData } from "@/lib/export/load-data"
 
@@ -103,6 +104,17 @@ function WorksheetDetailPage() {
             >
               Print answer key
             </Button>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border bg-card p-4 text-card-foreground shadow-sm">
+          <h2 className="font-heading text-lg font-semibold">Sources</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            These references support the ideas on this sheet. They print on the
+            answer key.
+          </p>
+          <div className="mt-3">
+            <SourcesList citationIds={worksheet.sourceIds} />
           </div>
         </section>
 

@@ -12,8 +12,10 @@ import {
 } from "@tanstack/react-router"
 import { Pause, Play } from "lucide-react"
 
+import { SourcesPopoverButton } from "@/components/citations/sources-list"
 import { PageExportHeaderButton } from "@/components/export/page-export-button"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
 import { moonPhasesPageExportTarget } from "@/lib/export/page-export-target"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
@@ -189,6 +191,10 @@ function MoonPhasesPage() {
         })}
       />
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <SourcesPopoverButton
+          citationIds={CONCEPT_SOURCES["moon-phases"].citationIds}
+          simplifications={CONCEPT_SOURCES["moon-phases"].simplifications}
+        />
         <MoonSkyViewToggle view={view} onViewChange={setView} />
         {orbiting ? (
           <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 sm:basis-56">

@@ -1,5 +1,7 @@
 import { createPortal } from "react-dom"
 
+import { SourcesSection } from "@/components/citations/sources-list"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
@@ -33,6 +35,7 @@ function LessonPiece({ piece }: { piece: TiltLessonPiece }) {
         <KeywordPopoverBody
           definition={AXIAL_TILT_GLOSSARY}
           diagram={glossaryDiagram("axial tilt")}
+          sourceId="nasa-earth-facts"
         />
       }
       popoverContentProps={{
@@ -106,6 +109,10 @@ export function TiltLessonSidebar({
       <p className="text-sm leading-snug text-sidebar-foreground/70">
         {lesson.screen}
       </p>
+      <SourcesSection
+        citationIds={CONCEPT_SOURCES.tilt.citationIds}
+        simplifications={CONCEPT_SOURCES.tilt.simplifications}
+      />
     </div>,
     leftSidebarContentMount
   )

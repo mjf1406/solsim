@@ -1,5 +1,8 @@
 import { createPortal } from "react-dom"
 
+import { SourcesSection } from "@/components/citations/sources-list"
+import { CONCEPT_SOURCES } from "@/lib/citations/concept-sources"
+import { CONCEPT_KEYWORD_SOURCES } from "@/lib/citations/glossary-sources"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
@@ -33,6 +36,7 @@ function LessonPiece({ piece }: { piece: DayLengthLessonPiece }) {
           <KeywordPopoverBody
             definition={SOLAR_DAY_GLOSSARY}
             diagram={glossaryDiagram("solar day")}
+            sourceId={CONCEPT_KEYWORD_SOURCES["solar day"]}
           />
         }
         popoverContentProps={{
@@ -116,6 +120,10 @@ export function DayLengthLessonSidebar({
           No worlds with a measured spin are in this data.
         </p>
       )}
+      <SourcesSection
+        citationIds={CONCEPT_SOURCES["day-length"].citationIds}
+        simplifications={CONCEPT_SOURCES["day-length"].simplifications}
+      />
     </div>,
     leftSidebarContentMount
   )
