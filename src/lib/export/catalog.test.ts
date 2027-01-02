@@ -76,6 +76,10 @@ describe("EXPORT_CATALOG", () => {
       "keyword-shepherd-moon",
       "keyword-astronomical-unit",
       "distance-travel",
+      "worksheet-sun-size-outline",
+      "worksheet-sun-size-art",
+      "worksheet-sun-distance-outline",
+      "worksheet-sun-distance-art",
       "system-jupiter-motion",
     ]) {
       expect(ids.has(id)).toBe(true)

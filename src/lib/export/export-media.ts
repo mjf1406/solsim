@@ -64,7 +64,12 @@ export function exportMediaCapabilities(
   item: ExportCatalogItem,
   state: SceneState
 ): ExportMediaCapabilities {
-  if (item.scene === "art" || state.scene === "art") {
+  if (
+    item.scene === "art" ||
+    state.scene === "art" ||
+    item.scene === "worksheet-sun" ||
+    state.scene === "worksheet-sun"
+  ) {
     return { image: true, video: false }
   }
 

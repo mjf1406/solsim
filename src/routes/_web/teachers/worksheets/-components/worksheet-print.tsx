@@ -1,21 +1,54 @@
 import { useEffect, useRef } from "react"
 
+import { PAPER_FORMATS } from "@/lib/solar-system/scale/paper-formats"
+
 import type { WorksheetPaperId } from "../-types"
 import { worksheetPaperSize } from "./worksheet-sheet"
 
-export function useWorksheetPageSize(paperId: WorksheetPaperId) {
+export type WorksheetPageSizeId = WorksheetPaperId | "a3" | "tabloid"
+
+export function worksheetPageSizeCss(
+  paperId: WorksheetPageSizeId,
+  widthMm: number,
+  heightMm: number
+): string {
+  const orientation = widthMm > heightMm ? "landscape" : "portrait"
+  const named = cssPageName(paperId)
+  if (named) {
+    return `@page { size: ${named} ${orientation}; margin: 0; }`
+  }
+  return `@page { size: ${widthMm.toFixed(2)}mm ${heightMm.toFixed(2)}mm; margin: 0; }`
+}
+
+export function defaultWorksheetSheetSize(paperId: WorksheetPageSizeId): {
+  widthMm: number
+  heightMm: number
+} {
+  if (paperId === "letter" || paperId === "a4") {
+    return worksheetPaperSize(paperId)
+  }
+  const format = PAPER_FORMATS[paperId]
+  return { widthMm: format.heightMm, heightMm: format.widthMm }
+}
+
+export function useWorksheetPageSize(
+  paperId: WorksheetPageSizeId,
+  size?: { widthMm: number; heightMm: number }
+) {
   const styleRef = useRef<HTMLStyleElement | null>(null)
-  const { widthMm, heightMm } = worksheetPaperSize(paperId)
+  const fallback = defaultWorksheetSheetSize(paperId)
+  const widthMm = size?.widthMm ?? fallback.widthMm
+  const heightMm = size?.heightMm ?? fallback.heightMm
 
   useEffect(() => {
-    const css = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`
+    const css = worksheetPageSizeCss(paperId, widthMm, heightMm)
     const apply = () => {
       if (styleRef.current) {
         styleRef.current.textContent = css
         return
       }
       const el = document.createElement("style")
-      el.setAttribute("data-worksheet-page-size", paperId)
+      el.setAttribute("data-worksheet-page-size", String(paperId))
       el.textContent = css
       document.head.appendChild(el)
       styleRef.current = el
@@ -47,4 +80,20 @@ export async function triggerWorksheetPrint(): Promise<void> {
     requestAnimationFrame(() => requestAnimationFrame(resolve))
   })
   window.print()
+}
+
+function cssPageName(paperId: WorksheetPageSizeId): string | null {
+  switch (paperId) {
+    case "a3":
+      return "A3"
+    case "a4":
+      return "A4"
+    case "letter":
+      return "letter"
+    case "tabloid":
+      // CSS names 11×17 in paper “ledger”. Landscape is 17×11 in.
+      return "ledger"
+    default:
+      return null
+  }
 }

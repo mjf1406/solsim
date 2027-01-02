@@ -8,10 +8,17 @@ import { loadExportData } from "@/lib/export/load-data"
 import { FooterSection } from "../../-home-components/footer"
 import { worksheetById } from "./-catalog"
 import {
+  WorksheetPreviewFrame,
+  WorksheetPrintArea,
+} from "./-components/worksheet-preview"
+import {
   triggerWorksheetPrint,
   useWorksheetPageSize,
 } from "./-components/worksheet-print"
-import { WorksheetSheet } from "./-components/worksheet-sheet"
+import {
+  WorksheetSheet,
+  worksheetPaperSize,
+} from "./-components/worksheet-sheet"
 import type { WorksheetPaperId, WorksheetPrintMode } from "./-types"
 import "./-print.css"
 
@@ -31,7 +38,8 @@ function WorksheetDetailPage() {
   const { worksheet, data } = Route.useLoaderData()
   const [paperId, setPaperId] = useState<WorksheetPaperId>("letter")
   const [mode, setMode] = useState<WorksheetPrintMode>("student")
-  useWorksheetPageSize(paperId)
+  const paper = worksheetPaperSize(paperId)
+  useWorksheetPageSize(paperId, paper)
 
   const printMode = (next: WorksheetPrintMode) => {
     setMode(next)
@@ -41,8 +49,8 @@ function WorksheetDetailPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col items-stretch gap-8">
-      <article className="w-full space-y-8 px-0 pt-2 pb-14">
+    <div className="flex w-full flex-col items-stretch gap-8">
+      <article className="mx-auto w-full max-w-6xl space-y-8 px-0 pt-2">
         <header className="space-y-3">
           <p className="font-heading text-sm font-medium tracking-wide text-muted-foreground">
             <Link to="/teachers/worksheets" className="hover:text-foreground">
@@ -117,11 +125,16 @@ function WorksheetDetailPage() {
             <SourcesList citationIds={worksheet.sourceIds} />
           </div>
         </section>
+      </article>
 
-        <div className="worksheet-print-area flex flex-col items-center gap-6 overflow-x-auto">
-          {worksheet.pages.map((page, index) => (
+      <WorksheetPrintArea sheetWidthMm={paper.widthMm}>
+        {worksheet.pages.map((page, index) => (
+          <WorksheetPreviewFrame
+            key={`${mode}-${paperId}-${index}`}
+            widthMm={paper.widthMm}
+            heightMm={paper.heightMm}
+          >
             <WorksheetSheet
-              key={`${mode}-${paperId}-${index}`}
               worksheet={worksheet}
               page={page}
               pageNumber={index + 1}
@@ -131,10 +144,12 @@ function WorksheetDetailPage() {
               mode={mode}
               className="shadow-md"
             />
-          ))}
-        </div>
-      </article>
-      <FooterSection />
+          </WorksheetPreviewFrame>
+        ))}
+      </WorksheetPrintArea>
+      <div className="mx-auto w-full max-w-6xl pb-14">
+        <FooterSection />
+      </div>
     </div>
   )
 }

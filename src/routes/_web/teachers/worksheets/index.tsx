@@ -26,11 +26,54 @@ function WorksheetsIndexPage() {
             Worksheets
           </h1>
           <p className="max-w-2xl leading-relaxed text-muted-foreground">
-            Black-and-white print sheets for after students have used the
-            interactive models. Each sheet checks ideas from one Learn topic.
-            Print the student pages, then print the answer key.
+            Print sheets for after students have used the interactive models.
+            The topic sheets check ideas from one Learn topic. The scale sheets
+            ask students to convert units, then draw the planets. Print the
+            student pages, then print the answer key.
           </p>
         </header>
+
+        <section className="space-y-3">
+          <h2 className="font-heading text-xl font-semibold">
+            Hands-on scale worksheets
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card
+              asChild
+              className="h-full bg-muted/60 transition-shadow hover:shadow-lg dark:bg-card"
+            >
+              <Link to="/teachers/worksheets/planet-size">
+                <CardHeader>
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
+                    Size
+                  </p>
+                  <CardTitle>Planet size comparison</CardTitle>
+                  <CardDescription>
+                    Convert scaled diameters, then draw the planets with a
+                    compass. A4 or Letter, landscape.
+                  </CardDescription>
+                </CardHeader>
+              </Link>
+            </Card>
+            <Card
+              asChild
+              className="h-full bg-muted/60 transition-shadow hover:shadow-lg dark:bg-card"
+            >
+              <Link to="/teachers/worksheets/planet-distance">
+                <CardHeader>
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
+                    Distance
+                  </p>
+                  <CardTitle>Planet distance comparison</CardTitle>
+                  <CardDescription>
+                    Convert scaled distances and diameters, then draw the Solar
+                    System. A3 or Tabloid, landscape.
+                  </CardDescription>
+                </CardHeader>
+              </Link>
+            </Card>
+          </div>
+        </section>
 
         <div className="grid gap-4 sm:grid-cols-2">
           {WORKSHEETS.map((worksheet) => (

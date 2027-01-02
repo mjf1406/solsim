@@ -214,6 +214,12 @@ export type ArtSceneState = {
   scene: "art"
 }
 
+export type WorksheetSunSceneState = {
+  scene: "worksheet-sun"
+  variant: "size-edge" | "distance-dot"
+  art: "outline" | "full"
+}
+
 export type DayNightSceneState = {
   scene: "day-night"
   pinAngleDeg: number
@@ -248,6 +254,7 @@ export type SceneState =
   | TiltEarthAxisSceneState
   | SystemSceneState
   | ArtSceneState
+  | WorksheetSunSceneState
 
 export type DiagramEditorSearch = {
   layout?: SizeLayoutMode
@@ -600,6 +607,18 @@ export function sceneStateFromItem(item: ExportCatalogItem): SceneState {
       }
     case "art":
       return { scene: "art" }
+    case "worksheet-sun":
+      return {
+        scene: "worksheet-sun",
+        variant:
+          presetString(preset, "variant", "size-edge") === "distance-dot"
+            ? "distance-dot"
+            : "size-edge",
+        art:
+          presetString(preset, "art", "outline") === "full"
+            ? "full"
+            : "outline",
+      }
   }
 }
 
@@ -1011,6 +1030,8 @@ export function sceneStateFromSearch(
       }
     case "art":
       return defaults
+    case "worksheet-sun":
+      return defaults
   }
 }
 
@@ -1300,6 +1321,8 @@ export function serializeDiagramEditorSearch(
       return out
     }
     case "art":
+      return out
+    case "worksheet-sun":
       return out
   }
 }

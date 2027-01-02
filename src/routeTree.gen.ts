@@ -8,401 +8,427 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from "./routes/__root"
-import { Route as AppRouteRouteImport } from "./routes/_app/route"
-import { Route as WebRouteRouteImport } from "./routes/_web/route"
-import { Route as WebIndexRouteImport } from "./routes/_web/index"
-import { Route as WebAboutIndexRouteImport } from "./routes/_web/about/index"
-import { Route as WebLoadingIndexRouteImport } from "./routes/_web/loading/index"
-import { Route as WebSourcesIndexRouteImport } from "./routes/_web/sources/index"
-import { Route as WebTeacherIndexRouteImport } from "./routes/_web/teacher/index"
-import { Route as WebTeachersIndexRouteImport } from "./routes/_web/teachers/index"
-import { Route as AppConceptsDayLengthIndexRouteImport } from "./routes/_app/concepts/day-length/index"
-import { Route as AppConceptsDistanceIndexRouteImport } from "./routes/_app/concepts/distance/index"
-import { Route as AppConceptsMoonPhasesIndexRouteImport } from "./routes/_app/concepts/moon-phases/index"
-import { Route as AppConceptsOrbitsIndexRouteImport } from "./routes/_app/concepts/orbits/index"
-import { Route as AppConceptsSeasonsIndexRouteImport } from "./routes/_app/concepts/seasons/index"
-import { Route as AppConceptsSizeIndexRouteImport } from "./routes/_app/concepts/size/index"
-import { Route as AppConceptsTiltIndexRouteImport } from "./routes/_app/concepts/tilt/index"
-import { Route as AppLessonsAxialTiltIndexRouteImport } from "./routes/_app/lessons/axial-tilt/index"
-import { Route as AppLessonsDayAndNightIndexRouteImport } from "./routes/_app/lessons/day-and-night/index"
-import { Route as AppLessonsEclipsesIndexRouteImport } from "./routes/_app/lessons/eclipses/index"
-import { Route as AppLessonsMoonPhasesIndexRouteImport } from "./routes/_app/lessons/moon-phases/index"
-import { Route as AppLessonsSeasonsIndexRouteImport } from "./routes/_app/lessons/seasons/index"
-import { Route as AppSolarSystemDataIndexRouteImport } from "./routes/_app/solar-system/data/index"
-import { Route as WebSolarSystemScaleIndexRouteImport } from "./routes/_web/solar-system/scale/index"
-import { Route as WebTeachersActivitiesIndexRouteImport } from "./routes/_web/teachers/activities/index"
-import { Route as WebTeachersActivitiesActivityIdRouteImport } from "./routes/_web/teachers/activities/$activityId"
-import { Route as WebTeachersClassroomDemosIndexRouteImport } from "./routes/_web/teachers/classroom-demos/index"
-import { Route as WebTeachersDiagramsIndexRouteImport } from "./routes/_web/teachers/diagrams/index"
-import { Route as WebTeachersDiagramsItemIdRouteImport } from "./routes/_web/teachers/diagrams/$itemId"
-import { Route as WebTeachersScalePrintsIndexRouteImport } from "./routes/_web/teachers/scale-prints/index"
-import { Route as WebTeachersWorksheetsIndexRouteImport } from "./routes/_web/teachers/worksheets/index"
-import { Route as WebTeachersWorksheetsWorksheetIdRouteImport } from "./routes/_web/teachers/worksheets/$worksheetId"
-import { Route as AppSolarSystemSystemsSystemIdIndexRouteImport } from "./routes/_app/solar-system/systems/$systemId/index"
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as WebRouteRouteImport } from './routes/_web/route'
+import { Route as WebIndexRouteImport } from './routes/_web/index'
+import { Route as WebAboutIndexRouteImport } from './routes/_web/about/index'
+import { Route as WebLoadingIndexRouteImport } from './routes/_web/loading/index'
+import { Route as WebSourcesIndexRouteImport } from './routes/_web/sources/index'
+import { Route as WebTeacherIndexRouteImport } from './routes/_web/teacher/index'
+import { Route as WebTeachersIndexRouteImport } from './routes/_web/teachers/index'
+import { Route as AppConceptsDayLengthIndexRouteImport } from './routes/_app/concepts/day-length/index'
+import { Route as AppConceptsDistanceIndexRouteImport } from './routes/_app/concepts/distance/index'
+import { Route as AppConceptsMoonPhasesIndexRouteImport } from './routes/_app/concepts/moon-phases/index'
+import { Route as AppConceptsOrbitsIndexRouteImport } from './routes/_app/concepts/orbits/index'
+import { Route as AppConceptsSeasonsIndexRouteImport } from './routes/_app/concepts/seasons/index'
+import { Route as AppConceptsSizeIndexRouteImport } from './routes/_app/concepts/size/index'
+import { Route as AppConceptsTiltIndexRouteImport } from './routes/_app/concepts/tilt/index'
+import { Route as AppLessonsAxialTiltIndexRouteImport } from './routes/_app/lessons/axial-tilt/index'
+import { Route as AppLessonsDayAndNightIndexRouteImport } from './routes/_app/lessons/day-and-night/index'
+import { Route as AppLessonsEclipsesIndexRouteImport } from './routes/_app/lessons/eclipses/index'
+import { Route as AppLessonsMoonPhasesIndexRouteImport } from './routes/_app/lessons/moon-phases/index'
+import { Route as AppLessonsSeasonsIndexRouteImport } from './routes/_app/lessons/seasons/index'
+import { Route as AppSolarSystemDataIndexRouteImport } from './routes/_app/solar-system/data/index'
+import { Route as WebSolarSystemScaleIndexRouteImport } from './routes/_web/solar-system/scale/index'
+import { Route as WebTeachersActivitiesIndexRouteImport } from './routes/_web/teachers/activities/index'
+import { Route as WebTeachersActivitiesActivityIdRouteImport } from './routes/_web/teachers/activities/$activityId'
+import { Route as WebTeachersClassroomDemosIndexRouteImport } from './routes/_web/teachers/classroom-demos/index'
+import { Route as WebTeachersDiagramsIndexRouteImport } from './routes/_web/teachers/diagrams/index'
+import { Route as WebTeachersDiagramsItemIdRouteImport } from './routes/_web/teachers/diagrams/$itemId'
+import { Route as WebTeachersScalePrintsIndexRouteImport } from './routes/_web/teachers/scale-prints/index'
+import { Route as WebTeachersWorksheetsIndexRouteImport } from './routes/_web/teachers/worksheets/index'
+import { Route as WebTeachersWorksheetsWorksheetIdRouteImport } from './routes/_web/teachers/worksheets/$worksheetId'
+import { Route as WebTeachersWorksheetsPlanetDistanceRouteImport } from './routes/_web/teachers/worksheets/planet-distance'
+import { Route as WebTeachersWorksheetsPlanetSizeRouteImport } from './routes/_web/teachers/worksheets/planet-size'
+import { Route as AppSolarSystemSystemsSystemIdIndexRouteImport } from './routes/_app/solar-system/systems/$systemId/index'
 
 const AppRouteRoute = AppRouteRouteImport.update({
-  id: "/_app",
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebRouteRoute = WebRouteRouteImport.update({
-  id: "/_web",
+  id: '/_web',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebIndexRoute = WebIndexRouteImport.update({
-  id: "/",
-  path: "/",
+  id: '/',
+  path: '/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebAboutIndexRoute = WebAboutIndexRouteImport.update({
-  id: "/about/",
-  path: "/about/",
+  id: '/about/',
+  path: '/about/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebLoadingIndexRoute = WebLoadingIndexRouteImport.update({
-  id: "/loading/",
-  path: "/loading/",
+  id: '/loading/',
+  path: '/loading/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebSourcesIndexRoute = WebSourcesIndexRouteImport.update({
-  id: "/sources/",
-  path: "/sources/",
+  id: '/sources/',
+  path: '/sources/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebTeacherIndexRoute = WebTeacherIndexRouteImport.update({
-  id: "/teacher/",
-  path: "/teacher/",
+  id: '/teacher/',
+  path: '/teacher/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const WebTeachersIndexRoute = WebTeachersIndexRouteImport.update({
-  id: "/teachers/",
-  path: "/teachers/",
+  id: '/teachers/',
+  path: '/teachers/',
   getParentRoute: () => WebRouteRoute,
 } as any)
 const AppConceptsDayLengthIndexRoute =
   AppConceptsDayLengthIndexRouteImport.update({
-    id: "/concepts/day-length/",
-    path: "/concepts/day-length/",
+    id: '/concepts/day-length/',
+    path: '/concepts/day-length/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppConceptsDistanceIndexRoute =
   AppConceptsDistanceIndexRouteImport.update({
-    id: "/concepts/distance/",
-    path: "/concepts/distance/",
+    id: '/concepts/distance/',
+    path: '/concepts/distance/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppConceptsMoonPhasesIndexRoute =
   AppConceptsMoonPhasesIndexRouteImport.update({
-    id: "/concepts/moon-phases/",
-    path: "/concepts/moon-phases/",
+    id: '/concepts/moon-phases/',
+    path: '/concepts/moon-phases/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppConceptsOrbitsIndexRoute = AppConceptsOrbitsIndexRouteImport.update({
-  id: "/concepts/orbits/",
-  path: "/concepts/orbits/",
+  id: '/concepts/orbits/',
+  path: '/concepts/orbits/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppConceptsSeasonsIndexRoute = AppConceptsSeasonsIndexRouteImport.update({
-  id: "/concepts/seasons/",
-  path: "/concepts/seasons/",
+  id: '/concepts/seasons/',
+  path: '/concepts/seasons/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppConceptsSizeIndexRoute = AppConceptsSizeIndexRouteImport.update({
-  id: "/concepts/size/",
-  path: "/concepts/size/",
+  id: '/concepts/size/',
+  path: '/concepts/size/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppConceptsTiltIndexRoute = AppConceptsTiltIndexRouteImport.update({
-  id: "/concepts/tilt/",
-  path: "/concepts/tilt/",
+  id: '/concepts/tilt/',
+  path: '/concepts/tilt/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppLessonsAxialTiltIndexRoute =
   AppLessonsAxialTiltIndexRouteImport.update({
-    id: "/lessons/axial-tilt/",
-    path: "/lessons/axial-tilt/",
+    id: '/lessons/axial-tilt/',
+    path: '/lessons/axial-tilt/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppLessonsDayAndNightIndexRoute =
   AppLessonsDayAndNightIndexRouteImport.update({
-    id: "/lessons/day-and-night/",
-    path: "/lessons/day-and-night/",
+    id: '/lessons/day-and-night/',
+    path: '/lessons/day-and-night/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppLessonsEclipsesIndexRoute = AppLessonsEclipsesIndexRouteImport.update({
-  id: "/lessons/eclipses/",
-  path: "/lessons/eclipses/",
+  id: '/lessons/eclipses/',
+  path: '/lessons/eclipses/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppLessonsMoonPhasesIndexRoute =
   AppLessonsMoonPhasesIndexRouteImport.update({
-    id: "/lessons/moon-phases/",
-    path: "/lessons/moon-phases/",
+    id: '/lessons/moon-phases/',
+    path: '/lessons/moon-phases/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 const AppLessonsSeasonsIndexRoute = AppLessonsSeasonsIndexRouteImport.update({
-  id: "/lessons/seasons/",
-  path: "/lessons/seasons/",
+  id: '/lessons/seasons/',
+  path: '/lessons/seasons/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSolarSystemDataIndexRoute = AppSolarSystemDataIndexRouteImport.update({
-  id: "/solar-system/data/",
-  path: "/solar-system/data/",
+  id: '/solar-system/data/',
+  path: '/solar-system/data/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const WebSolarSystemScaleIndexRoute =
   WebSolarSystemScaleIndexRouteImport.update({
-    id: "/solar-system/scale/",
-    path: "/solar-system/scale/",
+    id: '/solar-system/scale/',
+    path: '/solar-system/scale/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersActivitiesIndexRoute =
   WebTeachersActivitiesIndexRouteImport.update({
-    id: "/teachers/activities/",
-    path: "/teachers/activities/",
+    id: '/teachers/activities/',
+    path: '/teachers/activities/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersActivitiesActivityIdRoute =
   WebTeachersActivitiesActivityIdRouteImport.update({
-    id: "/teachers/activities/$activityId",
-    path: "/teachers/activities/$activityId",
+    id: '/teachers/activities/$activityId',
+    path: '/teachers/activities/$activityId',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersClassroomDemosIndexRoute =
   WebTeachersClassroomDemosIndexRouteImport.update({
-    id: "/teachers/classroom-demos/",
-    path: "/teachers/classroom-demos/",
+    id: '/teachers/classroom-demos/',
+    path: '/teachers/classroom-demos/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersDiagramsIndexRoute =
   WebTeachersDiagramsIndexRouteImport.update({
-    id: "/teachers/diagrams/",
-    path: "/teachers/diagrams/",
+    id: '/teachers/diagrams/',
+    path: '/teachers/diagrams/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersDiagramsItemIdRoute =
   WebTeachersDiagramsItemIdRouteImport.update({
-    id: "/teachers/diagrams/$itemId",
-    path: "/teachers/diagrams/$itemId",
+    id: '/teachers/diagrams/$itemId',
+    path: '/teachers/diagrams/$itemId',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersScalePrintsIndexRoute =
   WebTeachersScalePrintsIndexRouteImport.update({
-    id: "/teachers/scale-prints/",
-    path: "/teachers/scale-prints/",
+    id: '/teachers/scale-prints/',
+    path: '/teachers/scale-prints/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersWorksheetsIndexRoute =
   WebTeachersWorksheetsIndexRouteImport.update({
-    id: "/teachers/worksheets/",
-    path: "/teachers/worksheets/",
+    id: '/teachers/worksheets/',
+    path: '/teachers/worksheets/',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const WebTeachersWorksheetsWorksheetIdRoute =
   WebTeachersWorksheetsWorksheetIdRouteImport.update({
-    id: "/teachers/worksheets/$worksheetId",
-    path: "/teachers/worksheets/$worksheetId",
+    id: '/teachers/worksheets/$worksheetId',
+    path: '/teachers/worksheets/$worksheetId',
+    getParentRoute: () => WebRouteRoute,
+  } as any)
+const WebTeachersWorksheetsPlanetDistanceRoute =
+  WebTeachersWorksheetsPlanetDistanceRouteImport.update({
+    id: '/teachers/worksheets/planet-distance',
+    path: '/teachers/worksheets/planet-distance',
+    getParentRoute: () => WebRouteRoute,
+  } as any)
+const WebTeachersWorksheetsPlanetSizeRoute =
+  WebTeachersWorksheetsPlanetSizeRouteImport.update({
+    id: '/teachers/worksheets/planet-size',
+    path: '/teachers/worksheets/planet-size',
     getParentRoute: () => WebRouteRoute,
   } as any)
 const AppSolarSystemSystemsSystemIdIndexRoute =
   AppSolarSystemSystemsSystemIdIndexRouteImport.update({
-    id: "/solar-system/systems/$systemId/",
-    path: "/solar-system/systems/$systemId/",
+    id: '/solar-system/systems/$systemId/',
+    path: '/solar-system/systems/$systemId/',
     getParentRoute: () => AppRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  "/": typeof WebIndexRoute
-  "/about/": typeof WebAboutIndexRoute
-  "/loading/": typeof WebLoadingIndexRoute
-  "/sources/": typeof WebSourcesIndexRoute
-  "/teacher/": typeof WebTeacherIndexRoute
-  "/teachers/": typeof WebTeachersIndexRoute
-  "/teachers/activities/$activityId": typeof WebTeachersActivitiesActivityIdRoute
-  "/teachers/diagrams/$itemId": typeof WebTeachersDiagramsItemIdRoute
-  "/teachers/worksheets/$worksheetId": typeof WebTeachersWorksheetsWorksheetIdRoute
-  "/concepts/day-length/": typeof AppConceptsDayLengthIndexRoute
-  "/concepts/distance/": typeof AppConceptsDistanceIndexRoute
-  "/concepts/moon-phases/": typeof AppConceptsMoonPhasesIndexRoute
-  "/concepts/orbits/": typeof AppConceptsOrbitsIndexRoute
-  "/concepts/seasons/": typeof AppConceptsSeasonsIndexRoute
-  "/concepts/size/": typeof AppConceptsSizeIndexRoute
-  "/concepts/tilt/": typeof AppConceptsTiltIndexRoute
-  "/lessons/axial-tilt/": typeof AppLessonsAxialTiltIndexRoute
-  "/lessons/day-and-night/": typeof AppLessonsDayAndNightIndexRoute
-  "/lessons/eclipses/": typeof AppLessonsEclipsesIndexRoute
-  "/lessons/moon-phases/": typeof AppLessonsMoonPhasesIndexRoute
-  "/lessons/seasons/": typeof AppLessonsSeasonsIndexRoute
-  "/solar-system/data/": typeof AppSolarSystemDataIndexRoute
-  "/solar-system/scale/": typeof WebSolarSystemScaleIndexRoute
-  "/teachers/activities/": typeof WebTeachersActivitiesIndexRoute
-  "/teachers/classroom-demos/": typeof WebTeachersClassroomDemosIndexRoute
-  "/teachers/diagrams/": typeof WebTeachersDiagramsIndexRoute
-  "/teachers/scale-prints/": typeof WebTeachersScalePrintsIndexRoute
-  "/teachers/worksheets/": typeof WebTeachersWorksheetsIndexRoute
-  "/solar-system/systems/$systemId/": typeof AppSolarSystemSystemsSystemIdIndexRoute
+  '/': typeof WebIndexRoute
+  '/about/': typeof WebAboutIndexRoute
+  '/loading/': typeof WebLoadingIndexRoute
+  '/sources/': typeof WebSourcesIndexRoute
+  '/teacher/': typeof WebTeacherIndexRoute
+  '/teachers/': typeof WebTeachersIndexRoute
+  '/teachers/activities/$activityId': typeof WebTeachersActivitiesActivityIdRoute
+  '/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
+  '/teachers/worksheets/$worksheetId': typeof WebTeachersWorksheetsWorksheetIdRoute
+  '/teachers/worksheets/planet-distance': typeof WebTeachersWorksheetsPlanetDistanceRoute
+  '/teachers/worksheets/planet-size': typeof WebTeachersWorksheetsPlanetSizeRoute
+  '/concepts/day-length/': typeof AppConceptsDayLengthIndexRoute
+  '/concepts/distance/': typeof AppConceptsDistanceIndexRoute
+  '/concepts/moon-phases/': typeof AppConceptsMoonPhasesIndexRoute
+  '/concepts/orbits/': typeof AppConceptsOrbitsIndexRoute
+  '/concepts/seasons/': typeof AppConceptsSeasonsIndexRoute
+  '/concepts/size/': typeof AppConceptsSizeIndexRoute
+  '/concepts/tilt/': typeof AppConceptsTiltIndexRoute
+  '/lessons/axial-tilt/': typeof AppLessonsAxialTiltIndexRoute
+  '/lessons/day-and-night/': typeof AppLessonsDayAndNightIndexRoute
+  '/lessons/eclipses/': typeof AppLessonsEclipsesIndexRoute
+  '/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
+  '/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
+  '/solar-system/data/': typeof AppSolarSystemDataIndexRoute
+  '/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
+  '/teachers/activities/': typeof WebTeachersActivitiesIndexRoute
+  '/teachers/classroom-demos/': typeof WebTeachersClassroomDemosIndexRoute
+  '/teachers/diagrams/': typeof WebTeachersDiagramsIndexRoute
+  '/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
+  '/teachers/worksheets/': typeof WebTeachersWorksheetsIndexRoute
+  '/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRoutesByTo {
-  "/": typeof WebIndexRoute
-  "/about": typeof WebAboutIndexRoute
-  "/loading": typeof WebLoadingIndexRoute
-  "/sources": typeof WebSourcesIndexRoute
-  "/teacher": typeof WebTeacherIndexRoute
-  "/teachers": typeof WebTeachersIndexRoute
-  "/teachers/activities/$activityId": typeof WebTeachersActivitiesActivityIdRoute
-  "/teachers/diagrams/$itemId": typeof WebTeachersDiagramsItemIdRoute
-  "/teachers/worksheets/$worksheetId": typeof WebTeachersWorksheetsWorksheetIdRoute
-  "/concepts/day-length": typeof AppConceptsDayLengthIndexRoute
-  "/concepts/distance": typeof AppConceptsDistanceIndexRoute
-  "/concepts/moon-phases": typeof AppConceptsMoonPhasesIndexRoute
-  "/concepts/orbits": typeof AppConceptsOrbitsIndexRoute
-  "/concepts/seasons": typeof AppConceptsSeasonsIndexRoute
-  "/concepts/size": typeof AppConceptsSizeIndexRoute
-  "/concepts/tilt": typeof AppConceptsTiltIndexRoute
-  "/lessons/axial-tilt": typeof AppLessonsAxialTiltIndexRoute
-  "/lessons/day-and-night": typeof AppLessonsDayAndNightIndexRoute
-  "/lessons/eclipses": typeof AppLessonsEclipsesIndexRoute
-  "/lessons/moon-phases": typeof AppLessonsMoonPhasesIndexRoute
-  "/lessons/seasons": typeof AppLessonsSeasonsIndexRoute
-  "/solar-system/data": typeof AppSolarSystemDataIndexRoute
-  "/solar-system/scale": typeof WebSolarSystemScaleIndexRoute
-  "/teachers/activities": typeof WebTeachersActivitiesIndexRoute
-  "/teachers/classroom-demos": typeof WebTeachersClassroomDemosIndexRoute
-  "/teachers/diagrams": typeof WebTeachersDiagramsIndexRoute
-  "/teachers/scale-prints": typeof WebTeachersScalePrintsIndexRoute
-  "/teachers/worksheets": typeof WebTeachersWorksheetsIndexRoute
-  "/solar-system/systems/$systemId": typeof AppSolarSystemSystemsSystemIdIndexRoute
+  '/': typeof WebIndexRoute
+  '/about': typeof WebAboutIndexRoute
+  '/loading': typeof WebLoadingIndexRoute
+  '/sources': typeof WebSourcesIndexRoute
+  '/teacher': typeof WebTeacherIndexRoute
+  '/teachers': typeof WebTeachersIndexRoute
+  '/teachers/activities/$activityId': typeof WebTeachersActivitiesActivityIdRoute
+  '/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
+  '/teachers/worksheets/$worksheetId': typeof WebTeachersWorksheetsWorksheetIdRoute
+  '/teachers/worksheets/planet-distance': typeof WebTeachersWorksheetsPlanetDistanceRoute
+  '/teachers/worksheets/planet-size': typeof WebTeachersWorksheetsPlanetSizeRoute
+  '/concepts/day-length': typeof AppConceptsDayLengthIndexRoute
+  '/concepts/distance': typeof AppConceptsDistanceIndexRoute
+  '/concepts/moon-phases': typeof AppConceptsMoonPhasesIndexRoute
+  '/concepts/orbits': typeof AppConceptsOrbitsIndexRoute
+  '/concepts/seasons': typeof AppConceptsSeasonsIndexRoute
+  '/concepts/size': typeof AppConceptsSizeIndexRoute
+  '/concepts/tilt': typeof AppConceptsTiltIndexRoute
+  '/lessons/axial-tilt': typeof AppLessonsAxialTiltIndexRoute
+  '/lessons/day-and-night': typeof AppLessonsDayAndNightIndexRoute
+  '/lessons/eclipses': typeof AppLessonsEclipsesIndexRoute
+  '/lessons/moon-phases': typeof AppLessonsMoonPhasesIndexRoute
+  '/lessons/seasons': typeof AppLessonsSeasonsIndexRoute
+  '/solar-system/data': typeof AppSolarSystemDataIndexRoute
+  '/solar-system/scale': typeof WebSolarSystemScaleIndexRoute
+  '/teachers/activities': typeof WebTeachersActivitiesIndexRoute
+  '/teachers/classroom-demos': typeof WebTeachersClassroomDemosIndexRoute
+  '/teachers/diagrams': typeof WebTeachersDiagramsIndexRoute
+  '/teachers/scale-prints': typeof WebTeachersScalePrintsIndexRoute
+  '/teachers/worksheets': typeof WebTeachersWorksheetsIndexRoute
+  '/solar-system/systems/$systemId': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  "/_app": typeof AppRouteRouteWithChildren
-  "/_web": typeof WebRouteRouteWithChildren
-  "/_web/": typeof WebIndexRoute
-  "/_web/about/": typeof WebAboutIndexRoute
-  "/_web/loading/": typeof WebLoadingIndexRoute
-  "/_web/sources/": typeof WebSourcesIndexRoute
-  "/_web/teacher/": typeof WebTeacherIndexRoute
-  "/_web/teachers/": typeof WebTeachersIndexRoute
-  "/_web/teachers/activities/$activityId": typeof WebTeachersActivitiesActivityIdRoute
-  "/_web/teachers/diagrams/$itemId": typeof WebTeachersDiagramsItemIdRoute
-  "/_web/teachers/worksheets/$worksheetId": typeof WebTeachersWorksheetsWorksheetIdRoute
-  "/_app/concepts/day-length/": typeof AppConceptsDayLengthIndexRoute
-  "/_app/concepts/distance/": typeof AppConceptsDistanceIndexRoute
-  "/_app/concepts/moon-phases/": typeof AppConceptsMoonPhasesIndexRoute
-  "/_app/concepts/orbits/": typeof AppConceptsOrbitsIndexRoute
-  "/_app/concepts/seasons/": typeof AppConceptsSeasonsIndexRoute
-  "/_app/concepts/size/": typeof AppConceptsSizeIndexRoute
-  "/_app/concepts/tilt/": typeof AppConceptsTiltIndexRoute
-  "/_app/lessons/axial-tilt/": typeof AppLessonsAxialTiltIndexRoute
-  "/_app/lessons/day-and-night/": typeof AppLessonsDayAndNightIndexRoute
-  "/_app/lessons/eclipses/": typeof AppLessonsEclipsesIndexRoute
-  "/_app/lessons/moon-phases/": typeof AppLessonsMoonPhasesIndexRoute
-  "/_app/lessons/seasons/": typeof AppLessonsSeasonsIndexRoute
-  "/_app/solar-system/data/": typeof AppSolarSystemDataIndexRoute
-  "/_web/solar-system/scale/": typeof WebSolarSystemScaleIndexRoute
-  "/_web/teachers/activities/": typeof WebTeachersActivitiesIndexRoute
-  "/_web/teachers/classroom-demos/": typeof WebTeachersClassroomDemosIndexRoute
-  "/_web/teachers/diagrams/": typeof WebTeachersDiagramsIndexRoute
-  "/_web/teachers/scale-prints/": typeof WebTeachersScalePrintsIndexRoute
-  "/_web/teachers/worksheets/": typeof WebTeachersWorksheetsIndexRoute
-  "/_app/solar-system/systems/$systemId/": typeof AppSolarSystemSystemsSystemIdIndexRoute
+  '/_app': typeof AppRouteRouteWithChildren
+  '/_web': typeof WebRouteRouteWithChildren
+  '/_web/': typeof WebIndexRoute
+  '/_web/about/': typeof WebAboutIndexRoute
+  '/_web/loading/': typeof WebLoadingIndexRoute
+  '/_web/sources/': typeof WebSourcesIndexRoute
+  '/_web/teacher/': typeof WebTeacherIndexRoute
+  '/_web/teachers/': typeof WebTeachersIndexRoute
+  '/_web/teachers/activities/$activityId': typeof WebTeachersActivitiesActivityIdRoute
+  '/_web/teachers/diagrams/$itemId': typeof WebTeachersDiagramsItemIdRoute
+  '/_web/teachers/worksheets/$worksheetId': typeof WebTeachersWorksheetsWorksheetIdRoute
+  '/_web/teachers/worksheets/planet-distance': typeof WebTeachersWorksheetsPlanetDistanceRoute
+  '/_web/teachers/worksheets/planet-size': typeof WebTeachersWorksheetsPlanetSizeRoute
+  '/_app/concepts/day-length/': typeof AppConceptsDayLengthIndexRoute
+  '/_app/concepts/distance/': typeof AppConceptsDistanceIndexRoute
+  '/_app/concepts/moon-phases/': typeof AppConceptsMoonPhasesIndexRoute
+  '/_app/concepts/orbits/': typeof AppConceptsOrbitsIndexRoute
+  '/_app/concepts/seasons/': typeof AppConceptsSeasonsIndexRoute
+  '/_app/concepts/size/': typeof AppConceptsSizeIndexRoute
+  '/_app/concepts/tilt/': typeof AppConceptsTiltIndexRoute
+  '/_app/lessons/axial-tilt/': typeof AppLessonsAxialTiltIndexRoute
+  '/_app/lessons/day-and-night/': typeof AppLessonsDayAndNightIndexRoute
+  '/_app/lessons/eclipses/': typeof AppLessonsEclipsesIndexRoute
+  '/_app/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
+  '/_app/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
+  '/_app/solar-system/data/': typeof AppSolarSystemDataIndexRoute
+  '/_web/solar-system/scale/': typeof WebSolarSystemScaleIndexRoute
+  '/_web/teachers/activities/': typeof WebTeachersActivitiesIndexRoute
+  '/_web/teachers/classroom-demos/': typeof WebTeachersClassroomDemosIndexRoute
+  '/_web/teachers/diagrams/': typeof WebTeachersDiagramsIndexRoute
+  '/_web/teachers/scale-prints/': typeof WebTeachersScalePrintsIndexRoute
+  '/_web/teachers/worksheets/': typeof WebTeachersWorksheetsIndexRoute
+  '/_app/solar-system/systems/$systemId/': typeof AppSolarSystemSystemsSystemIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | "/"
-    | "/about/"
-    | "/loading/"
-    | "/sources/"
-    | "/teacher/"
-    | "/teachers/"
-    | "/teachers/activities/$activityId"
-    | "/teachers/diagrams/$itemId"
-    | "/teachers/worksheets/$worksheetId"
-    | "/concepts/day-length/"
-    | "/concepts/distance/"
-    | "/concepts/moon-phases/"
-    | "/concepts/orbits/"
-    | "/concepts/seasons/"
-    | "/concepts/size/"
-    | "/concepts/tilt/"
-    | "/lessons/axial-tilt/"
-    | "/lessons/day-and-night/"
-    | "/lessons/eclipses/"
-    | "/lessons/moon-phases/"
-    | "/lessons/seasons/"
-    | "/solar-system/data/"
-    | "/solar-system/scale/"
-    | "/teachers/activities/"
-    | "/teachers/classroom-demos/"
-    | "/teachers/diagrams/"
-    | "/teachers/scale-prints/"
-    | "/teachers/worksheets/"
-    | "/solar-system/systems/$systemId/"
+    | '/'
+    | '/about/'
+    | '/loading/'
+    | '/sources/'
+    | '/teacher/'
+    | '/teachers/'
+    | '/teachers/activities/$activityId'
+    | '/teachers/diagrams/$itemId'
+    | '/teachers/worksheets/$worksheetId'
+    | '/teachers/worksheets/planet-distance'
+    | '/teachers/worksheets/planet-size'
+    | '/concepts/day-length/'
+    | '/concepts/distance/'
+    | '/concepts/moon-phases/'
+    | '/concepts/orbits/'
+    | '/concepts/seasons/'
+    | '/concepts/size/'
+    | '/concepts/tilt/'
+    | '/lessons/axial-tilt/'
+    | '/lessons/day-and-night/'
+    | '/lessons/eclipses/'
+    | '/lessons/moon-phases/'
+    | '/lessons/seasons/'
+    | '/solar-system/data/'
+    | '/solar-system/scale/'
+    | '/teachers/activities/'
+    | '/teachers/classroom-demos/'
+    | '/teachers/diagrams/'
+    | '/teachers/scale-prints/'
+    | '/teachers/worksheets/'
+    | '/solar-system/systems/$systemId/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | "/"
-    | "/about"
-    | "/loading"
-    | "/sources"
-    | "/teacher"
-    | "/teachers"
-    | "/teachers/activities/$activityId"
-    | "/teachers/diagrams/$itemId"
-    | "/teachers/worksheets/$worksheetId"
-    | "/concepts/day-length"
-    | "/concepts/distance"
-    | "/concepts/moon-phases"
-    | "/concepts/orbits"
-    | "/concepts/seasons"
-    | "/concepts/size"
-    | "/concepts/tilt"
-    | "/lessons/axial-tilt"
-    | "/lessons/day-and-night"
-    | "/lessons/eclipses"
-    | "/lessons/moon-phases"
-    | "/lessons/seasons"
-    | "/solar-system/data"
-    | "/solar-system/scale"
-    | "/teachers/activities"
-    | "/teachers/classroom-demos"
-    | "/teachers/diagrams"
-    | "/teachers/scale-prints"
-    | "/teachers/worksheets"
-    | "/solar-system/systems/$systemId"
+    | '/'
+    | '/about'
+    | '/loading'
+    | '/sources'
+    | '/teacher'
+    | '/teachers'
+    | '/teachers/activities/$activityId'
+    | '/teachers/diagrams/$itemId'
+    | '/teachers/worksheets/$worksheetId'
+    | '/teachers/worksheets/planet-distance'
+    | '/teachers/worksheets/planet-size'
+    | '/concepts/day-length'
+    | '/concepts/distance'
+    | '/concepts/moon-phases'
+    | '/concepts/orbits'
+    | '/concepts/seasons'
+    | '/concepts/size'
+    | '/concepts/tilt'
+    | '/lessons/axial-tilt'
+    | '/lessons/day-and-night'
+    | '/lessons/eclipses'
+    | '/lessons/moon-phases'
+    | '/lessons/seasons'
+    | '/solar-system/data'
+    | '/solar-system/scale'
+    | '/teachers/activities'
+    | '/teachers/classroom-demos'
+    | '/teachers/diagrams'
+    | '/teachers/scale-prints'
+    | '/teachers/worksheets'
+    | '/solar-system/systems/$systemId'
   id:
-    | "__root__"
-    | "/_app"
-    | "/_web"
-    | "/_web/"
-    | "/_web/about/"
-    | "/_web/loading/"
-    | "/_web/sources/"
-    | "/_web/teacher/"
-    | "/_web/teachers/"
-    | "/_web/teachers/activities/$activityId"
-    | "/_web/teachers/diagrams/$itemId"
-    | "/_web/teachers/worksheets/$worksheetId"
-    | "/_app/concepts/day-length/"
-    | "/_app/concepts/distance/"
-    | "/_app/concepts/moon-phases/"
-    | "/_app/concepts/orbits/"
-    | "/_app/concepts/seasons/"
-    | "/_app/concepts/size/"
-    | "/_app/concepts/tilt/"
-    | "/_app/lessons/axial-tilt/"
-    | "/_app/lessons/day-and-night/"
-    | "/_app/lessons/eclipses/"
-    | "/_app/lessons/moon-phases/"
-    | "/_app/lessons/seasons/"
-    | "/_app/solar-system/data/"
-    | "/_web/solar-system/scale/"
-    | "/_web/teachers/activities/"
-    | "/_web/teachers/classroom-demos/"
-    | "/_web/teachers/diagrams/"
-    | "/_web/teachers/scale-prints/"
-    | "/_web/teachers/worksheets/"
-    | "/_app/solar-system/systems/$systemId/"
+    | '__root__'
+    | '/_app'
+    | '/_web'
+    | '/_web/'
+    | '/_web/about/'
+    | '/_web/loading/'
+    | '/_web/sources/'
+    | '/_web/teacher/'
+    | '/_web/teachers/'
+    | '/_web/teachers/activities/$activityId'
+    | '/_web/teachers/diagrams/$itemId'
+    | '/_web/teachers/worksheets/$worksheetId'
+    | '/_web/teachers/worksheets/planet-distance'
+    | '/_web/teachers/worksheets/planet-size'
+    | '/_app/concepts/day-length/'
+    | '/_app/concepts/distance/'
+    | '/_app/concepts/moon-phases/'
+    | '/_app/concepts/orbits/'
+    | '/_app/concepts/seasons/'
+    | '/_app/concepts/size/'
+    | '/_app/concepts/tilt/'
+    | '/_app/lessons/axial-tilt/'
+    | '/_app/lessons/day-and-night/'
+    | '/_app/lessons/eclipses/'
+    | '/_app/lessons/moon-phases/'
+    | '/_app/lessons/seasons/'
+    | '/_app/solar-system/data/'
+    | '/_web/solar-system/scale/'
+    | '/_web/teachers/activities/'
+    | '/_web/teachers/classroom-demos/'
+    | '/_web/teachers/diagrams/'
+    | '/_web/teachers/scale-prints/'
+    | '/_web/teachers/worksheets/'
+    | '/_app/solar-system/systems/$systemId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -410,222 +436,236 @@ export interface RootRouteChildren {
   WebRouteRoute: typeof WebRouteRouteWithChildren
 }
 
-declare module "@tanstack/react-router" {
+declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    "/_app": {
-      id: "/_app"
-      path: ""
-      fullPath: "/"
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/_web": {
-      id: "/_web"
-      path: ""
-      fullPath: "/"
+    '/_web': {
+      id: '/_web'
+      path: ''
+      fullPath: '/'
       preLoaderRoute: typeof WebRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/_web/": {
-      id: "/_web/"
-      path: "/"
-      fullPath: "/"
+    '/_web/': {
+      id: '/_web/'
+      path: '/'
+      fullPath: '/'
       preLoaderRoute: typeof WebIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/about/": {
-      id: "/_web/about/"
-      path: "/about"
-      fullPath: "/about/"
+    '/_web/about/': {
+      id: '/_web/about/'
+      path: '/about'
+      fullPath: '/about/'
       preLoaderRoute: typeof WebAboutIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/loading/": {
-      id: "/_web/loading/"
-      path: "/loading"
-      fullPath: "/loading/"
+    '/_web/loading/': {
+      id: '/_web/loading/'
+      path: '/loading'
+      fullPath: '/loading/'
       preLoaderRoute: typeof WebLoadingIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/sources/": {
-      id: "/_web/sources/"
-      path: "/sources"
-      fullPath: "/sources/"
+    '/_web/sources/': {
+      id: '/_web/sources/'
+      path: '/sources'
+      fullPath: '/sources/'
       preLoaderRoute: typeof WebSourcesIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teacher/": {
-      id: "/_web/teacher/"
-      path: "/teacher"
-      fullPath: "/teacher/"
+    '/_web/teacher/': {
+      id: '/_web/teacher/'
+      path: '/teacher'
+      fullPath: '/teacher/'
       preLoaderRoute: typeof WebTeacherIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/": {
-      id: "/_web/teachers/"
-      path: "/teachers"
-      fullPath: "/teachers/"
+    '/_web/teachers/': {
+      id: '/_web/teachers/'
+      path: '/teachers'
+      fullPath: '/teachers/'
       preLoaderRoute: typeof WebTeachersIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_app/concepts/day-length/": {
-      id: "/_app/concepts/day-length/"
-      path: "/concepts/day-length"
-      fullPath: "/concepts/day-length/"
+    '/_app/concepts/day-length/': {
+      id: '/_app/concepts/day-length/'
+      path: '/concepts/day-length'
+      fullPath: '/concepts/day-length/'
       preLoaderRoute: typeof AppConceptsDayLengthIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/concepts/distance/": {
-      id: "/_app/concepts/distance/"
-      path: "/concepts/distance"
-      fullPath: "/concepts/distance/"
+    '/_app/concepts/distance/': {
+      id: '/_app/concepts/distance/'
+      path: '/concepts/distance'
+      fullPath: '/concepts/distance/'
       preLoaderRoute: typeof AppConceptsDistanceIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/concepts/moon-phases/": {
-      id: "/_app/concepts/moon-phases/"
-      path: "/concepts/moon-phases"
-      fullPath: "/concepts/moon-phases/"
+    '/_app/concepts/moon-phases/': {
+      id: '/_app/concepts/moon-phases/'
+      path: '/concepts/moon-phases'
+      fullPath: '/concepts/moon-phases/'
       preLoaderRoute: typeof AppConceptsMoonPhasesIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/concepts/orbits/": {
-      id: "/_app/concepts/orbits/"
-      path: "/concepts/orbits"
-      fullPath: "/concepts/orbits/"
+    '/_app/concepts/orbits/': {
+      id: '/_app/concepts/orbits/'
+      path: '/concepts/orbits'
+      fullPath: '/concepts/orbits/'
       preLoaderRoute: typeof AppConceptsOrbitsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/concepts/seasons/": {
-      id: "/_app/concepts/seasons/"
-      path: "/concepts/seasons"
-      fullPath: "/concepts/seasons/"
+    '/_app/concepts/seasons/': {
+      id: '/_app/concepts/seasons/'
+      path: '/concepts/seasons'
+      fullPath: '/concepts/seasons/'
       preLoaderRoute: typeof AppConceptsSeasonsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/concepts/size/": {
-      id: "/_app/concepts/size/"
-      path: "/concepts/size"
-      fullPath: "/concepts/size/"
+    '/_app/concepts/size/': {
+      id: '/_app/concepts/size/'
+      path: '/concepts/size'
+      fullPath: '/concepts/size/'
       preLoaderRoute: typeof AppConceptsSizeIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/concepts/tilt/": {
-      id: "/_app/concepts/tilt/"
-      path: "/concepts/tilt"
-      fullPath: "/concepts/tilt/"
+    '/_app/concepts/tilt/': {
+      id: '/_app/concepts/tilt/'
+      path: '/concepts/tilt'
+      fullPath: '/concepts/tilt/'
       preLoaderRoute: typeof AppConceptsTiltIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/lessons/axial-tilt/": {
-      id: "/_app/lessons/axial-tilt/"
-      path: "/lessons/axial-tilt"
-      fullPath: "/lessons/axial-tilt/"
+    '/_app/lessons/axial-tilt/': {
+      id: '/_app/lessons/axial-tilt/'
+      path: '/lessons/axial-tilt'
+      fullPath: '/lessons/axial-tilt/'
       preLoaderRoute: typeof AppLessonsAxialTiltIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/lessons/day-and-night/": {
-      id: "/_app/lessons/day-and-night/"
-      path: "/lessons/day-and-night"
-      fullPath: "/lessons/day-and-night/"
+    '/_app/lessons/day-and-night/': {
+      id: '/_app/lessons/day-and-night/'
+      path: '/lessons/day-and-night'
+      fullPath: '/lessons/day-and-night/'
       preLoaderRoute: typeof AppLessonsDayAndNightIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/lessons/eclipses/": {
-      id: "/_app/lessons/eclipses/"
-      path: "/lessons/eclipses"
-      fullPath: "/lessons/eclipses/"
+    '/_app/lessons/eclipses/': {
+      id: '/_app/lessons/eclipses/'
+      path: '/lessons/eclipses'
+      fullPath: '/lessons/eclipses/'
       preLoaderRoute: typeof AppLessonsEclipsesIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/lessons/moon-phases/": {
-      id: "/_app/lessons/moon-phases/"
-      path: "/lessons/moon-phases"
-      fullPath: "/lessons/moon-phases/"
+    '/_app/lessons/moon-phases/': {
+      id: '/_app/lessons/moon-phases/'
+      path: '/lessons/moon-phases'
+      fullPath: '/lessons/moon-phases/'
       preLoaderRoute: typeof AppLessonsMoonPhasesIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/lessons/seasons/": {
-      id: "/_app/lessons/seasons/"
-      path: "/lessons/seasons"
-      fullPath: "/lessons/seasons/"
+    '/_app/lessons/seasons/': {
+      id: '/_app/lessons/seasons/'
+      path: '/lessons/seasons'
+      fullPath: '/lessons/seasons/'
       preLoaderRoute: typeof AppLessonsSeasonsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_app/solar-system/data/": {
-      id: "/_app/solar-system/data/"
-      path: "/solar-system/data"
-      fullPath: "/solar-system/data/"
+    '/_app/solar-system/data/': {
+      id: '/_app/solar-system/data/'
+      path: '/solar-system/data'
+      fullPath: '/solar-system/data/'
       preLoaderRoute: typeof AppSolarSystemDataIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    "/_web/solar-system/scale/": {
-      id: "/_web/solar-system/scale/"
-      path: "/solar-system/scale"
-      fullPath: "/solar-system/scale/"
+    '/_web/solar-system/scale/': {
+      id: '/_web/solar-system/scale/'
+      path: '/solar-system/scale'
+      fullPath: '/solar-system/scale/'
       preLoaderRoute: typeof WebSolarSystemScaleIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/activities/": {
-      id: "/_web/teachers/activities/"
-      path: "/teachers/activities"
-      fullPath: "/teachers/activities/"
+    '/_web/teachers/activities/': {
+      id: '/_web/teachers/activities/'
+      path: '/teachers/activities'
+      fullPath: '/teachers/activities/'
       preLoaderRoute: typeof WebTeachersActivitiesIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/activities/$activityId": {
-      id: "/_web/teachers/activities/$activityId"
-      path: "/teachers/activities/$activityId"
-      fullPath: "/teachers/activities/$activityId"
+    '/_web/teachers/activities/$activityId': {
+      id: '/_web/teachers/activities/$activityId'
+      path: '/teachers/activities/$activityId'
+      fullPath: '/teachers/activities/$activityId'
       preLoaderRoute: typeof WebTeachersActivitiesActivityIdRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/classroom-demos/": {
-      id: "/_web/teachers/classroom-demos/"
-      path: "/teachers/classroom-demos"
-      fullPath: "/teachers/classroom-demos/"
+    '/_web/teachers/classroom-demos/': {
+      id: '/_web/teachers/classroom-demos/'
+      path: '/teachers/classroom-demos'
+      fullPath: '/teachers/classroom-demos/'
       preLoaderRoute: typeof WebTeachersClassroomDemosIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/diagrams/": {
-      id: "/_web/teachers/diagrams/"
-      path: "/teachers/diagrams"
-      fullPath: "/teachers/diagrams/"
+    '/_web/teachers/diagrams/': {
+      id: '/_web/teachers/diagrams/'
+      path: '/teachers/diagrams'
+      fullPath: '/teachers/diagrams/'
       preLoaderRoute: typeof WebTeachersDiagramsIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/diagrams/$itemId": {
-      id: "/_web/teachers/diagrams/$itemId"
-      path: "/teachers/diagrams/$itemId"
-      fullPath: "/teachers/diagrams/$itemId"
+    '/_web/teachers/diagrams/$itemId': {
+      id: '/_web/teachers/diagrams/$itemId'
+      path: '/teachers/diagrams/$itemId'
+      fullPath: '/teachers/diagrams/$itemId'
       preLoaderRoute: typeof WebTeachersDiagramsItemIdRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/scale-prints/": {
-      id: "/_web/teachers/scale-prints/"
-      path: "/teachers/scale-prints"
-      fullPath: "/teachers/scale-prints/"
+    '/_web/teachers/scale-prints/': {
+      id: '/_web/teachers/scale-prints/'
+      path: '/teachers/scale-prints'
+      fullPath: '/teachers/scale-prints/'
       preLoaderRoute: typeof WebTeachersScalePrintsIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/worksheets/": {
-      id: "/_web/teachers/worksheets/"
-      path: "/teachers/worksheets"
-      fullPath: "/teachers/worksheets/"
+    '/_web/teachers/worksheets/': {
+      id: '/_web/teachers/worksheets/'
+      path: '/teachers/worksheets'
+      fullPath: '/teachers/worksheets/'
       preLoaderRoute: typeof WebTeachersWorksheetsIndexRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_web/teachers/worksheets/$worksheetId": {
-      id: "/_web/teachers/worksheets/$worksheetId"
-      path: "/teachers/worksheets/$worksheetId"
-      fullPath: "/teachers/worksheets/$worksheetId"
+    '/_web/teachers/worksheets/$worksheetId': {
+      id: '/_web/teachers/worksheets/$worksheetId'
+      path: '/teachers/worksheets/$worksheetId'
+      fullPath: '/teachers/worksheets/$worksheetId'
       preLoaderRoute: typeof WebTeachersWorksheetsWorksheetIdRouteImport
       parentRoute: typeof WebRouteRoute
     }
-    "/_app/solar-system/systems/$systemId/": {
-      id: "/_app/solar-system/systems/$systemId/"
-      path: "/solar-system/systems/$systemId"
-      fullPath: "/solar-system/systems/$systemId/"
+    '/_web/teachers/worksheets/planet-distance': {
+      id: '/_web/teachers/worksheets/planet-distance'
+      path: '/teachers/worksheets/planet-distance'
+      fullPath: '/teachers/worksheets/planet-distance'
+      preLoaderRoute: typeof WebTeachersWorksheetsPlanetDistanceRouteImport
+      parentRoute: typeof WebRouteRoute
+    }
+    '/_web/teachers/worksheets/planet-size': {
+      id: '/_web/teachers/worksheets/planet-size'
+      path: '/teachers/worksheets/planet-size'
+      fullPath: '/teachers/worksheets/planet-size'
+      preLoaderRoute: typeof WebTeachersWorksheetsPlanetSizeRouteImport
+      parentRoute: typeof WebRouteRoute
+    }
+    '/_app/solar-system/systems/$systemId/': {
+      id: '/_app/solar-system/systems/$systemId/'
+      path: '/solar-system/systems/$systemId'
+      fullPath: '/solar-system/systems/$systemId/'
       preLoaderRoute: typeof AppSolarSystemSystemsSystemIdIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
@@ -668,7 +708,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
-  AppRouteRouteChildren
+  AppRouteRouteChildren,
 )
 
 interface WebRouteRouteChildren {
@@ -681,6 +721,8 @@ interface WebRouteRouteChildren {
   WebTeachersActivitiesActivityIdRoute: typeof WebTeachersActivitiesActivityIdRoute
   WebTeachersDiagramsItemIdRoute: typeof WebTeachersDiagramsItemIdRoute
   WebTeachersWorksheetsWorksheetIdRoute: typeof WebTeachersWorksheetsWorksheetIdRoute
+  WebTeachersWorksheetsPlanetDistanceRoute: typeof WebTeachersWorksheetsPlanetDistanceRoute
+  WebTeachersWorksheetsPlanetSizeRoute: typeof WebTeachersWorksheetsPlanetSizeRoute
   WebSolarSystemScaleIndexRoute: typeof WebSolarSystemScaleIndexRoute
   WebTeachersActivitiesIndexRoute: typeof WebTeachersActivitiesIndexRoute
   WebTeachersClassroomDemosIndexRoute: typeof WebTeachersClassroomDemosIndexRoute
@@ -699,6 +741,9 @@ const WebRouteRouteChildren: WebRouteRouteChildren = {
   WebTeachersActivitiesActivityIdRoute: WebTeachersActivitiesActivityIdRoute,
   WebTeachersDiagramsItemIdRoute: WebTeachersDiagramsItemIdRoute,
   WebTeachersWorksheetsWorksheetIdRoute: WebTeachersWorksheetsWorksheetIdRoute,
+  WebTeachersWorksheetsPlanetDistanceRoute:
+    WebTeachersWorksheetsPlanetDistanceRoute,
+  WebTeachersWorksheetsPlanetSizeRoute: WebTeachersWorksheetsPlanetSizeRoute,
   WebSolarSystemScaleIndexRoute: WebSolarSystemScaleIndexRoute,
   WebTeachersActivitiesIndexRoute: WebTeachersActivitiesIndexRoute,
   WebTeachersClassroomDemosIndexRoute: WebTeachersClassroomDemosIndexRoute,
@@ -708,7 +753,7 @@ const WebRouteRouteChildren: WebRouteRouteChildren = {
 }
 
 const WebRouteRouteWithChildren = WebRouteRoute._addFileChildren(
-  WebRouteRouteChildren
+  WebRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {

@@ -77,6 +77,7 @@ export type SceneId =
   | "tilt-earth-axis"
   | "system"
   | "art"
+  | "worksheet-sun"
 
 export type ExportCatalogItem = {
   id: string

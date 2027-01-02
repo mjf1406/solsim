@@ -142,7 +142,10 @@ describe("diagram editor search", () => {
 describe("EXPORT_CATALOG customization", () => {
   it("marks every scene item customizable and leaves art download-only", () => {
     for (const catalogItem of EXPORT_CATALOG) {
-      if (catalogItem.scene === "art") {
+      if (
+        catalogItem.scene === "art" ||
+        catalogItem.scene === "worksheet-sun"
+      ) {
         expect(catalogItem.customizable).toBe(false)
       } else {
         expect(catalogItem.customizable).toBe(true)

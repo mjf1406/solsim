@@ -42,6 +42,7 @@ import {
 import { isSystemSlug } from "@/lib/solar-system/systems/system-registry"
 import { initialSystemPxPerKm } from "@/lib/solar-system/systems/system-scale"
 import { BodyDisk } from "@/components/solar-system/body-disk"
+import { WorksheetSunFigure } from "@/components/solar-system/worksheet-sun-figure"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   JUNE_SOLSTICE_DAY,
@@ -205,6 +206,36 @@ export function ExportScene({
         }
       }
     : undefined
+
+  if (item.scene === "worksheet-sun" && state.scene === "worksheet-sun") {
+    const sunKm = data.sizeModel.sun?.diameterKm ?? 1_391_400
+    const sunDiameterMm =
+      state.variant === "size-edge" ? sunKm / 1000 : sunKm / 10_000_000
+    const widthMm = state.variant === "size-edge" ? 180 : 260
+    const heightMm = state.variant === "size-edge" ? 110 : 140
+    return (
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full items-center justify-center bg-white"
+        style={stageStyle}
+      >
+        <WorksheetSunFigure
+          variant={state.variant}
+          art={state.art}
+          widthMm={widthMm}
+          heightMm={heightMm}
+          sunDiameterMm={sunDiameterMm}
+          sunSizeLabel={
+            state.variant === "size-edge"
+              ? `${Math.round(sunDiameterMm)} mm`
+              : `${sunDiameterMm.toFixed(2)} mm`
+          }
+        />
+      </div>
+    )
+  }
 
   if (item.scene === "art" && item.artSrc) {
     return (

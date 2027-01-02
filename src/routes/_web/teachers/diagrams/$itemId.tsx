@@ -64,7 +64,12 @@ export const Route = createFileRoute("/_web/teachers/diagrams/$itemId")({
     parseDiagramEditorSearch(search),
   loader: async ({ params }) => {
     const item = catalogItemById(params.itemId)
-    if (!item || !item.customizable || item.scene === "art") {
+    if (
+      !item ||
+      !item.customizable ||
+      item.scene === "art" ||
+      item.scene === "worksheet-sun"
+    ) {
       throw redirect({ to: "/teachers/diagrams" })
     }
     const data = await loadExportData()

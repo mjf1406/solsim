@@ -40,7 +40,11 @@ export function isLightExportItem(item: ExportCatalogItem): boolean {
 
 export function defaultExportTheme(item?: ExportCatalogItem): ExportTheme {
   if (!item) return "dark"
-  return isLightExportItem(item) || item.scene === "art" ? "light" : "dark"
+  return isLightExportItem(item) ||
+    item.scene === "art" ||
+    item.scene === "worksheet-sun"
+    ? "light"
+    : "dark"
 }
 
 export function tokensForTheme(theme: ExportTheme): ExportThemeTokens {
