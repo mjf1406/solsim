@@ -260,6 +260,16 @@ describe("sizeLesson", () => {
     expect(text).not.toContain("wider than Earth")
   })
 
+  it("warns when a volume count is too large to picture", () => {
+    const text = lessonText({
+      catalogId: "tiny",
+      name: "Tiny",
+      diameterKm: 0.1,
+      radiusKm: 0.05,
+    })
+    expect(text).toContain("far too many to picture")
+  })
+
   it("returns null when Earth or the body has no size", () => {
     expect(
       sizeLesson({

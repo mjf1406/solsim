@@ -559,6 +559,12 @@ function comparisonPieces(
   return pieces
 }
 
+function countIsHardToPicture(times: string): boolean {
+  return / (quadrillion|quintillion|sextillion|septillion|octillion|nonillion)$/.test(
+    times
+  )
+}
+
 function volumeComparisonPieces(
   lead: string | null,
   times: string,
@@ -567,6 +573,9 @@ function volumeComparisonPieces(
 ): LessonPiece[] {
   const pieces: LessonPiece[] = []
   if (lead) pieces.push(text(`${lead} `))
+  if (countIsHardToPicture(times)) {
+    pieces.push(text("That is far too many to picture. "))
+  }
   pieces.push(
     text("By "),
     { kind: "keyword", word: "volume" },

@@ -240,9 +240,9 @@ function shapeNote(name: string, value: number): string {
   const start = startName(name)
   const shown = formatEccentricity(value)
   if (value < 0.08) {
-    return `${start} has a nearly circular orbit. An eccentricity of ${shown} is close to a perfect circle.`
+    return `${start} has a nearly circular orbit. Scientists measure how round or stretched an orbit is with a number called eccentricity. ${start}'s eccentricity of ${shown} is close to a perfect circle.`
   }
-  return `${start} has a stretched orbit. An eccentricity of ${shown} means the distance from the Sun changes.`
+  return `${start} has a stretched orbit. Scientists measure how round or stretched an orbit is with a number called eccentricity. ${start}'s eccentricity of ${shown} means the distance from the Sun changes.`
 }
 
 function yearNote(name: string, periodDays: number, longest: boolean): string {
@@ -260,7 +260,7 @@ function eccentricityTopic(
 ): OrbitsTopicLesson {
   return {
     id: "eccentricity",
-    title: "Eccentricity",
+    title: "Orbit shape (eccentricity)",
     focusCanvasIds: [venus.canvasId, sedna.canvasId],
     primaryCanvasId: sedna.canvasId,
     viewHint: { kepler: true, fitSedna: true, fitOuter: false },
@@ -269,7 +269,7 @@ function eccentricityTopic(
       [sedna.canvasId]: shapeNote(sedna.name, sedna.eccentricity),
     },
     paragraphs: [
-      pieces`${keyword("eccentricity", "Eccentricity")} describes how round or stretched an ${keyword("orbit")} is. An eccentricity of 0 is a perfect circle.`,
+      pieces`Some orbits are almost circles, and others are long ovals. Scientists measure that stretch with a number called ${keyword("eccentricity")}. An eccentricity of 0 is a perfect circle.`,
       pieces`${startName(venus.name)} is close to a circle, with an eccentricity of ${eccentricity(venus.eccentricity)}. ${startName(sedna.name)} has an eccentricity of ${eccentricity(sedna.eccentricity)}. Its closest point, called ${keyword("perihelion")}, is ${length(sedna.perihelionKm)} from the Sun. Its farthest point, called ${keyword("aphelion")}, is ${length(sedna.aphelionKm)} from the Sun.`,
       pieces`The paths are drawn as real ovals. Look for the labeled ${keyword("perihelion")} and ${keyword("aphelion")} marks on ${runningName(sedna.name)}'s oval.`,
     ],
@@ -282,7 +282,7 @@ function orbitalPeriodTopic(
 ): OrbitsTopicLesson {
   return {
     id: "orbital-period",
-    title: "Orbital period",
+    title: "One full trip (orbital period)",
     focusCanvasIds: [mercury.canvasId, neptune.canvasId],
     primaryCanvasId: mercury.canvasId,
     viewHint: { kepler: false, fitSedna: false, fitOuter: true },
@@ -308,7 +308,7 @@ function buildOverview(
         "This map shows how worlds travel around the Sun. Two ideas matter here: how round a path is, and how long one trip takes."
       ),
     ],
-    pieces`${keyword("eccentricity", "Eccentricity")} tells how round or stretched an orbit is. An ${keyword("orbital period")} is the time one full trip takes.`,
+    pieces`How round or stretched an orbit is can be measured with a number called ${keyword("eccentricity")}. The time one full trip takes is the ${keyword("orbital period")}.`,
   ]
   if (venus && sedna) {
     paragraphs.push(
@@ -374,11 +374,11 @@ function moonLesson(input: OrbitsBodyLessonInput): OrbitsLessonPiece[][] {
   if (usableNumber(input.eccentricity)) {
     const round = input.eccentricity < 0.08
     paragraphs.push(
-      pieces`${start}'s ${keyword("eccentricity")} is ${eccentricity(input.eccentricity)}. ${
+      pieces`${
         round
-          ? "That path is close to a circle."
-          : `That stretched path means the distance from ${parent} changes.`
-      }`
+          ? `${start}'s path is close to a circle.`
+          : `${start}'s path is a stretched oval, so the distance from ${parent} changes.`
+      } Scientists measure that stretch with a number called ${keyword("eccentricity")}. ${start}'s eccentricity is ${eccentricity(input.eccentricity)}.`
     )
   }
   if (usableNumber(input.perihelionKm) && usableNumber(input.aphelionKm)) {
@@ -406,7 +406,11 @@ function sunOrbiterLesson(input: OrbitsBodyLessonInput): OrbitsLessonPiece[][] {
   const paragraphs: OrbitsLessonPiece[][] = []
   if (usableNumber(input.eccentricity)) {
     paragraphs.push(
-      pieces`${start}'s ${keyword("eccentricity")} is ${eccentricity(input.eccentricity)}. ${shapeNote(input.name, input.eccentricity)}`
+      pieces`${
+        input.eccentricity < 0.08
+          ? `${start} has a nearly circular orbit.`
+          : `${start} has a stretched orbit.`
+      } Scientists measure how round or stretched an orbit is with a number called ${keyword("eccentricity")}. ${start}'s eccentricity is ${eccentricity(input.eccentricity)}.`
     )
     if (usableNumber(input.perihelionKm) && usableNumber(input.aphelionKm)) {
       paragraphs.push(

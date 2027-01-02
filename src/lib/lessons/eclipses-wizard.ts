@@ -30,8 +30,9 @@ export const ECLIPSES_STEPS: LessonStep[] = [
     title: "Shadows",
     screen: "earth-and-moon-shadows",
     paragraphs: [
-      lessonText("Earth and the Moon both block sunlight."),
-      lessonText("Each one casts a shadow."),
+      lessonText(
+        "Earth and the Moon both block sunlight, so each one casts a shadow."
+      ),
     ],
     task: { type: "none" },
   },
@@ -52,8 +53,9 @@ export const ECLIPSES_STEPS: LessonStep[] = [
     title: "The Moon orbits",
     screen: "moon-orbit-teach",
     paragraphs: [
-      lessonText("The Moon goes around Earth."),
-      lessonText("Sometimes it lines up with the Sun."),
+      lessonText(
+        "The Moon goes around Earth, and sometimes it lines up with the Sun."
+      ),
     ],
     task: { type: "none" },
   },

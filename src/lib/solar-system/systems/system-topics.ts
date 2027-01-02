@@ -405,7 +405,7 @@ function orbitalShapeLesson(
       primaryLocalId: oval.localId,
       overviewClause: pieces`how stretched ${runningName(oval.name)}'s path is`,
       paragraphs: [
-        pieces`${keyword("eccentricity", "Eccentricity")} describes how round or stretched an orbit is. An eccentricity of 0 is a perfect circle. ${startName(oval.name)} has an eccentricity of ${formatEccentricity(oval.eccentricity)}.`,
+        pieces`Some orbits are almost circles, and others are long ovals. Scientists measure that stretch with a number called ${keyword("eccentricity")}. An eccentricity of 0 is a perfect circle. ${startName(oval.name)} has an eccentricity of ${formatEccentricity(oval.eccentricity)}.`,
         pieces`That oval changes the distance from ${host}, from about ${length(oval.periapsisKm)} at the closest point to about ${length(oval.apoapsisKm)} at the farthest.`,
         pieces`The path is drawn as a real oval. Look for where ${runningName(oval.name)} comes closest to ${host}.`,
       ],
@@ -422,7 +422,7 @@ function orbitalShapeLesson(
       [oval.localId]: `${startName(oval.name)} has a stretched orbit. An eccentricity of ${formatEccentricity(oval.eccentricity)} means the distance from ${host} changes.`,
     },
     paragraphs: [
-      pieces`${keyword("eccentricity", "Eccentricity")} describes how round or stretched an orbit is. An eccentricity of 0 is a perfect circle.`,
+      pieces`Some orbits are almost circles, and others are long ovals. Scientists measure that stretch with a number called ${keyword("eccentricity")}. An eccentricity of 0 is a perfect circle.`,
       pieces`${startName(round.name)} is close to a circle, with an eccentricity of ${formatEccentricity(round.eccentricity)}. ${startName(oval.name)} has an eccentricity of ${formatEccentricity(oval.eccentricity)}. It comes as close as ${length(oval.periapsisKm)} and swings out to ${length(oval.apoapsisKm)}.`,
       pieces`The paths are drawn as real ovals. Look for where ${runningName(oval.name)} comes closest to ${host}.`,
     ],
@@ -542,7 +542,7 @@ function orbitalResonanceLesson(
   }
   return emptyLesson({
     id: "orbital-resonance",
-    title: "Orbital resonance",
+    title: "Repeating orbit patterns (resonance)",
     scope: "system",
     focusLocalIds: focus.map((moon) => moon.localId),
     primaryLocalId: lead.members[0]?.localId ?? first.localId,
@@ -588,7 +588,7 @@ function tidalLesson(
   if (science.hostMutuallyLocked) {
     return emptyLesson({
       id: "tidal-locking",
-      title: "Tidal locking",
+      title: "Always showing one face (tidal locking)",
       scope: "system",
       focusLocalIds: [HOST_LOCAL_ID, lead.localId],
       primaryLocalId: lead.localId,
@@ -609,7 +609,7 @@ function tidalLesson(
   if (unlocked) {
     return emptyLesson({
       id: "tidal-locking",
-      title: "Tidal locking",
+      title: "Always showing one face (tidal locking)",
       scope: "system",
       focusLocalIds: [lead.localId, unlocked.localId],
       primaryLocalId: lead.localId,
@@ -633,7 +633,7 @@ function tidalLesson(
   )
   return emptyLesson({
     id: "tidal-locking",
-    title: "Tidal locking",
+    title: "Always showing one face (tidal locking)",
     scope: "object",
     focusLocalIds: [lead.localId, ...extras.map((moon) => moon.localId)],
     primaryLocalId: lead.localId,
@@ -676,7 +676,7 @@ function barycenterLesson(
       : pieces`That distance is a measured balance point for ${host}.`
   return emptyLesson({
     id: "barycenters",
-    title: "Barycenters",
+    title: "Shared balance point (barycenter)",
     scope: "system",
     focusLocalIds: [HOST_LOCAL_ID, primary.localId],
     primaryLocalId: HOST_LOCAL_ID,
@@ -773,11 +773,11 @@ function ringsLesson(
   }
   if (shepherds.length === 1) {
     paragraphs.push(
-      pieces`${joinNames(shepherds.map((moon) => moon.name))} is a ${keyword("shepherd moon")}. A shepherd moon orbits near a ring, and its gravity helps hold the ring's edge in place.`
+      pieces`${joinNames(shepherds.map((moon) => moon.name))} is a ring-keeper moon, called a ${keyword("shepherd moon")}. A shepherd moon orbits near a ring, and its gravity helps hold the ring's edge in place.`
     )
   } else if (shepherds.length > 1) {
     paragraphs.push(
-      pieces`${joinNames(shepherds.map((moon) => moon.name))} are ${keyword("shepherd moon", "shepherd moons")}. A shepherd moon orbits near a ring, and its gravity helps hold the ring's edge in place.`
+      pieces`${joinNames(shepherds.map((moon) => moon.name))} are ring-keeper moons, called ${keyword("shepherd moon", "shepherd moons")}. A shepherd moon orbits near a ring, and its gravity helps hold the ring's edge in place.`
     )
   } else if (ring.description) {
     paragraphs.push([text(ring.description)])

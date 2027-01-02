@@ -5,6 +5,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Link } from "@tanstack/react-router"
 import { ExternalLink } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -28,16 +29,20 @@ export const FAQSection = ({ className }: { className?: string }) => {
       <Accordion type="single" collapsible className="AccordionRoot">
         <AccordionItem value="item-1">
           <AccordionTrigger className="text-left">
-            It&apos;s free!
+            Is SolSim free?
           </AccordionTrigger>
           <AccordionContent>
             <p>
               {APP_NAME} will be free for as long as it costs me nothing to
-              host. I do accept donations if you feel so inclined. Click{" "}
-              <a className="" href="/about#donations">
-                here
-              </a>{" "}
-              to donate.
+              host. I do accept donations if you feel so inclined. Visit{" "}
+              <Link
+                to="/about"
+                hash="donations"
+                className="font-medium underline underline-offset-2 hover:text-primary/90"
+              >
+                the donations section on the About page
+              </Link>
+              .
             </p>
           </AccordionContent>
         </AccordionItem>

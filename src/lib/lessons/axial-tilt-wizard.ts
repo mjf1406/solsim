@@ -48,11 +48,11 @@ export const AXIAL_TILT_STEPS: LessonStep[] = [
   },
   {
     id: 3,
-    title: "The north pole",
+    title: "The North Pole",
     screen: "earth-north",
-    paragraphs: [lessonText("Click the north pole.")],
+    paragraphs: [lessonText("Click the North Pole.")],
     hints: [
-      "The north pole is on Earth, at the top, where the axis comes out.",
+      "The North Pole is on Earth, at the top, where the axis comes out.",
     ],
     task: { type: "click", target: "north-pole" },
   },
@@ -95,8 +95,7 @@ export const AXIAL_TILT_STEPS: LessonStep[] = [
     title: "Earth leans",
     screen: "earth-drag",
     paragraphs: [
-      lessonText("Earth leans away from straight up."),
-      lessonText("The axis is tilted."),
+      lessonText("Earth leans away from straight up, so the axis is tilted."),
     ],
     task: { type: "none" },
   },
@@ -180,9 +179,9 @@ export const AXIAL_TILT_STEPS: LessonStep[] = [
   },
   {
     id: 14,
-    title: "The north pole and the Sun",
+    title: "The North Pole and the Sun",
     screen: "earth-sun-sides",
-    paragraphs: [lessonText("What happens to the north pole?")],
+    paragraphs: [lessonText("What happens to the North Pole?")],
     hints: ["The axis does not flip. Earth moves around the Sun."],
     task: {
       type: "choice",
@@ -216,7 +215,7 @@ export const AXIAL_TILT_STEPS: LessonStep[] = [
 
 AXIAL_TILT_STEPS[2]!.paragraphs.push(
   lessonSuccess(
-    "Yes. The north pole is where the axis comes out of the top of Earth."
+    "Yes. The North Pole is where the axis comes out of the top of Earth."
   )
 )
 AXIAL_TILT_STEPS[3]!.paragraphs.push(
@@ -235,7 +234,7 @@ AXIAL_TILT_STEPS[11]!.paragraphs.push(
   lessonSuccess("Yes. The axis points toward the North Star.")
 )
 AXIAL_TILT_STEPS[13]!.paragraphs.push(
-  lessonSuccess("Yes. The north pole leans toward the Sun, then away.")
+  lessonSuccess("Yes. The North Pole leans toward the Sun, then away.")
 )
 AXIAL_TILT_STEPS[15]!.paragraphs.push(
   lessonSuccess("Yes. Uranus is tipped on its side.")

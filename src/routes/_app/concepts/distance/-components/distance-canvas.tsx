@@ -1809,9 +1809,13 @@ export function DistanceCanvas({
               const orbitKindClass = sizeBodyKindToBodyClass(selected.kind)
               const orbitStyle = BODY_CLASS_STYLE[orbitKindClass]
               const periLabel =
-                selected.kind === "moon" ? "Periapsis" : "Perihelion"
+                selected.kind === "moon"
+                  ? "Closest (periapsis)"
+                  : "Closest (perihelion)"
               const apoLabel =
-                selected.kind === "moon" ? "Apoapsis" : "Aphelion"
+                selected.kind === "moon"
+                  ? "Farthest (apoapsis)"
+                  : "Farthest (aphelion)"
               const markerAt = (
                 x: number,
                 label: string,

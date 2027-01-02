@@ -20,7 +20,7 @@ export const HeroSection = () => {
           </div>
 
           <p className="mx-auto max-w-xl text-lg text-slate-300 md:text-xl lg:mx-0">
-            Scholars explore interactive models and guided lessons; teachers get
+            Students explore interactive models and guided lessons; teachers get
             printable activities and worksheets for the same concepts
             off-screen.
           </p>

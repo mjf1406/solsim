@@ -61,7 +61,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:earth-mars",
     au: 1.26,
     priority: 2,
-    text: "Mars is the last rocky planet. After this, the gaps get rude.",
+    text: "Mars is the last rocky planet. After this, the gaps between planets get huge.",
   },
   {
     id: "story:past-the-belt",
@@ -97,7 +97,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:past-saturn",
     au: 10.2,
     priority: 2,
-    text: "You passed Saturn. The rings did not wave. They are busy being ice.",
+    text: "You passed Saturn. Its bright rings are made of billions of chunks of ice and rock.",
   },
   {
     id: "story:saturn-uranus-start",
@@ -205,13 +205,13 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:past-makemake",
     au: 47.5,
     priority: 1,
-    text: "Haumea and Makemake live around here. Dwarf planets, great names, terrible weather.",
+    text: "Haumea and Makemake orbit out here. Both are icy, freezing-cold dwarf planets.",
   },
   {
     id: "story:kuiper-thin",
     au: 53,
     priority: 2,
-    text: "The Kuiper Belt is thinning out. The ice is still here. It is just shy.",
+    text: "The Kuiper Belt is thinning out. There are still icy worlds here, just farther apart.",
   },
   {
     id: "story:before-eris",
@@ -223,7 +223,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:eris-door",
     au: 64,
     priority: 1,
-    text: "Eris is named after a goddess of trouble. A long walk to meet trouble feels about right.",
+    text: "Eris is named after a Greek goddess of trouble, because finding it sparked a big debate about what counts as a planet.",
   },
   {
     id: "story:left-eris",
@@ -235,7 +235,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:after-eris-quiet",
     au: 78,
     priority: 3,
-    text: "No new planet is about to pop up. You can stop waiting for one.",
+    text: "No planets are hiding up ahead. Just wide, dark space for a very long way.",
   },
   {
     id: "story:sun-small",
@@ -301,7 +301,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:spin",
     au: 290,
     priority: 2,
-    text: "You could spin in a circle and not be facing a planet. That is a weird kind of freedom.",
+    text: "You could spin in a full circle out here and not point at a single planet.",
   },
   {
     id: "story:chapter-twelve",
@@ -367,7 +367,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:week-of-light",
     au: 1200,
     priority: 2,
-    text: "A week of light-travel sounds fancy. It mostly means you have been scrolling a long time.",
+    text: "One light-week means sunlight takes a full seven days to travel this far.",
   },
   {
     id: "story:still-solar-system",
@@ -427,7 +427,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:oort-has-a-name",
     au: 7500,
     priority: 2,
-    text: "Still in the cloud. Still mostly nothing. We gave the nothing a name, which is polite.",
+    text: "Still in the Oort Cloud. Even though it has a name, almost all of it is empty space.",
   },
   {
     id: "story:two-light-months",
@@ -511,7 +511,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:feeling-small",
     au: 86000,
     priority: 3,
-    text: "Feeling small is normal here. The cloud is big. It did not ask our opinion.",
+    text: "It is normal to feel tiny out here. The Oort Cloud is unimaginably huge.",
   },
   {
     id: "story:one-and-a-half",
@@ -577,7 +577,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:jokes-apart",
     au: 176000,
     priority: 3,
-    text: "Even the jokes have to sit far apart out here. The empty space is the main character.",
+    text: "Out here, empty space takes up almost the whole story.",
   },
   {
     id: "story:three-soon",
@@ -601,7 +601,7 @@ const STORY_BEAT_SEEDS: readonly StoryBeatSeed[] = [
     id: "story:oort-end",
     au: 199900,
     priority: 1,
-    text: "This is the far side of the Oort Cloud. The Sun is one star behind you. The next suns belong to someone else.",
+    text: "This is the far side of the Oort Cloud. Our Sun is just one star behind you now. Ahead lie other stars, and their own worlds.",
   },
 ]
 

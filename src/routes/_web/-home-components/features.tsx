@@ -35,9 +35,9 @@ const featureList: FeaturesProps[] = [
   },
   {
     icon: "BookText",
-    title: "Leveled reading support",
+    title: "Built-in reading helpers",
     description:
-      "Optional readings, keywords, and number helpers to support different learners.",
+      "Tappable science words with diagrams and read-aloud number helpers for big measurements.",
   },
   {
     icon: "GraduationCap",
@@ -59,8 +59,8 @@ export const FeaturesSection = () => {
       </h2>
 
       <h3 className="mx-auto mb-8 text-center text-xl text-muted-foreground md:w-1/2">
-        These features are designed for differentiation and to make your life as
-        a teacher easier.
+        These features are designed to support every learner in your classroom
+        and to make your life as a teacher easier.
       </h3>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

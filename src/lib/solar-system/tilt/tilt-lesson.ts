@@ -113,12 +113,12 @@ function earthSeasonsLesson(realTiltDeg: number): TiltLesson {
       ],
       [
         text(
-          "When the north pole leans toward the Sun, the north gets more direct sunlight and longer days. That is summer there. The south has winter at the same time."
+          "When the North Pole leans toward the Sun, the north gets more direct sunlight and longer days. That is summer there. The south has winter at the same time."
         ),
       ],
       [
         text(
-          "Six months later the north pole leans away. Summer and winter swap."
+          "Six months later the North Pole leans away. Summer and winter swap."
         ),
       ],
       [

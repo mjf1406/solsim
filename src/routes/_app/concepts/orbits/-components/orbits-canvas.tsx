@@ -726,12 +726,18 @@ export function OrbitsCanvas({
             sel.parentCanvasId != null
               ? (posByCanvasId.get(sel.parentCanvasId) ?? { xKm: 0, yKm: 0 })
               : { xKm: 0, yKm: 0 }
-          const periLabel = sel.kind === "moon" ? "Periapsis" : "Perihelion"
-          const apoLabel = sel.kind === "moon" ? "Apoapsis" : "Aphelion"
+          const periLabel =
+            sel.kind === "moon" ? "Closest (periapsis)" : "Closest (perihelion)"
+          const apoLabel =
+            sel.kind === "moon" ? "Farthest (apoapsis)" : "Farthest (aphelion)"
 
-          const placeMarker = (distKm: number | null, label: string) => {
+          const placeMarker = (
+            distKm: number | null,
+            label: string,
+            closest: boolean
+          ) => {
             if (distKm == null || !Number.isFinite(distKm) || distKm < 0) return
-            const angle = label.includes("Peri")
+            const angle = closest
               ? sel.periapsisAngleRad
               : sel.periapsisAngleRad + Math.PI
             const wx = centerKm.xKm + distKm * Math.cos(angle)
@@ -740,8 +746,8 @@ export function OrbitsCanvas({
             markers.push({ cx: sx, cy: sy, label })
           }
 
-          placeMarker(sel.perihelionKm, periLabel)
-          placeMarker(sel.aphelionKm, apoLabel)
+          placeMarker(sel.perihelionKm, periLabel, true)
+          placeMarker(sel.aphelionKm, apoLabel, false)
         }
       }
 

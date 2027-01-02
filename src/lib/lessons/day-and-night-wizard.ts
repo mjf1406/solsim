@@ -34,8 +34,7 @@ export const DAY_AND_NIGHT_STEPS: LessonStep[] = [
     screen: "sun-earth",
     paragraphs: [
       lessonText("The Sun lights one half of Earth."),
-      lessonText("That half has day."),
-      lessonText("The other half has night."),
+      lessonText("That half has day, and the other half has night."),
     ],
     task: { type: "none" },
   },
@@ -156,8 +155,9 @@ export const DAY_AND_NIGHT_STEPS: LessonStep[] = [
     title: "Sunrise",
     screen: "sunrise-yard",
     paragraphs: [
-      lessonText("Earth spins west to east."),
-      lessonText("The Sun appears to rise in the east."),
+      lessonText(
+        "Because Earth spins west to east, the Sun appears to rise in the east."
+      ),
     ],
     task: { type: "none" },
   },
@@ -177,10 +177,7 @@ export const DAY_AND_NIGHT_STEPS: LessonStep[] = [
     id: 14,
     title: "Sunset",
     screen: "sunset-yard",
-    paragraphs: [
-      lessonText("Later, the Sun appears to set."),
-      lessonText("It sets in the west."),
-    ],
+    paragraphs: [lessonText("Later, the Sun appears to set in the west.")],
     task: { type: "none" },
   },
   {

@@ -220,7 +220,7 @@ export function OrbitsSelectedBodySidebarContent({
                   <dl className="space-y-2 text-sm text-sidebar-foreground/90">
                     <div>
                       <dt className="text-sidebar-foreground/60">
-                        Eccentricity
+                        Orbit shape (eccentricity)
                       </dt>
                       <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
                         {eccentricity != null
@@ -230,7 +230,7 @@ export function OrbitsSelectedBodySidebarContent({
                     </div>
                     <div>
                       <dt className="text-sidebar-foreground/60">
-                        Orbital period
+                        One full trip (orbital period)
                       </dt>
                       <dd className="mt-0.5 font-medium text-sidebar-foreground">
                         {periodDays != null && periodDays > 0
@@ -240,7 +240,9 @@ export function OrbitsSelectedBodySidebarContent({
                     </div>
                     <div>
                       <dt className="text-sidebar-foreground/60">
-                        {detail.kind === "moon" ? "Periapsis" : "Perihelion"}
+                        {detail.kind === "moon"
+                          ? "Closest point (periapsis)"
+                          : "Closest point (perihelion)"}
                       </dt>
                       <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
                         {detail.perihelionKm != null &&
@@ -251,7 +253,9 @@ export function OrbitsSelectedBodySidebarContent({
                     </div>
                     <div>
                       <dt className="text-sidebar-foreground/60">
-                        {detail.kind === "moon" ? "Apoapsis" : "Aphelion"}
+                        {detail.kind === "moon"
+                          ? "Farthest point (apoapsis)"
+                          : "Farthest point (aphelion)"}
                       </dt>
                       <dd className="mt-0.5 font-medium text-sidebar-foreground tabular-nums">
                         {detail.aphelionKm != null &&

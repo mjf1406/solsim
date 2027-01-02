@@ -23,8 +23,7 @@ function AboutPage() {
             About
           </h1>
           <p className="leading-relaxed text-muted-foreground">
-            Why this project exists, how it is built, how to support it, and who
-            maintains it
+            Why this project exists, how it is built, and how to support it
           </p>
         </header>
 
@@ -86,13 +85,11 @@ function AboutPage() {
               about them!
             </p>
             <p className="leading-relaxed text-muted-foreground">
-              The best part? She gets to choose the reading level for herself!
-              Each level adds information that is accessible for that reading
-              level, so if she wants a challenge, she merely needs to choose the
-              next reading level to see what else she learned, whether
-              that&apos;s new words, new concepts, or simply more detailed
-              information. She can continue to explore the simulation at her own
-              pace, and she can even share what she learned with her classmates!
+              She can tap science words to see a short definition and a diagram,
+              tap big numbers to hear them read aloud, and switch units such as
+              kilometers, miles, and AU. Guided lessons walk her through one
+              idea at a time. She can keep exploring at her own pace, and she
+              can even share what she learned with her classmates!
             </p>
           </section>
 
@@ -319,18 +316,6 @@ function AboutPage() {
           </section>
 
           <AboutDonateSection />
-
-          <section id="author" className="scroll-mt-28 space-y-3">
-            <h2 className="font-heading text-2xl font-semibold tracking-tight">
-              Author
-            </h2>
-            <p className="leading-relaxed text-muted-foreground">
-              Michael Fitzgerald built SolSim for elementary students who are
-              learning the Solar System. The site pairs short guided lessons
-              with interactive models, printable classroom materials, and
-              sources teachers can check.
-            </p>
-          </section>
         </div>
       </article>
       <FooterSection layout="narrow" />

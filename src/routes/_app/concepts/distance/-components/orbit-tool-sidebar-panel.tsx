@@ -62,7 +62,7 @@ function OrbitToolCollapsibleSection({
     helper = "No orbit data for this body."
   } else {
     helper =
-      "Shows perihelion/periapsis and aphelion/apoapsis disks for the selected body relative to its parent, connected along the distance strip."
+      "Shows the closest and farthest points in the selected body's orbit."
   }
 
   const toggleLabel = orbitOn ? "Hide range" : "Show range"
@@ -94,8 +94,8 @@ function OrbitToolCollapsibleSection({
               disabled={orbitToggleDisabled}
               aria-label={
                 orbitOn
-                  ? "Hide perihelion and aphelion range on the canvas"
-                  : "Show perihelion and aphelion range on the canvas"
+                  ? "Hide the closest and farthest points on the canvas"
+                  : "Show the closest and farthest points on the canvas"
               }
               aria-pressed={orbitOn}
               onClick={(e) => {

@@ -330,11 +330,11 @@ export function DistanceFromSunSidebarSection({
               title={
                 isMoon ? (
                   <span className="text-sidebar-foreground/60">
-                    Semi-major axis{` (around ${parentLabel})`}
+                    Average distance (semi-major axis){` around ${parentLabel}`}
                   </span>
                 ) : (
                   <span className="text-sidebar-foreground/60">
-                    Semi-major axis
+                    Average distance (semi-major axis)
                   </span>
                 )
               }
@@ -359,11 +359,11 @@ export function DistanceFromSunSidebarSection({
               title={
                 isMoon ? (
                   <span className="text-sidebar-foreground/60">
-                    Periapsis{` (around ${parentLabel})`}
+                    Closest point (periapsis){` around ${parentLabel}`}
                   </span>
                 ) : (
                   <span className="text-sidebar-foreground/60">
-                    Periapsis / Perihelion
+                    Closest point (perihelion)
                   </span>
                 )
               }
@@ -392,11 +392,11 @@ export function DistanceFromSunSidebarSection({
               title={
                 isMoon ? (
                   <span className="text-sidebar-foreground/60">
-                    Apoapsis{` (around ${parentLabel})`}
+                    Farthest point (apoapsis){` around ${parentLabel}`}
                   </span>
                 ) : (
                   <span className="text-sidebar-foreground/60">
-                    Apoapsis / Aphelion
+                    Farthest point (aphelion)
                   </span>
                 )
               }
@@ -904,8 +904,9 @@ function SemiMajorAxisExplainer() {
         caption="Visual explanation of the semi-major axis as half of the longest diameter of an elliptical orbit."
       />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        For an elliptical orbit, the semi-major axis is half of the longest
-        diameter of the{" "}
+        The average distance of an orbit is about halfway across its longest
+        width. For an elliptical orbit, scientists call that half-width the
+        semi-major axis. It is half of the longest diameter of the{" "}
         <ReadingKeyword
           variant="inline"
           popoverContent={
@@ -943,8 +944,8 @@ function PerihelionExplainer() {
         caption="Visual explanation of perihelion as the closest point in an orbit around the Sun."
       />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        <strong>Perihelion</strong> is periapsis for an orbit around the Sun:
-        the closest the object gets to the Sun along its path.
+        <strong>Perihelion</strong> is the closest point to the Sun in a
+        planet&apos;s or comet&apos;s orbit.
       </p>
       {orbitExplainerLink(
         CONCEPT_KEYWORD_SOURCES.perihelion,
@@ -1012,8 +1013,8 @@ function AphelionExplainer() {
         caption="Visual explanation of aphelion as the farthest point in an orbit around the Sun."
       />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
-        <strong>Aphelion</strong> is apoapsis for an orbit around the Sun: the
-        farthest the object gets from the Sun along its path.
+        <strong>Aphelion</strong> is the farthest point from the Sun in a
+        planet&apos;s or comet&apos;s orbit.
       </p>
       {orbitExplainerLink(
         CONCEPT_KEYWORD_SOURCES.aphelion,

@@ -198,7 +198,7 @@ describe("evaluateSystemLearning", () => {
       (topic) => topic.id === "orbital-resonance"
     )
     expect(resonance?.scope).toBe("system")
-    expect(resonance?.title).toBe("Orbital resonance")
+    expect(resonance?.title).toBe("Repeating orbit patterns (resonance)")
     expect(resonance?.focusLocalIds).toEqual(
       expect.arrayContaining(["moon:501", "moon:502", "moon:503"])
     )

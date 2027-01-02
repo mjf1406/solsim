@@ -98,7 +98,7 @@ describe("orbits lesson", () => {
 
   it("opens with eccentricity and orbital period", () => {
     const text = orbitsLessonPlainText(learning.overview)
-    expect(text).toContain("Eccentricity")
+    expect(text).toContain("eccentricity")
     expect(text).toContain("orbital period")
     expect(text).toContain("Venus has a nearly circular path")
     expect(text).toContain("Sedna has a long oval")
@@ -108,12 +108,14 @@ describe("orbits lesson", () => {
 
   it("teaches eccentricity with Venus and Sedna", () => {
     const topic = learning.topics.find((item) => item.id === "eccentricity")
-    expect(topic?.title).toBe("Eccentricity")
+    expect(topic?.title).toBe("Orbit shape (eccentricity)")
     expect(topic?.focusCanvasIds).toEqual([VENUS_CANVAS_ID, SEDNA_CANVAS_ID])
     expect(topic?.primaryCanvasId).toBe(SEDNA_CANVAS_ID)
     expect(topic?.viewHint.kepler).toBe(true)
     const text = orbitsLessonPlainText(topic?.paragraphs ?? [])
-    expect(text).toContain("Eccentricity describes how round or stretched")
+    expect(text).toContain(
+      "Scientists measure that stretch with a number called eccentricity"
+    )
     expect(text).toContain("perfect circle")
     expect(text).toContain("Venus is close to a circle")
     expect(text).toContain("Sedna has an eccentricity of")
@@ -127,7 +129,7 @@ describe("orbits lesson", () => {
 
   it("teaches orbital period with Mercury and Neptune", () => {
     const topic = learning.topics.find((item) => item.id === "orbital-period")
-    expect(topic?.title).toBe("Orbital period")
+    expect(topic?.title).toBe("One full trip (orbital period)")
     expect(topic?.focusCanvasIds).toEqual([
       MERCURY_CANVAS_ID,
       NEPTUNE_CANVAS_ID,
