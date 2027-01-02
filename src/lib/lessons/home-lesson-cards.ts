@@ -30,7 +30,7 @@ const HOME_LESSON_COPY: Record<
   },
   "/lessons/moon-phases": {
     description:
-      "A guided reading that shows why the Moon changes shape as it goes around Earth.",
+      "A guided reading that shows why the lit part of the Moon looks different as it goes around Earth.",
     catalogId: "moon-overview",
   },
   "/lessons/eclipses": {

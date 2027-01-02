@@ -62,12 +62,12 @@ function ClassroomDemosPage() {
               "Darken the room enough that the lit half of the globe is easy to see.",
               "Put the sticky note on the globe. Turn the globe until the note is on the lit half. That place has day.",
               "Look down from above the North Pole. Turn the globe counterclockwise, from west to east, until the note moves into the dark half. That place has night.",
-              "Keep turning. Watch the note come back into the light on the east side, then leave on the west side.",
+              "Keep turning. As the note enters the light, look from the note's spot on the globe: the lamp is to the east (sunrise). As it leaves the light, the lamp is to the west (sunset).",
             ]}
             prompts={[
               "Which half of the globe is lit?",
               "Which way did you turn the globe, west to east or east to west?",
-              "Did the note enter the light from the east or from the west?",
+              "When the note enters the light, which direction on the globe is the lamp: east or west?",
             ]}
             takeaway="The lamp lights one half. As the globe spins west to east, the note moves from day into night. The Sun appears to rise in the east because Earth is turning that way."
           />

@@ -24,4 +24,11 @@ describe("home lesson cards", () => {
       expect(card.description.length).toBeGreaterThan(0)
     }
   })
+
+  it("does not say the Moon changes shape", () => {
+    const moonCard = HOME_LESSON_CARDS.find(
+      (card) => card.to === "/lessons/moon-phases"
+    )
+    expect(moonCard?.description.toLowerCase()).not.toContain("changes shape")
+  })
 })

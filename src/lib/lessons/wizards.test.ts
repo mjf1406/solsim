@@ -195,6 +195,16 @@ describe("seasons wizard", () => {
       answer: "Spring",
     })
   })
+
+  it("explains January before showing June and January with no tilt", () => {
+    const notDistance = SEASONS_STEPS.findIndex(
+      (step) => step.screen === "not-distance"
+    )
+    const noTilt = SEASONS_STEPS.findIndex((step) => step.screen === "no-tilt")
+    expect(notDistance).toBeGreaterThan(-1)
+    expect(noTilt).toBeGreaterThan(notDistance)
+    expect(textOf(SEASONS_STEPS[notDistance]!)).toContain("early January")
+  })
 })
 
 describe("moon phases wizard", () => {
@@ -209,6 +219,12 @@ describe("moon phases wizard", () => {
     noRevealTasks(MOON_STEPS)
     successStartsWithYes(MOON_STEPS)
     keywordsHaveArt(MOON_STEPS)
+  })
+
+  it("closes the cycle once on the last phase step", () => {
+    const lastPhase = textOf(MOON_STEPS[15]!)
+    expect(lastPhase).toContain("29.5 days")
+    expect(lastPhase.match(/starts again/g)?.length).toBe(1)
   })
 })
 

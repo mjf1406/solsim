@@ -83,12 +83,8 @@ function phaseTeach(
     "waning-crescent": both
       ? [
           "A thin strip remains on the left in the north and on the right in the south.",
-          "Then the cycle starts again.",
         ]
-      : [
-          `A thin strip remains on the ${waning}.`,
-          "Then the cycle starts again.",
-        ],
+      : [`A thin strip remains on the ${waning}.`],
   }
   return {
     id,

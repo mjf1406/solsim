@@ -18,8 +18,8 @@ export type SeasonsScreen =
   | "direct-color"
   | "daylight-hours"
   | "daylight-question"
-  | "no-tilt"
   | "not-distance"
+  | "no-tilt"
   | "summer-winter"
   | "summer-winter-question"
   | "march-september"
@@ -225,17 +225,6 @@ export const SEASONS_STEPS: LessonStep[] = [
   },
   {
     id: 16,
-    title: "No tilt, no seasons",
-    screen: "no-tilt",
-    paragraphs: [
-      lessonText("This is June and January with no tilt."),
-      lessonText("Each place would get the same sunlight all year."),
-      lessonText("Every place would have 12 hours of daylight all year."),
-    ],
-    task: { type: "none" },
-  },
-  {
-    id: 17,
     title: "Not the distance",
     screen: "not-distance",
     paragraphs: [
@@ -246,6 +235,17 @@ export const SEASONS_STEPS: LessonStep[] = [
       lessonText(
         "Earth is actually closest to the Sun in early January, when the Northern Hemisphere has winter!"
       ),
+    ],
+    task: { type: "none" },
+  },
+  {
+    id: 17,
+    title: "No tilt, no seasons",
+    screen: "no-tilt",
+    paragraphs: [
+      lessonText("This is June and January with no tilt."),
+      lessonText("Each place would get the same sunlight all year."),
+      lessonText("Every place would have 12 hours of daylight all year."),
     ],
     task: { type: "none" },
   },

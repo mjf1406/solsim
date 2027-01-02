@@ -71,7 +71,6 @@ export function AxialTiltEarthFigure({
           showTiltValue={showTiltValue}
           onAxisTilt={draggable ? onTilt : undefined}
           axisTiltMax={45}
-          nightCss={focusNightShade(false)}
           customDisk={earthDisk(sizePx, spinning, rotationDeg)}
         />
         {clickNorth ? (

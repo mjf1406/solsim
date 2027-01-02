@@ -152,7 +152,7 @@ export const CITATIONS = {
     audience: "teacher",
     group: "solar-system",
     asOf: "2026",
-    note: "Jupiter has more than 100 known moons.",
+    note: "Jupiter has more than 95 known moons.",
   },
   "nasa-voyager": {
     id: "nasa-voyager",
