@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -14,27 +15,34 @@ import {
 } from "@tanstack/react-router"
 
 import { PageExportHeaderButton } from "@/components/export/page-export-button"
+import { LessonPage } from "@/components/lesson/lesson-page"
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
 import { moonLessonExportTarget } from "@/lib/export/page-export-target"
 import { useMoonSkyView } from "@/hooks/use-moon-sky-view"
+import {
+  moonPhaseDayForScreen,
+  moonPhasesLessonSteps,
+  withMoonSuccess,
+} from "@/lib/lessons/moon-phases-lesson"
+import { lessonFinishLinks } from "@/lib/lessons/sequence"
 import {
   moonPhaseById,
   wrapMoonDay,
   type MoonPhaseId,
   type MoonSkyView,
 } from "@/lib/solar-system/moon/moon-phase-model"
+import { moonPhasesPickerMoonSize } from "@/lib/solar-system/moon/moon-phases-layout"
 import {
-  moonLessonBeats,
+  MOON_PHASE_PLACE_CHOICES,
   moonPhaseDropSlot,
   moonPhasePlaceMatches,
-  moonPhaseQuizAnswer,
+  moonPhasePlacementDone,
 } from "@/lib/solar-system/moon/moon-phases-wizard"
 import {
   MoonPhasesCanvas,
   moonPhaseSlotsFromDrag,
 } from "../../concepts/moon-phases/-components/moon-phases-canvas"
 import { EarthViewMoons } from "../../concepts/moon-phases/-components/earth-view-moons"
-import { MoonPhasesWizardCard } from "../../concepts/moon-phases/-components/moon-phases-wizard-sidebar"
 import { MoonSkyViewToggle } from "../../concepts/moon-phases/-components/moon-sky-view-toggle"
 import {
   moonPhasesLessonStepFromSearch,
@@ -44,7 +52,6 @@ import {
   type MoonPhasesLessonRouteSearch,
 } from "./-url-search"
 
-const WIZARD_CARD_INSET_FALLBACK = 220
 const MONTH_PLAY_DAYS_PER_SECOND = 2.4
 const DRAG_MOVE_PX = 6
 const DRAG_GHOST_GAP = 12
@@ -108,28 +115,15 @@ function MoonPhasesLessonPage() {
   const { setHideAppSidebars } = useAppHeaderSlots()
   const step = moonPhasesLessonStepFromSearch(search)
   const urlView = moonPhasesLessonViewFromSearch(search)
-
   const [day, setDay] = useState(11.25)
-  const [beat, setBeat] = useState(0)
-  const [compareFound, setCompareFound] = useState(false)
-  const [compareWrong, setCompareWrong] = useState(false)
-  const [answerRevealed, setAnswerRevealed] = useState(false)
-  const [quizRound, setQuizRound] = useState(0)
-  const [quizFound, setQuizFound] = useState(false)
-  const [quizWrong, setQuizWrong] = useState(false)
   const [placedPhases, setPlacedPhases] = useState<MoonPhaseId[]>([])
   const [selectedPhase, setSelectedPhase] = useState<MoonPhaseId | null>(null)
-  const [placeWrong, setPlaceWrong] = useState(false)
-  const [shaking, setShaking] = useState(false)
   const [dragGhost, setDragGhost] = useState<{
     id: MoonPhaseId
     x: number
     y: number
   } | null>(null)
   const [hoveredSlots, setHoveredSlots] = useState<MoonPhaseId[]>([])
-  const remindTimer = useRef(0)
-  const shakeGen = useRef(0)
-  const overlayRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{
     id: MoonPhaseId
     pointerId: number
@@ -140,15 +134,15 @@ function MoonPhasesLessonPage() {
   const ignoreSelectRef = useRef(false)
   const placedPhasesRef = useRef(placedPhases)
   placedPhasesRef.current = placedPhases
-  const [overlayInset, setOverlayInset] = useState(WIZARD_CARD_INSET_FALLBACK)
-  const [pickerMoonSize, setPickerMoonSize] = useState(56)
+  const [pickerMoonSize, setPickerMoonSize] = useState(36)
   const pickerMoonSizeRef = useRef(pickerMoonSize)
   pickerMoonSizeRef.current = pickerMoonSize
   const ghostPointerRef = useRef<{ x: number; y: number } | null>(null)
-
   const viewRef = useRef<MoonSkyView>("both")
   const stepRef = useRef(step)
   stepRef.current = step
+  const markPlacedRef = useRef<(() => void) | null>(null)
+
   const publishView = useCallback(
     (nextView: MoonSkyView) => {
       const searchNext = serializeMoonPhasesLessonSearch({
@@ -165,9 +159,11 @@ function MoonPhasesLessonPage() {
     publish: publishView,
   })
   viewRef.current = view
-  const beats = moonLessonBeats(step, view)
-  const quizId = moonPhaseQuizAnswer(quizRound)
-  const quizDay = moonPhaseById(quizId).day
+  const steps = useMemo(
+    () => withMoonSuccess(moonPhasesLessonSteps(view)),
+    [view]
+  )
+  const current = steps.find((item) => item.id === step)
 
   useLayoutEffect(() => {
     setHideAppSidebars(true)
@@ -175,69 +171,42 @@ function MoonPhasesLessonPage() {
   }, [setHideAppSidebars])
 
   useLayoutEffect(() => {
-    const el = overlayRef.current
-    if (!el) return
     const update = () => {
-      const measured = Math.ceil(el.getBoundingClientRect().height + 16)
-      const next = Math.max(WIZARD_CARD_INSET_FALLBACK, measured)
-      setOverlayInset((prev) => (prev === next ? prev : next))
+      const cardWidth = Math.min(window.innerWidth - 24, 768)
+      const nextSize =
+        window.innerWidth < 430 ? 28 : moonPhasesPickerMoonSize(cardWidth, view)
+      setPickerMoonSize(nextSize)
     }
     update()
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    if (el.parentElement) observer.observe(el.parentElement)
-    return () => observer.disconnect()
-  }, [
-    step,
-    beat,
-    compareFound,
-    quizFound,
-    placedPhases.length,
-    selectedPhase,
-    answerRevealed,
-  ])
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
+  }, [view])
 
   useEffect(() => {
-    window.clearTimeout(remindTimer.current)
-    shakeGen.current += 1
-    setShaking(false)
-    setCompareWrong(false)
-    setQuizWrong(false)
-    setPlaceWrong(false)
-    setAnswerRevealed(false)
-    setBeat(0)
     setSelectedPhase(null)
     setDragGhost(null)
     setHoveredSlots([])
     dragRef.current = null
-    ghostPointerRef.current = null
-    ignoreSelectRef.current = false
     if (step === 1) setDay(11.25)
-    if (step === 5) setDay(0)
-    if (step === 10) {
-      setQuizRound(0)
-      setQuizFound(false)
-      setDay(moonPhaseById(moonPhaseQuizAnswer(0)).day)
-    }
-    if (step === 11) {
+    if (step === 8) setDay(0)
+    if (step === 20) {
       setPlacedPhases([])
       setDay(moonPhaseById("new").day)
     }
-    if (step !== 2) setCompareFound(false)
-    const nextBeats = moonLessonBeats(step, viewRef.current)
-    if (nextBeats[0]) setDay(nextBeats[0].day)
-  }, [step])
+    const phaseDay = current ? moonPhaseDayForScreen(current.screen) : null
+    if (phaseDay != null) setDay(phaseDay)
+  }, [step, current])
 
   useEffect(() => {
-    if (step !== 5) return
+    if (step !== 8) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let frame = 0
     let last = performance.now()
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      setDay((current) =>
-        wrapMoonDay(current + dt * MONTH_PLAY_DAYS_PER_SECOND)
+      setDay((currentDay) =>
+        wrapMoonDay(currentDay + dt * MONTH_PLAY_DAYS_PER_SECOND)
       )
       frame = window.requestAnimationFrame(tick)
     }
@@ -245,58 +214,24 @@ function MoonPhasesLessonPage() {
     return () => window.cancelAnimationFrame(frame)
   }, [step])
 
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(remindTimer.current)
-    }
-  }, [])
-
-  const publishStep = (next: number) => {
-    const searchNext = serializeMoonPhasesLessonSearch({
-      step: next,
-      view: viewRef.current,
-    })
-    if (deepEqual(searchNext, search)) return
-    void navigate({ replace: true, search: searchNext })
-  }
-
-  const startShake = (markWrong: () => void) => {
-    window.clearTimeout(remindTimer.current)
-    const gen = shakeGen.current + 1
-    shakeGen.current = gen
-    markWrong()
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShaking(false)
-      return
-    }
-    setShaking(false)
-    window.requestAnimationFrame(() => {
-      if (shakeGen.current !== gen) return
-      setShaking(true)
-      remindTimer.current = window.setTimeout(() => {
-        if (shakeGen.current !== gen) return
-        setShaking(false)
-      }, 520)
-    })
-  }
-
   const tryPlace = (phaseId: MoonPhaseId, slotId: MoonPhaseId) => {
     const placed = placedPhasesRef.current
     if (placed.includes(phaseId) || placed.includes(slotId)) return
     if (!moonPhasePlaceMatches(phaseId, slotId)) {
-      startShake(() => setPlaceWrong(true))
-      setSelectedPhase(null)
       return
     }
-    setPlaceWrong(false)
     setSelectedPhase(null)
-    setPlacedPhases((current) =>
-      current.includes(phaseId) ? current : [...current, phaseId]
-    )
+    setPlacedPhases((currentPlaced) => {
+      const next = currentPlaced.includes(phaseId)
+        ? currentPlaced
+        : [...currentPlaced, phaseId]
+      if (moonPhasePlacementDone(next)) markPlacedRef.current?.()
+      return next
+    })
   }
 
   useEffect(() => {
-    if (step !== 11) return
+    if (step !== 20) return
     const slotsFromDrag = (clientX: number, clientY: number) =>
       moonPhaseSlotsFromDrag(
         clientX,
@@ -321,12 +256,18 @@ function MoonPhasesLessonPage() {
       setDragGhost({ id: drag.id, x: event.clientX, y: event.clientY })
       const overlapped = slotsFromDrag(event.clientX, event.clientY)
       ghostPointerRef.current = { x: event.clientX, y: event.clientY }
-      setHoveredSlots((current) =>
-        current.length === overlapped.length &&
-        current.every((id, index) => id === overlapped[index])
-          ? current
+      setHoveredSlots((currentSlots) =>
+        currentSlots.length === overlapped.length &&
+        currentSlots.every((id, index) => id === overlapped[index])
+          ? currentSlots
           : overlapped
       )
+    }
+    const clearDrag = () => {
+      dragRef.current = null
+      ghostPointerRef.current = null
+      setDragGhost(null)
+      setHoveredSlots([])
     }
     const onUp = (event: globalThis.PointerEvent) => {
       const drag = dragRef.current
@@ -337,214 +278,209 @@ function MoonPhasesLessonPage() {
             slotsFromDrag(event.clientX, event.clientY)
           )
         : null
-      dragRef.current = null
-      ghostPointerRef.current = null
-      setDragGhost(null)
-      setHoveredSlots([])
+      clearDrag()
       if (!drag.moved) return
       ignoreSelectRef.current = true
       if (!slotId) return
       tryPlace(drag.id, slotId)
     }
+    const onCancel = (event: globalThis.PointerEvent) => {
+      const drag = dragRef.current
+      if (!drag || event.pointerId !== drag.pointerId) return
+      clearDrag()
+    }
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
+    window.addEventListener("pointercancel", onCancel)
     return () => {
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
+      window.removeEventListener("pointercancel", onCancel)
     }
   }, [step])
 
-  const handleStep = (next: number) => {
-    if (next === step + 1 && beats.length > 0 && beat < beats.length - 1) {
-      const nextBeat = beat + 1
-      setBeat(nextBeat)
-      const item = beats[nextBeat]
-      if (item) setDay(item.day)
-      return
-    }
-    if (next === step + 1 && step === 10 && quizRound < 2) {
-      const nextRound = quizRound + 1
-      setQuizRound(nextRound)
-      setQuizFound(false)
-      setQuizWrong(false)
-      setDay(moonPhaseById(moonPhaseQuizAnswer(nextRound)).day)
-      return
-    }
-    publishStep(next)
-  }
-
-  const canvasDay = step === 10 ? quizDay : day
-  const beatCaption = beats[beat]?.caption
-  const hidePhaseLabels = step === 5 || (step === 10 && !quizFound)
-  const showWaxingWaning = step >= 5 && !(step === 10 && !quizFound)
   const ghostPhase = dragGhost ? moonPhaseById(dragGhost.id) : null
+  const quiz = current?.screen.startsWith("quiz:") ?? false
 
   return (
-    <div
-      className={`flex h-[calc(100svh-var(--app-header-h))] w-full flex-col px-2 pt-2 pb-2 sm:px-4 sm:pt-4 sm:pb-4${shaking ? " seasons-page-shake" : ""}`}
-    >
-      <h1 className="sr-only">Moon phases lesson</h1>
+    <div className="flex h-[calc(100svh-var(--app-header-h))] w-full flex-col">
       <PageExportHeaderButton
         target={moonLessonExportTarget(
-          step,
+          current?.screen ?? "shape-teach",
           view === "both" ? undefined : view
         )}
       />
-      <div className="mb-2 flex shrink-0 flex-wrap justify-end">
-        <MoonSkyViewToggle view={view} onViewChange={setView} />
-      </div>
-      <div className="relative min-h-0 flex-1">
-        {step === 1 ? (
-          <MoonPhasesCanvas
-            view="shape-teach"
-            day={day}
-            fillParent
-            bottomInset={overlayInset}
-            skyView={view}
-          />
-        ) : step === 2 ? (
-          <MoonPhasesCanvas
-            view="compare-shadow"
-            day={day}
-            fillParent
-            bottomInset={overlayInset}
-            compareLocked={compareFound}
-            skyView={view}
-            onPickCompare={(choice) => {
-              if (compareFound) return
-              if (choice !== "phase") {
-                startShake(() => setCompareWrong(true))
-                return
-              }
-              setCompareWrong(false)
-              setCompareFound(true)
-            }}
-          />
-        ) : step === 3 ? (
-          <MoonPhasesCanvas
-            view="space"
-            day={day}
-            fillParent
-            bottomInset={overlayInset}
-            showEarthView={false}
-            showWaxingWaning={false}
-            showOrbitLabels={false}
-            skyView={view}
-            caption={
-              answerRevealed
-                ? "The Sun always lights half of the Moon."
-                : "Look at each Moon."
-            }
-          />
-        ) : step === 4 ? (
-          <MoonPhasesCanvas
-            view="direction-teach"
-            day={day}
-            fillParent
-            bottomInset={overlayInset}
-            answerRevealed={answerRevealed}
-            skyView={view}
-          />
-        ) : step === 11 ? (
-          <MoonPhasesCanvas
-            view="place"
-            day={day}
-            fillParent
-            bottomInset={overlayInset}
-            showEarthView={false}
-            placedPhases={placedPhases}
-            hoveredSlots={hoveredSlots}
-            skyView={view}
-            onPickSlot={(slotId) => {
-              if (!selectedPhase) return
-              tryPlace(selectedPhase, slotId)
-            }}
-          />
-        ) : (
-          <MoonPhasesCanvas
-            view="orbit"
-            day={canvasDay}
-            fillParent
-            bottomInset={overlayInset}
-            allowSeek={step === 5}
-            showEarthView
-            earthViewLarge
-            showPhaseName={!hidePhaseLabels}
-            showLitPercent={!hidePhaseLabels}
-            showWaxingWaning={showWaxingWaning}
-            showOrbitLabels={step >= 5}
-            caption={beatCaption}
-            skyView={view}
-            onDayChange={step === 5 ? setDay : undefined}
-          />
-        )}
-        <div
-          ref={overlayRef}
-          className="pointer-events-none absolute inset-x-2 bottom-2 z-40 flex flex-col gap-1.5 md:inset-x-6 md:bottom-3 md:gap-2"
-        >
-          <MoonPhasesWizardCard
-            step={step}
-            beat={beat}
-            shaking={shaking}
-            compareFound={compareFound}
-            compareWrong={compareWrong}
-            quizFound={quizFound}
-            quizWrong={quizWrong}
-            quizId={quizId}
-            placedPhases={placedPhases}
-            selectedPhase={selectedPhase}
-            placeWrong={placeWrong}
-            skyView={view}
-            onRevealAnswer={() => setAnswerRevealed(true)}
-            onPickerMoonSize={setPickerMoonSize}
-            onStep={handleStep}
-            onPickPhase={
-              step === 10 && !quizFound
-                ? (id) => {
-                    if (id !== quizId) {
-                      startShake(() => setQuizWrong(true))
-                      return
-                    }
-                    setQuizWrong(false)
-                    setQuizFound(true)
+      <LessonPage
+        title="Moon phases lesson"
+        steps={steps}
+        search={{ step: search.step }}
+        navigateSearch={(next) => {
+          void navigate({
+            replace: true,
+            search: serializeMoonPhasesLessonSearch({
+              step: next.step ?? 1,
+              view: viewRef.current,
+            }),
+          })
+        }}
+        finish={{
+          ...lessonFinishLinks("/lessons/moon-phases"),
+          sandboxSearch:
+            view === "north" || view === "south" ? { view } : undefined,
+        }}
+        header={<MoonSkyViewToggle view={view} onViewChange={setView} />}
+        visual={({ step: lessonStep, progress }) => {
+          markPlacedRef.current = () => progress.markDone()
+          const screen = lessonStep.screen
+          if (screen === "shape-teach") {
+            return (
+              <MoonPhasesCanvas
+                view="shape-teach"
+                day={day}
+                fillParent
+                skyView={view}
+              />
+            )
+          }
+          if (screen === "compare-shadow") {
+            return (
+              <MoonPhasesCanvas
+                view="compare-shadow"
+                day={day}
+                fillParent
+                compareLocked={progress.taskDone}
+                skyView={view}
+                onPickCompare={(choice) => {
+                  if (progress.taskDone) return
+                  if (choice !== "phase") {
+                    progress.markWrong()
+                    return
                   }
-                : undefined
-            }
-            onSelectPhase={
-              step === 11
-                ? (id) => {
-                    if (ignoreSelectRef.current) {
+                  progress.markFound("phase")
+                }}
+              />
+            )
+          }
+          if (screen === "space") {
+            return (
+              <MoonPhasesCanvas
+                view="space"
+                day={day}
+                fillParent
+                showEarthView={false}
+                showWaxingWaning={false}
+                showOrbitLabels={false}
+                skyView={view}
+                caption="The Sun always lights half of the Moon."
+              />
+            )
+          }
+          if (screen === "direction-teach") {
+            return (
+              <MoonPhasesCanvas
+                view="direction-teach"
+                day={day}
+                fillParent
+                answerRevealed
+                skyView={view}
+              />
+            )
+          }
+          if (screen === "place") {
+            return (
+              <MoonPhasesCanvas
+                view="place"
+                day={day}
+                fillParent
+                showEarthView={false}
+                placedPhases={placedPhases}
+                hoveredSlots={hoveredSlots}
+                skyView={view}
+                onPickSlot={(slotId) => {
+                  if (!selectedPhase) return
+                  if (!moonPhasePlaceMatches(selectedPhase, slotId)) {
+                    progress.markWrong()
+                    setSelectedPhase(null)
+                    return
+                  }
+                  tryPlace(selectedPhase, slotId)
+                }}
+              />
+            )
+          }
+          const hideLabels = quiz && !progress.taskDone
+          return (
+            <MoonPhasesCanvas
+              view="orbit"
+              day={day}
+              fillParent
+              allowSeek={screen === "orbit-move"}
+              showEarthView
+              earthViewLarge
+              showPhaseName={!hideLabels}
+              showLitPercent={!hideLabels}
+              showWaxingWaning={!hideLabels}
+              showOrbitLabels
+              skyView={view}
+              onDayChange={screen === "orbit-move" ? setDay : undefined}
+            />
+          )
+        }}
+        cardExtra={({ step: lessonStep, progress }) => {
+          if (lessonStep.screen !== "place" || progress.taskDone) return null
+          return (
+            <div className="flex flex-nowrap justify-start gap-1 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:gap-2 md:overflow-visible">
+              {MOON_PHASE_PLACE_CHOICES.map((id) => {
+                if (placedPhases.includes(id)) return null
+                const phase = moonPhaseById(id)
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={phase.name}
+                    className={`shrink-0 touch-none rounded-lg p-0.5 select-none [-webkit-touch-callout:none] md:p-1 ${
+                      selectedPhase === id ? "ring-2 ring-amber-300" : ""
+                    }`}
+                    onClick={() => {
+                      if (ignoreSelectRef.current) {
+                        ignoreSelectRef.current = false
+                        return
+                      }
+                      setSelectedPhase((currentId) =>
+                        currentId === id ? null : id
+                      )
+                    }}
+                    onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
                       ignoreSelectRef.current = false
-                      return
-                    }
-                    setSelectedPhase((current) => (current === id ? null : id))
-                  }
-                : undefined
-            }
-            onPhasePointerDown={
-              step === 11
-                ? (id, event: PointerEvent<HTMLButtonElement>) => {
-                    if (placedPhases.includes(id)) return
-                    dragRef.current = {
-                      id,
-                      pointerId: event.pointerId,
-                      startX: event.clientX,
-                      startY: event.clientY,
-                      moved: false,
-                    }
-                    try {
-                      event.currentTarget.setPointerCapture(event.pointerId)
-                    } catch {
-                      // Capture can fail for synthetic or already-released pointers.
-                    }
-                  }
-                : undefined
-            }
-          />
-        </div>
-      </div>
+                      dragRef.current = {
+                        id,
+                        pointerId: event.pointerId,
+                        startX: event.clientX,
+                        startY: event.clientY,
+                        moved: false,
+                      }
+                      try {
+                        event.currentTarget.setPointerCapture(event.pointerId)
+                      } catch {
+                        // Capture can fail for synthetic or already-released pointers.
+                      }
+                    }}
+                  >
+                    <EarthViewMoons
+                      sizePx={pickerMoonSize}
+                      phaseAngleDeg={phase.angleDeg}
+                      skyView={view}
+                      layout="column"
+                      title={phase.name}
+                      shortLabels
+                    />
+                  </button>
+                )
+              })}
+            </div>
+          )
+        }}
+      />
       {dragGhost && ghostPhase ? (
         <div
           data-moon-drag-ghost=""
@@ -552,11 +488,12 @@ function MoonPhasesLessonPage() {
           style={{ left: dragGhost.x, top: dragGhost.y }}
         >
           <EarthViewMoons
-            sizePx={pickerMoonSize}
+            sizePx={pickerMoonSizeRef.current}
             phaseAngleDeg={ghostPhase.angleDeg}
             skyView={view}
             layout="column"
             title={ghostPhase.name}
+            shortLabels
             markDragDisks
           />
         </div>

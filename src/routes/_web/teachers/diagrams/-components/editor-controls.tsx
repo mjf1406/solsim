@@ -878,6 +878,54 @@ export function EditorControls({
     )
   }
 
+  if (state.scene === "day-night") {
+    return (
+      <div className="space-y-4">
+        <Field label="Pin angle">
+          <Slider
+            min={0}
+            max={360}
+            step={1}
+            value={[state.pinAngleDeg]}
+            onValueChange={(next) => {
+              const pinAngleDeg = next[0]
+              if (pinAngleDeg == null) return
+              onChange({ ...state, pinAngleDeg })
+            }}
+          />
+        </Field>
+        {exportKind === "animation" ? (
+          <Field label="Spinning">
+            <Switch
+              checked={state.spinning}
+              onCheckedChange={(spinning) => onChange({ ...state, spinning })}
+            />
+          </Field>
+        ) : null}
+      </div>
+    )
+  }
+
+  if (state.scene === "tilt-earth-axis") {
+    return (
+      <div className="space-y-4">
+        <Field label={`Tilt: ${state.tiltDeg}°`}>
+          <Slider
+            min={0}
+            max={45}
+            step={0.1}
+            value={[state.tiltDeg]}
+            onValueChange={(next) => {
+              const tiltDeg = next[0]
+              if (tiltDeg == null) return
+              onChange({ ...state, tiltDeg })
+            }}
+          />
+        </Field>
+      </div>
+    )
+  }
+
   if (state.scene === "day-length") {
     return (
       <div className="space-y-4">

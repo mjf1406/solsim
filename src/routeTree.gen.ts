@@ -23,6 +23,9 @@ import { Route as AppConceptsOrbitsIndexRouteImport } from './routes/_app/concep
 import { Route as AppConceptsSeasonsIndexRouteImport } from './routes/_app/concepts/seasons/index'
 import { Route as AppConceptsSizeIndexRouteImport } from './routes/_app/concepts/size/index'
 import { Route as AppConceptsTiltIndexRouteImport } from './routes/_app/concepts/tilt/index'
+import { Route as AppLessonsAxialTiltIndexRouteImport } from './routes/_app/lessons/axial-tilt/index'
+import { Route as AppLessonsDayAndNightIndexRouteImport } from './routes/_app/lessons/day-and-night/index'
+import { Route as AppLessonsEclipsesIndexRouteImport } from './routes/_app/lessons/eclipses/index'
 import { Route as AppLessonsMoonPhasesIndexRouteImport } from './routes/_app/lessons/moon-phases/index'
 import { Route as AppLessonsSeasonsIndexRouteImport } from './routes/_app/lessons/seasons/index'
 import { Route as AppSolarSystemDataIndexRouteImport } from './routes/_app/solar-system/data/index'
@@ -106,6 +109,23 @@ const AppConceptsSizeIndexRoute = AppConceptsSizeIndexRouteImport.update({
 const AppConceptsTiltIndexRoute = AppConceptsTiltIndexRouteImport.update({
   id: '/concepts/tilt/',
   path: '/concepts/tilt/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppLessonsAxialTiltIndexRoute =
+  AppLessonsAxialTiltIndexRouteImport.update({
+    id: '/lessons/axial-tilt/',
+    path: '/lessons/axial-tilt/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppLessonsDayAndNightIndexRoute =
+  AppLessonsDayAndNightIndexRouteImport.update({
+    id: '/lessons/day-and-night/',
+    path: '/lessons/day-and-night/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppLessonsEclipsesIndexRoute = AppLessonsEclipsesIndexRouteImport.update({
+  id: '/lessons/eclipses/',
+  path: '/lessons/eclipses/',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppLessonsMoonPhasesIndexRoute =
@@ -201,6 +221,9 @@ export interface FileRoutesByFullPath {
   '/concepts/seasons/': typeof AppConceptsSeasonsIndexRoute
   '/concepts/size/': typeof AppConceptsSizeIndexRoute
   '/concepts/tilt/': typeof AppConceptsTiltIndexRoute
+  '/lessons/axial-tilt/': typeof AppLessonsAxialTiltIndexRoute
+  '/lessons/day-and-night/': typeof AppLessonsDayAndNightIndexRoute
+  '/lessons/eclipses/': typeof AppLessonsEclipsesIndexRoute
   '/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
   '/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
   '/solar-system/data/': typeof AppSolarSystemDataIndexRoute
@@ -228,6 +251,9 @@ export interface FileRoutesByTo {
   '/concepts/seasons': typeof AppConceptsSeasonsIndexRoute
   '/concepts/size': typeof AppConceptsSizeIndexRoute
   '/concepts/tilt': typeof AppConceptsTiltIndexRoute
+  '/lessons/axial-tilt': typeof AppLessonsAxialTiltIndexRoute
+  '/lessons/day-and-night': typeof AppLessonsDayAndNightIndexRoute
+  '/lessons/eclipses': typeof AppLessonsEclipsesIndexRoute
   '/lessons/moon-phases': typeof AppLessonsMoonPhasesIndexRoute
   '/lessons/seasons': typeof AppLessonsSeasonsIndexRoute
   '/solar-system/data': typeof AppSolarSystemDataIndexRoute
@@ -258,6 +284,9 @@ export interface FileRoutesById {
   '/_app/concepts/seasons/': typeof AppConceptsSeasonsIndexRoute
   '/_app/concepts/size/': typeof AppConceptsSizeIndexRoute
   '/_app/concepts/tilt/': typeof AppConceptsTiltIndexRoute
+  '/_app/lessons/axial-tilt/': typeof AppLessonsAxialTiltIndexRoute
+  '/_app/lessons/day-and-night/': typeof AppLessonsDayAndNightIndexRoute
+  '/_app/lessons/eclipses/': typeof AppLessonsEclipsesIndexRoute
   '/_app/lessons/moon-phases/': typeof AppLessonsMoonPhasesIndexRoute
   '/_app/lessons/seasons/': typeof AppLessonsSeasonsIndexRoute
   '/_app/solar-system/data/': typeof AppSolarSystemDataIndexRoute
@@ -287,6 +316,9 @@ export interface FileRouteTypes {
     | '/concepts/seasons/'
     | '/concepts/size/'
     | '/concepts/tilt/'
+    | '/lessons/axial-tilt/'
+    | '/lessons/day-and-night/'
+    | '/lessons/eclipses/'
     | '/lessons/moon-phases/'
     | '/lessons/seasons/'
     | '/solar-system/data/'
@@ -314,6 +346,9 @@ export interface FileRouteTypes {
     | '/concepts/seasons'
     | '/concepts/size'
     | '/concepts/tilt'
+    | '/lessons/axial-tilt'
+    | '/lessons/day-and-night'
+    | '/lessons/eclipses'
     | '/lessons/moon-phases'
     | '/lessons/seasons'
     | '/solar-system/data'
@@ -343,6 +378,9 @@ export interface FileRouteTypes {
     | '/_app/concepts/seasons/'
     | '/_app/concepts/size/'
     | '/_app/concepts/tilt/'
+    | '/_app/lessons/axial-tilt/'
+    | '/_app/lessons/day-and-night/'
+    | '/_app/lessons/eclipses/'
     | '/_app/lessons/moon-phases/'
     | '/_app/lessons/seasons/'
     | '/_app/solar-system/data/'
@@ -460,6 +498,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConceptsTiltIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/lessons/axial-tilt/': {
+      id: '/_app/lessons/axial-tilt/'
+      path: '/lessons/axial-tilt'
+      fullPath: '/lessons/axial-tilt/'
+      preLoaderRoute: typeof AppLessonsAxialTiltIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/lessons/day-and-night/': {
+      id: '/_app/lessons/day-and-night/'
+      path: '/lessons/day-and-night'
+      fullPath: '/lessons/day-and-night/'
+      preLoaderRoute: typeof AppLessonsDayAndNightIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/lessons/eclipses/': {
+      id: '/_app/lessons/eclipses/'
+      path: '/lessons/eclipses'
+      fullPath: '/lessons/eclipses/'
+      preLoaderRoute: typeof AppLessonsEclipsesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/lessons/moon-phases/': {
       id: '/_app/lessons/moon-phases/'
       path: '/lessons/moon-phases'
@@ -562,6 +621,9 @@ interface AppRouteRouteChildren {
   AppConceptsSeasonsIndexRoute: typeof AppConceptsSeasonsIndexRoute
   AppConceptsSizeIndexRoute: typeof AppConceptsSizeIndexRoute
   AppConceptsTiltIndexRoute: typeof AppConceptsTiltIndexRoute
+  AppLessonsAxialTiltIndexRoute: typeof AppLessonsAxialTiltIndexRoute
+  AppLessonsDayAndNightIndexRoute: typeof AppLessonsDayAndNightIndexRoute
+  AppLessonsEclipsesIndexRoute: typeof AppLessonsEclipsesIndexRoute
   AppLessonsMoonPhasesIndexRoute: typeof AppLessonsMoonPhasesIndexRoute
   AppLessonsSeasonsIndexRoute: typeof AppLessonsSeasonsIndexRoute
   AppSolarSystemDataIndexRoute: typeof AppSolarSystemDataIndexRoute
@@ -576,6 +638,9 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppConceptsSeasonsIndexRoute: AppConceptsSeasonsIndexRoute,
   AppConceptsSizeIndexRoute: AppConceptsSizeIndexRoute,
   AppConceptsTiltIndexRoute: AppConceptsTiltIndexRoute,
+  AppLessonsAxialTiltIndexRoute: AppLessonsAxialTiltIndexRoute,
+  AppLessonsDayAndNightIndexRoute: AppLessonsDayAndNightIndexRoute,
+  AppLessonsEclipsesIndexRoute: AppLessonsEclipsesIndexRoute,
   AppLessonsMoonPhasesIndexRoute: AppLessonsMoonPhasesIndexRoute,
   AppLessonsSeasonsIndexRoute: AppLessonsSeasonsIndexRoute,
   AppSolarSystemDataIndexRoute: AppSolarSystemDataIndexRoute,

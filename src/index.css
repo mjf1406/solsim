@@ -220,6 +220,20 @@
   animation: seasons-page-shake 500ms ease-in-out;
 }
 
+@keyframes lesson-hint-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(251 191 36 / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(251 191 36 / 0.45);
+  }
+}
+
+.lesson-hint-pulse {
+  animation: lesson-hint-pulse 900ms ease-in-out 2;
+}
+
 @keyframes seasons-lit-ground-pulse {
   0%,
   100% {

@@ -5,7 +5,7 @@ import {
   type MoonSkyView,
 } from "./moon-phase-model"
 
-export const MOON_PHASE_WIZARD_STEP_COUNT = 11
+export const MOON_PHASE_WIZARD_STEP_COUNT = 20
 
 export const MOON_PHASE_TRY_AGAIN = "Try again."
 

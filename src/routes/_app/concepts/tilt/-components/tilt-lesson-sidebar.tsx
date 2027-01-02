@@ -1,8 +1,10 @@
 import { createPortal } from "react-dom"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
+import { glossaryDiagram } from "@/lib/lessons/glossary-diagrams"
 import { sideDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
   shownTiltDeg,
@@ -28,7 +30,10 @@ function LessonPiece({ piece }: { piece: TiltLessonPiece }) {
     <ReadingKeyword
       variant="inline"
       popoverContent={
-        <p className="max-w-xs text-sm leading-snug">{AXIAL_TILT_GLOSSARY}</p>
+        <KeywordPopoverBody
+          definition={AXIAL_TILT_GLOSSARY}
+          diagram={glossaryDiagram("axial tilt")}
+        />
       }
       popoverContentProps={{
         side: "bottom",

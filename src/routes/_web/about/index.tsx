@@ -152,6 +152,18 @@ function AboutPage() {
                 </a>{" "}
                 were used to compute the Keplerian orbits of...
               </p>
+              <p>
+                Earth coastlines in the lessons come from{" "}
+                <a
+                  href="https://www.naturalearthdata.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Natural Earth
+                </a>
+                , which is in the public domain.
+              </p>
               <ul className="list-inside list-disc space-y-1 pl-1">
                 <li>all eight (8) planets,</li>
                 <li>

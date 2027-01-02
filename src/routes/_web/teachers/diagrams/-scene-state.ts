@@ -208,6 +208,23 @@ export type ArtSceneState = {
   scene: "art"
 }
 
+export type DayNightSceneState = {
+  scene: "day-night"
+  pinAngleDeg: number
+  spinning: boolean
+  showPin: boolean
+  fromAbove: boolean
+  pair: boolean
+}
+
+export type TiltEarthAxisSceneState = {
+  scene: "tilt-earth-axis"
+  tiltDeg: number
+  showUpright: boolean
+  spinning: boolean
+  sides: boolean
+}
+
 export type SceneState =
   | SizeSceneState
   | DistanceSceneState
@@ -220,6 +237,8 @@ export type SceneState =
   | EquinoxPairSceneState
   | MoonPhasesSceneState
   | DayLengthSceneState
+  | DayNightSceneState
+  | TiltEarthAxisSceneState
   | SystemSceneState
   | ArtSceneState
 
@@ -513,6 +532,23 @@ export function sceneStateFromItem(item: ExportCatalogItem): SceneState {
         caption: "",
       }
     }
+    case "day-night":
+      return {
+        scene: "day-night",
+        pinAngleDeg: presetNumber(preset, "pinAngle", 0),
+        spinning: presetBool(preset, "playing", false),
+        showPin: presetBool(preset, "showPin", false),
+        fromAbove: presetBool(preset, "fromAbove", false),
+        pair: presetBool(preset, "pair", false),
+      }
+    case "tilt-earth-axis":
+      return {
+        scene: "tilt-earth-axis",
+        tiltDeg: presetNumber(preset, "tiltDeg", 23.4),
+        showUpright: presetBool(preset, "showUpright", true),
+        spinning: presetBool(preset, "playing", false),
+        sides: presetBool(preset, "sides", false),
+      }
     case "day-length":
       return {
         scene: "day-length",
@@ -887,6 +923,17 @@ export function sceneStateFromSearch(
         caption: search.caption ?? defaults.caption,
       }
     }
+    case "day-night":
+      return {
+        ...defaults,
+        pinAngleDeg: search.angle ?? defaults.pinAngleDeg,
+        spinning: search.playing ?? defaults.spinning,
+      }
+    case "tilt-earth-axis":
+      return {
+        ...defaults,
+        tiltDeg: search.tilt ?? defaults.tiltDeg,
+      }
     case "day-length":
       return {
         ...defaults,
@@ -1131,6 +1178,20 @@ export function serializeDiagramEditorSearch(
       )
       if (waxing != null) out.waxing = waxing
       if (state.caption) out.caption = state.caption
+      return out
+    }
+    case "day-night": {
+      if (defaults.scene !== "day-night") return out
+      const pin = omitEqual(state.pinAngleDeg, defaults.pinAngleDeg)
+      if (pin != null) out.angle = pin
+      const spinning = omitEqual(state.spinning, defaults.spinning)
+      if (spinning != null) out.playing = spinning
+      return out
+    }
+    case "tilt-earth-axis": {
+      if (defaults.scene !== "tilt-earth-axis") return out
+      const tilt = omitEqual(state.tiltDeg, defaults.tiltDeg)
+      if (tilt != null) out.tilt = tilt
       return out
     }
     case "day-length": {

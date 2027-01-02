@@ -22,7 +22,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
+import { glossaryDiagram } from "@/lib/lessons/glossary-diagrams"
 import {
   ReadingNumberButton,
   type ReadingUnitSystem,
@@ -799,6 +801,13 @@ function DistanceLessonPartView({
 
 function keywordExplainer(word: DistanceLessonKeyword) {
   switch (word) {
+    case "astronomical unit":
+      return (
+        <KeywordPopoverBody
+          definition="Earth's average distance from the Sun."
+          diagram={glossaryDiagram("astronomical unit")}
+        />
+      )
     case "semi-major axis":
       return <SemiMajorAxisExplainer />
     case "aphelion":
@@ -893,9 +902,22 @@ function SemiMajorAxisExplainer() {
       />
       <p className="mt-2 text-sm leading-snug text-sidebar-foreground/85">
         For an elliptical orbit, the semi-major axis is half of the longest
-        diameter of the ellipse. It is usually written as{" "}
-        <span className="font-mono">a</span>. It is close to the average
-        distance between the orbiting body and the body it goes around.
+        diameter of the{" "}
+        <ReadingKeyword
+          variant="inline"
+          popoverContent={
+            <KeywordPopoverBody
+              definition="A stretched oval. An orbit is an ellipse."
+              diagram={glossaryDiagram("ellipse")}
+            />
+          }
+          popoverContentProps={ORBIT_KEYWORD_POPOVER_PROPS}
+        >
+          ellipse
+        </ReadingKeyword>
+        . It is usually written as <span className="font-mono">a</span>. It is
+        close to the average distance between the orbiting body and the body it
+        goes around.
       </p>
       {orbitExplainerLink(
         "https://en.wikipedia.org/wiki/Semi-major_and_semi-minor_axes",

@@ -124,35 +124,138 @@ export function systemPageExportTarget(opts: {
   }
 }
 
-export function seasonsLessonExportTarget(step: number): PageExportTarget {
-  if (step <= 2) return { itemId: "seasons-zero-tilt" }
-  if (step === 4) return { itemId: "seasons-sunlight-compare" }
-  if (step === 5) return { itemId: "seasons-sunlight-angle" }
-  if (step === 6) {
+export function seasonsLessonExportTarget(screen: string): PageExportTarget {
+  if (screen === "four-seasons" || screen === "earth-tilt") {
+    return { itemId: "seasons-earth" }
+  }
+  if (screen === "direct-indirect" || screen === "covers-more") {
+    return { itemId: "seasons-sunlight-compare" }
+  }
+  if (screen === "change-angle" || screen === "heat-spread") {
+    return { itemId: "seasons-sunlight-angle" }
+  }
+  if (screen === "indirect-ray") {
     return {
       itemId: "seasons-june-closeup",
       search: { ray_labels: true, spread: true },
     }
   }
-  if (step === 3 || step === 7 || step === 8) {
+  if (
+    screen === "two-colors" ||
+    screen === "june-hemisphere" ||
+    screen === "direct-color"
+  ) {
     return {
-      itemId: step === 7 ? "seasons-december-closeup" : "seasons-june-closeup",
+      itemId: "seasons-june-closeup",
       search: { color_beams: true, spread: true },
     }
   }
-  if (step === 9 || step === 10) return { itemId: "seasons-june-january-pair" }
-  return { itemId: "seasons-equinox-pair" }
+  if (screen === "december-hemisphere") {
+    return {
+      itemId: "seasons-december-closeup",
+      search: { color_beams: true, spread: true },
+    }
+  }
+  if (
+    screen === "no-tilt" ||
+    screen === "summer-winter" ||
+    screen === "summer-winter-question"
+  ) {
+    return { itemId: "seasons-june-january-pair" }
+  }
+  if (
+    screen === "march-september" ||
+    screen === "spring-fall" ||
+    screen === "spring-fall-question"
+  ) {
+    return { itemId: "seasons-equinox-pair" }
+  }
+  return { itemId: "seasons-earth" }
+}
+
+export function dayAndNightLessonExportTarget(
+  screen: string
+): PageExportTarget | null {
+  if (screen === "sunrise-yard") return { itemId: "diagram-sunrise-yard" }
+  if (screen === "sunset-yard") return { itemId: "diagram-sunset-yard" }
+  if (screen === "pole-pair" || screen === "day-pair") {
+    return { itemId: "day-night-spin-pair" }
+  }
+  if (screen === "spin-teach") return { itemId: "day-night-spin" }
+  return {
+    itemId: "day-night-earth",
+    search: { angle: 0 },
+  }
+}
+
+export function axialTiltLessonExportTarget(
+  screen: string
+): PageExportTarget | null {
+  if (screen === "axis-north-star") return { itemId: "diagram-axis-north-star" }
+  if (screen === "earth-sun-sides") return { itemId: "tilt-sun-sides" }
+  if (screen === "tilt-compare") return { itemId: "tilt-default" }
+  if (screen === "earth-spin") return { itemId: "tilt-earth-spin" }
+  return {
+    itemId: "tilt-earth-axis",
+    search: {
+      tilt:
+        screen === "earth-dashed" ||
+        screen === "earth-tilted" ||
+        screen === "earth-drag"
+          ? 23.4
+          : 0,
+    },
+  }
+}
+
+export function eclipsesLessonExportTarget(
+  screen: string
+): PageExportTarget | null {
+  if (screen === "moon-space")
+    return { itemId: "moon-space", search: { view: "space" } }
+  if (
+    screen === "moon-orbit-teach" ||
+    screen === "moon-orbit-new" ||
+    screen === "moon-orbit-full"
+  ) {
+    return { itemId: "moon-month", search: { playing: true } }
+  }
+  if (screen === "earth-and-moon-shadows") {
+    return { itemId: "diagram-earth-and-moon-shadows" }
+  }
+  if (screen === "solar-eclipse-geometry") {
+    return { itemId: "diagram-solar-eclipse-geometry" }
+  }
+  if (screen === "solar-eclipse-sky") {
+    return { itemId: "diagram-solar-eclipse-sky" }
+  }
+  if (screen === "lunar-eclipse-geometry") {
+    return { itemId: "diagram-lunar-eclipse-geometry" }
+  }
+  if (screen === "moon-orbit-tilt") {
+    return { itemId: "diagram-moon-orbit-tilt" }
+  }
+  if (screen === "both-geometry") {
+    return { itemId: "diagram-solar-eclipse-geometry" }
+  }
+  return null
 }
 
 export function moonLessonExportTarget(
-  step: number,
+  screen: string,
   sky?: DiagramEditorSearch["sky"]
 ): PageExportTarget {
-  if (step === 1) return { itemId: "moon-shape-teach", search: { sky } }
-  if (step === 2) return { itemId: "moon-compare-shadow", search: { sky } }
-  if (step === 3)
+  if (screen === "shape-teach")
+    return { itemId: "moon-shape-teach", search: { sky } }
+  if (screen === "compare-shadow") {
+    return { itemId: "moon-compare-shadow", search: { sky } }
+  }
+  if (screen === "space") {
     return { itemId: "moon-space", search: { sky, view: "space" } }
-  if (step === 4) return { itemId: "moon-direction-teach", search: { sky } }
-  if (step === 11) return { itemId: "moon-place", search: { sky } }
+  }
+  if (screen === "direction-teach") {
+    return { itemId: "moon-direction-teach", search: { sky } }
+  }
+  if (screen === "place") return { itemId: "moon-place", search: { sky } }
   return { itemId: "moon-month", search: { sky, playing: true } }
 }

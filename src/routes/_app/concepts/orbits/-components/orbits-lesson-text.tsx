@@ -1,6 +1,8 @@
+import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { ReadingNumberButton } from "@/components/reading/reading-number-button"
 import { EducationDiagramFigure } from "@/components/solar-system/body-diameter-stats-section"
+import { glossaryDiagram } from "@/lib/lessons/glossary-diagrams"
 import { useReadingUnitSystem } from "@/hooks/use-reading-unit-system"
 import {
   formatStudentLength,
@@ -24,6 +26,7 @@ const GLOSSARY: Record<OrbitsLessonKeyword, string> = {
     "How stretched an orbit is. 0 is a perfect circle. A larger number means a longer oval.",
   "orbital period":
     "The time one full trip around the Sun takes. For a moon, it is the trip around its planet.",
+  orbit: "The path one body follows around another.",
   perihelion: "The closest point in an orbit around the Sun.",
   Perihelion: "The closest point in an orbit around the Sun.",
   aphelion: "The farthest point in an orbit around the Sun.",
@@ -77,17 +80,23 @@ const APSIS_DIAGRAM: Partial<
 
 function KeywordPopover({ word }: { word: OrbitsLessonKeyword }) {
   const diagram = APSIS_DIAGRAM[word]
-  return (
-    <div className="max-w-xs">
-      {diagram ? (
+  if (diagram) {
+    return (
+      <div className="max-w-xs">
         <EducationDiagramFigure
           src={diagram.src}
           alt={diagram.alt}
           caption={diagram.caption}
         />
-      ) : null}
-      <p className="text-sm leading-snug">{GLOSSARY[word]}</p>
-    </div>
+        <p className="text-sm leading-snug">{GLOSSARY[word]}</p>
+      </div>
+    )
+  }
+  return (
+    <KeywordPopoverBody
+      definition={GLOSSARY[word]}
+      diagram={glossaryDiagram(word)}
+    />
   )
 }
 

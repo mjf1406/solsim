@@ -54,6 +54,8 @@ function figureIsMoving(state: SceneState): boolean {
     return state.playing && (state.view === "orbit" || state.view === "space")
   }
   if (state.scene === "day-length") return state.playing
+  if (state.scene === "day-night") return state.spinning
+  if (state.scene === "tilt-earth-axis") return state.spinning
   if (state.scene === "system") return state.playing
   return false
 }

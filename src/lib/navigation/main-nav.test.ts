@@ -59,24 +59,55 @@ describe("mainNav", () => {
     ])
   })
 
-  it("lists a Lessons group with the seasons and moon phases lessons", () => {
-    expect(groupLabels("Lessons")).toEqual(["Seasons", "Moon phases"])
+  it("lists Lessons as three expandable sequences", () => {
+    const lessons = groupByLabel("Lessons")
+    expect(lessons?.sections?.map((section) => section.label)).toEqual([
+      "Earth, Sun, and Moon",
+      "Scale and Motion",
+      "Worlds of the Solar System",
+    ])
+    expect(lessons?.sections?.[0]?.items.map((item) => item.label)).toEqual([
+      "Day and Night",
+      "Axial Tilt",
+      "Seasons",
+      "Moon Phases",
+      "Eclipses",
+    ])
+    expect(lessons?.sections?.[0]?.items.map((item) => item.number)).toEqual([
+      1, 2, 3, 4, 5,
+    ])
     expect(
-      groupByLabel("Lessons")?.items.find((item) => item.label === "Seasons")
+      lessons?.sections?.[0]?.items.find((item) => item.label === "Seasons")
     ).toEqual({
       to: "/lessons/seasons",
       label: "Seasons",
+      number: 3,
       search: {},
     })
     expect(
-      groupByLabel("Lessons")?.items.find(
-        (item) => item.label === "Moon phases"
-      )
+      lessons?.sections?.[0]?.items.find((item) => item.label === "Moon Phases")
     ).toEqual({
       to: "/lessons/moon-phases",
-      label: "Moon phases",
+      label: "Moon Phases",
+      number: 4,
       search: {},
     })
+    expect(lessons?.sections?.[1]?.items).toEqual([
+      {
+        to: "#scale-and-motion",
+        label: "Coming soon",
+        disabled: true,
+        badge: "Coming soon",
+      },
+    ])
+    expect(lessons?.sections?.[2]?.items).toEqual([
+      {
+        to: "#worlds-of-the-solar-system",
+        label: "Coming soon",
+        disabled: true,
+        badge: "Coming soon",
+      },
+    ])
     expect(groupByLabel("Interactive lessons")).toBeUndefined()
   })
 

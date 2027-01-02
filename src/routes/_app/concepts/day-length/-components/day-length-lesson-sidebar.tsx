@@ -1,8 +1,10 @@
 import { createPortal } from "react-dom"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { ReadingNumberButton } from "@/components/reading/reading-number-button"
+import { glossaryDiagram } from "@/lib/lessons/glossary-diagrams"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
 import {
   dayLengthKindLabel,
@@ -28,7 +30,10 @@ function LessonPiece({ piece }: { piece: DayLengthLessonPiece }) {
       <ReadingKeyword
         variant="inline"
         popoverContent={
-          <p className="max-w-xs text-sm leading-snug">{SOLAR_DAY_GLOSSARY}</p>
+          <KeywordPopoverBody
+            definition={SOLAR_DAY_GLOSSARY}
+            diagram={glossaryDiagram("solar day")}
+          />
         }
         popoverContentProps={{
           side: "bottom",

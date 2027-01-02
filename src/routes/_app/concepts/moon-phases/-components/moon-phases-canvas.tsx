@@ -80,6 +80,7 @@ export function MoonPhasesCanvas({
   transparentBackground = false,
   teachProgress = null,
   freezeTeach = false,
+  showSunEarthLine = false,
 }: {
   view: MoonPhasesCanvasView
   day: number
@@ -107,6 +108,7 @@ export function MoonPhasesCanvas({
   /** 0–1 loop position for waxing/waning export capture. */
   teachProgress?: number | null
   freezeTeach?: boolean
+  showSunEarthLine?: boolean
 }) {
   const reactId = useId().replace(/:/g, "")
   const frameRef = useRef<HTMLDivElement>(null)
@@ -221,6 +223,7 @@ export function MoonPhasesCanvas({
           showOrbitLabels={showOrbitLabels}
           reactId={reactId}
           skyView={skyView}
+          showSunEarthLine={showSunEarthLine}
         />
       ) : null}
       {layout?.kind === "compare" ? (
@@ -490,6 +493,7 @@ function OrbitScene({
   showOrbitLabels,
   reactId,
   skyView,
+  showSunEarthLine = false,
 }: {
   layout: MoonPhasesOrbitLayout
   day: number
@@ -502,6 +506,7 @@ function OrbitScene({
   showOrbitLabels: boolean
   reactId: string
   skyView: MoonSkyView
+  showSunEarthLine?: boolean
 }) {
   const moon = moonOrbitPoint(day, layout.cx, layout.cy, layout.rx, layout.ry)
   const phase = moonPhaseFromDay(day)
@@ -512,6 +517,22 @@ function OrbitScene({
       <OrbitRings layout={layout} reactId={reactId} />
       {showOrbitLabels && layout.ry >= 64 ? (
         <OrbitDirectionLabels layout={layout} />
+      ) : null}
+      {showSunEarthLine ? (
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[5] h-full w-full"
+        >
+          <line
+            x1={layout.sunX}
+            y1={layout.cy}
+            x2={layout.cx}
+            y2={layout.cy}
+            stroke="rgba(248,250,252,0.7)"
+            strokeWidth={2}
+            strokeDasharray="8 6"
+          />
+        </svg>
       ) : null}
       <SunAndEarth layout={layout} day={day} />
       {showAllMoons ? (

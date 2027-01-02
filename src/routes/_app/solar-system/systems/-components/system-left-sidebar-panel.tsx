@@ -2,8 +2,10 @@ import { createPortal } from "react-dom"
 import { ExternalLink } from "lucide-react"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
+import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { DiskArtNote } from "@/components/solar-system/disk-art-note"
+import { glossaryDiagram } from "@/lib/lessons/glossary-diagrams"
 import { Button } from "@/components/ui/button"
 import { fromAboveDiskArtNote } from "@/lib/solar-system/disk-art-notes"
 import {
@@ -383,10 +385,10 @@ function BarycenterCard({
         <ReadingKeyword
           variant="inline"
           popoverContent={
-            <p className="max-w-xs text-sm leading-snug">
-              Gravity pulls both ways. The barycenter is the shared center of
-              gravity both worlds circle, on opposite sides.
-            </p>
+            <KeywordPopoverBody
+              definition="Gravity pulls both ways. The barycenter is the shared center of gravity both worlds circle, on opposite sides."
+              diagram={glossaryDiagram("barycenter")}
+            />
           }
           popoverContentProps={{
             side: "bottom",

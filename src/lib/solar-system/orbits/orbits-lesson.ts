@@ -35,6 +35,7 @@ export function isOrbitsTopicId(value: string): value is OrbitsTopicId {
 export type OrbitsLessonKeyword =
   | "eccentricity"
   | "orbital period"
+  | "orbit"
   | "perihelion"
   | "aphelion"
   | "Perihelion"
@@ -268,7 +269,7 @@ function eccentricityTopic(
       [sedna.canvasId]: shapeNote(sedna.name, sedna.eccentricity),
     },
     paragraphs: [
-      pieces`${keyword("eccentricity", "Eccentricity")} describes how round or stretched an orbit is. An eccentricity of 0 is a perfect circle.`,
+      pieces`${keyword("eccentricity", "Eccentricity")} describes how round or stretched an ${keyword("orbit")} is. An eccentricity of 0 is a perfect circle.`,
       pieces`${startName(venus.name)} is close to a circle, with an eccentricity of ${eccentricity(venus.eccentricity)}. ${startName(sedna.name)} has an eccentricity of ${eccentricity(sedna.eccentricity)}. Its closest point, called ${keyword("perihelion")}, is ${length(sedna.perihelionKm)} from the Sun. Its farthest point, called ${keyword("aphelion")}, is ${length(sedna.aphelionKm)} from the Sun.`,
       pieces`The paths are drawn as real ovals. Look for the labeled ${keyword("perihelion")} and ${keyword("aphelion")} marks on ${runningName(sedna.name)}'s oval.`,
     ],

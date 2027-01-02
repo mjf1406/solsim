@@ -6,7 +6,7 @@ import {
   type SeasonName,
 } from "./tilt-model"
 
-export const SEASON_WIZARD_STEP_COUNT = 11
+export const SEASON_WIZARD_STEP_COUNT = 19
 
 export const SEASON_PART_TRY_AGAIN = "Try again. There are only two choices."
 

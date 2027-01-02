@@ -1,4 +1,6 @@
 import { SYSTEM_REGISTRY } from "@/lib/solar-system/systems/system-registry"
+import { LESSON_SEQUENCES, type LessonPath } from "@/lib/lessons/sequence"
+import { LESSON_DEFAULT_LINK_SEARCH } from "@/lib/lessons/url-search"
 import {
   DAY_LENGTH_PAGE_DEFAULT_LINK_SEARCH,
   type DayLengthRouteSearch,
@@ -50,6 +52,8 @@ export type MainNavChildLink = {
   hash?: string
   /** Path params for dynamic routes, such as `{ systemId: "earth" }`. */
   params?: Record<string, string>
+  /** 1-based position within a lesson sequence. */
+  number?: number
   /** Shown in the menu, but not a link. */
   disabled?: boolean
   /** Short label on the right of the row, such as "Coming soon". */
@@ -65,10 +69,17 @@ export type MainNavLink = {
   params?: Record<string, string>
 }
 
+export type MainNavSection = {
+  id: string
+  label: string
+  items: MainNavChildLink[]
+}
+
 export type MainNavGroup = {
   kind: "group"
   label: string
   items: MainNavChildLink[]
+  sections?: MainNavSection[]
 }
 
 export type MainNavEntry = MainNavLink | MainNavGroup
@@ -88,6 +99,41 @@ const planetSystems: MainNavChildLink[] = SYSTEM_REGISTRY.filter(
 const dwarfPlanetSystems: MainNavChildLink[] = SYSTEM_REGISTRY.filter(
   (entry) => entry.hostKind === "dwarf"
 ).map(systemLink)
+
+function lessonSearch(to: LessonPath): MainNavSearch {
+  if (to === "/lessons/seasons") return SEASONS_LESSON_DEFAULT_LINK_SEARCH
+  if (to === "/lessons/moon-phases") {
+    return MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH
+  }
+  return LESSON_DEFAULT_LINK_SEARCH
+}
+
+export const LESSON_SECTIONS: MainNavSection[] = LESSON_SEQUENCES.map(
+  (sequence) => ({
+    id: sequence.id,
+    label: sequence.label,
+    items:
+      sequence.lessons.length > 0
+        ? sequence.lessons.map((lesson, index) => ({
+            to: lesson.to,
+            label: lesson.label,
+            number: index + 1,
+            search: lessonSearch(lesson.to),
+          }))
+        : [
+            {
+              to: `#${sequence.id}`,
+              label: "Coming soon",
+              disabled: true,
+              badge: "Coming soon",
+            },
+          ],
+  })
+)
+
+export const LESSON_LINKS: MainNavChildLink[] = LESSON_SECTIONS.flatMap(
+  (section) => section.items
+)
 
 export const mainNav: MainNavEntry[] = [
   { kind: "link", to: "/", label: "Home" },
@@ -131,18 +177,8 @@ export const mainNav: MainNavEntry[] = [
   {
     kind: "group",
     label: "Lessons",
-    items: [
-      {
-        to: "/lessons/seasons",
-        label: "Seasons",
-        search: SEASONS_LESSON_DEFAULT_LINK_SEARCH,
-      },
-      {
-        to: "/lessons/moon-phases",
-        label: "Moon phases",
-        search: MOON_PHASES_LESSON_DEFAULT_LINK_SEARCH,
-      },
-    ],
+    items: LESSON_LINKS,
+    sections: LESSON_SECTIONS,
   },
   {
     kind: "group",

@@ -14,21 +14,20 @@ describe("parseMoonPhasesLessonRouteSearch", () => {
     expect(moonPhasesLessonStepFromSearch(search)).toBe(1)
   })
 
-  it("keeps steps 2 through 11", () => {
+  it("keeps steps 2 through 20", () => {
     expect(parseMoonPhasesLessonRouteSearch({ step: 2 })).toEqual({ step: 2 })
     expect(parseMoonPhasesLessonRouteSearch({ step: "10" })).toEqual({
       step: 10,
     })
-    expect(parseMoonPhasesLessonRouteSearch({ step: 11 })).toEqual({ step: 11 })
+    expect(parseMoonPhasesLessonRouteSearch({ step: 20 })).toEqual({ step: 20 })
   })
 
   it("drops step 1 and steps outside the lesson", () => {
     expect(parseMoonPhasesLessonRouteSearch({ step: 1 })).toEqual({})
     expect(parseMoonPhasesLessonRouteSearch({ step: 0 })).toEqual({})
-    expect(parseMoonPhasesLessonRouteSearch({ step: 12 })).toEqual({})
-    expect(parseMoonPhasesLessonRouteSearch({ step: 13 })).toEqual({})
+    expect(parseMoonPhasesLessonRouteSearch({ step: 21 })).toEqual({})
     expect(parseMoonPhasesLessonRouteSearch({ step: "nope" })).toEqual({})
-    expect(moonPhasesLessonStepFromSearch({ step: 13 })).toBe(11)
+    expect(moonPhasesLessonStepFromSearch({ step: 21 })).toBe(20)
   })
 
   it("keeps a Northern or Southern view beside the step", () => {
@@ -41,7 +40,7 @@ describe("parseMoonPhasesLessonRouteSearch", () => {
     expect(moonPhasesLessonViewFromSearch({ view: "south" })).toBe("south")
     expect(parseMoonPhasesLessonRouteSearch({ view: "both" })).toEqual({})
     expect(
-      parseMoonPhasesLessonRouteSearch({ step: 12, view: "south" })
+      parseMoonPhasesLessonRouteSearch({ step: 21, view: "south" })
     ).toEqual({ view: "south" })
     expect(serializeMoonPhasesLessonSearch({ step: 4, view: "north" })).toEqual(
       { step: 4, view: "north" }

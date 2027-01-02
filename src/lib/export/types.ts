@@ -6,6 +6,7 @@ export const EXPORT_TOPICS = [
   "seasons",
   "moon-phases",
   "day-length",
+  "eclipses",
   "systems",
   "art",
 ] as const
@@ -20,6 +21,7 @@ export const EXPORT_TOPIC_LABEL: Record<ExportTopic, string> = {
   seasons: "Seasons",
   "moon-phases": "Moon phases",
   "day-length": "Day length",
+  eclipses: "Eclipses",
   systems: "Systems",
   art: "Art",
 }
@@ -70,6 +72,8 @@ export type SceneId =
   | "equinox-pair"
   | "moon-phases"
   | "day-length"
+  | "day-night"
+  | "tilt-earth-axis"
   | "system"
   | "art"
 

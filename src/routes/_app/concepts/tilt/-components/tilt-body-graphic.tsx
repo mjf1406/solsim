@@ -1,4 +1,8 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from "react"
+import {
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react"
 
 import { getCanvasLocalCssPoint } from "@/lib/pointer/canvas-client-xy"
 import { BodyDisk } from "@/components/solar-system/body-disk"
@@ -36,6 +40,8 @@ export function TiltBodyGraphic({
   axisTiltMax = 180,
   axisDragName,
   lean = "clockwise",
+  customDisk,
+  showTiltValue = true,
 }: {
   body: TiltBody
   shownTiltDeg: number
@@ -58,6 +64,10 @@ export function TiltBodyGraphic({
    * Counterclockwise leans north to the left, matching the seasons orbit with June on the right.
    */
   lean?: "clockwise" | "counterclockwise"
+  /** Optional globe or custom disk drawn in place of the body art. */
+  customDisk?: ReactNode
+  /** Hide the degree label until the student has answered. */
+  showTiltValue?: boolean
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
@@ -163,7 +173,7 @@ export function TiltBodyGraphic({
               strokeLinecap="round"
             />
           ) : null}
-          {showTiltLabels && showArc ? (
+          {showTiltLabels && showArc && showTiltValue ? (
             <text
               x={arcLabelX}
               y={arcLabelY}
@@ -269,18 +279,27 @@ export function TiltBodyGraphic({
           transform: "translate(-50%, -50%)",
         }}
       >
-        <BodyDisk
-          src={body.diskSrc}
-          className={cn(
-            "size-full",
-            roundClip ? "object-cover" : "object-contain"
-          )}
-          imgClassName={cn(
-            "size-full",
-            roundClip ? "object-cover" : "object-contain"
-          )}
-          style={{ transform: `rotate(${rotation}deg)` }}
-        />
+        {customDisk ? (
+          <div
+            className="size-full"
+            style={{ transform: `rotate(${drawnTiltDeg}deg)` }}
+          >
+            {customDisk}
+          </div>
+        ) : (
+          <BodyDisk
+            src={body.diskSrc}
+            className={cn(
+              "size-full",
+              roundClip ? "object-cover" : "object-contain"
+            )}
+            imgClassName={cn(
+              "size-full",
+              roundClip ? "object-cover" : "object-contain"
+            )}
+            style={{ transform: `rotate(${rotation}deg)` }}
+          />
+        )}
         {nightCss ? (
           <div
             className="absolute inset-0"

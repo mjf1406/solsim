@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { useEffect, useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { Link, useRouterState } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 
 import { useAppHeaderSlots } from "@/components/navigation/app-header-slots"
@@ -30,10 +30,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { sequenceForPath } from "@/lib/lessons/sequence"
 import {
   mainNav,
   type MainNavChildLink,
+  type MainNavGroup,
   type MainNavLink,
+  type MainNavSection,
 } from "@/lib/navigation/main-nav"
 import { cn } from "@/lib/utils"
 
@@ -98,6 +101,19 @@ export function NavItem({
   )
 }
 
+function NavChildLabel({ item }: { item: MainNavChildLink }) {
+  return (
+    <>
+      {item.number != null ? (
+        <span className="w-4 shrink-0 text-right text-muted-foreground/70 tabular-nums">
+          {item.number}
+        </span>
+      ) : null}
+      <span>{item.label}</span>
+    </>
+  )
+}
+
 function DisabledNavRow({
   item,
   className,
@@ -108,16 +124,160 @@ function DisabledNavRow({
   return (
     <span
       aria-disabled="true"
-      className={cn(className, "flex w-full items-center justify-between")}
+      className={cn(
+        className,
+        "flex w-full cursor-default items-center justify-between gap-2"
+      )}
     >
-      <span>{item.label}</span>
-      {item.badge ? <Badge variant="secondary">{item.badge}</Badge> : null}
+      <span className="flex min-w-0 items-baseline gap-2 opacity-40">
+        <NavChildLabel item={item} />
+      </span>
+      {item.badge ? (
+        <Badge variant="secondary" className="shrink-0">
+          {item.badge}
+        </Badge>
+      ) : null}
     </span>
+  )
+}
+
+function LessonSectionList({
+  sections,
+  pathname,
+  linkClass,
+  onNavigate,
+}: {
+  sections: MainNavSection[]
+  pathname: string
+  linkClass: string
+  onNavigate?: () => void
+}) {
+  const openId = sequenceForPath(pathname)?.id ?? sections[0]?.id
+  return (
+    <Accordion
+      type="single"
+      collapsible
+      defaultValue={openId}
+      className="w-full rounded-none border-0"
+    >
+      {sections.map((section) => (
+        <AccordionItem
+          key={section.id}
+          value={section.id}
+          className="border-0 not-last:border-b-0"
+        >
+          <AccordionTrigger className="rounded-xl px-3 py-2 font-heading text-sm hover:no-underline">
+            {section.label}
+          </AccordionTrigger>
+          <AccordionContent className="px-0 pb-2">
+            <ul className="flex flex-col gap-0.5">
+              {section.items.map((item) => (
+                <li key={item.to}>
+                  {item.disabled ? (
+                    <DisabledNavRow
+                      item={item}
+                      className={cn(linkClass, "py-2 text-muted-foreground")}
+                    />
+                  ) : (
+                    <Link
+                      to={item.to}
+                      {...(item.search != null ? { search: item.search } : {})}
+                      {...(item.hash != null ? { hash: item.hash } : {})}
+                      {...(item.params != null ? { params: item.params } : {})}
+                      onClick={onNavigate}
+                      className={cn(
+                        linkClass,
+                        "flex items-baseline gap-2 py-2 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                      )}
+                      activeProps={{
+                        className: cn(
+                          linkClass,
+                          "flex items-baseline gap-2 py-2",
+                          "bg-[radial-gradient(120%_120%_at_50%_20%,color-mix(in_oklch,var(--primary)_22%,transparent)_0%,color-mix(in_oklch,var(--primary)_10%,transparent)_28%,transparent_70%)] text-foreground shadow-[0_0_0_1px_color-mix(in_oklch,var(--primary)_55%,transparent),0_10px_30px_-18px_color-mix(in_oklch,var(--primary)_75%,transparent)] ring-1 ring-primary/30"
+                        ),
+                        "aria-current": "page",
+                      }}
+                    >
+                      <NavChildLabel item={item} />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  )
+}
+
+function GroupItems({
+  group,
+  pathname,
+  linkClass,
+  onNavigate,
+}: {
+  group: MainNavGroup
+  pathname: string
+  linkClass: string
+  onNavigate?: () => void
+}) {
+  if (group.sections) {
+    return (
+      <LessonSectionList
+        sections={group.sections}
+        pathname={pathname}
+        linkClass={linkClass}
+        onNavigate={onNavigate}
+      />
+    )
+  }
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {group.items.map((item) => (
+        <li
+          key={[
+            item.to,
+            item.label,
+            item.hash ?? "",
+            item.params?.systemId ?? "",
+          ].join("|")}
+        >
+          {item.disabled ? (
+            <DisabledNavRow
+              item={item}
+              className={cn(linkClass, "py-2 text-muted-foreground")}
+            />
+          ) : (
+            <Link
+              to={item.to}
+              {...(item.search != null ? { search: item.search } : {})}
+              {...(item.hash != null ? { hash: item.hash } : {})}
+              {...(item.params != null ? { params: item.params } : {})}
+              onClick={onNavigate}
+              className={cn(
+                linkClass,
+                "flex items-baseline gap-2 py-2 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+              )}
+              activeProps={{
+                className: cn(linkClass, "flex items-baseline gap-2 py-2"),
+                "aria-current": "page",
+              }}
+            >
+              <NavChildLabel item={item} />
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
 function MobileMainNavSheet() {
   const [open, setOpen] = useState(false)
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
 
   const navLinkClass =
     "relative flex w-full rounded-xl px-3 py-3 font-heading tracking-wide transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -182,56 +342,14 @@ function MobileMainNavSheet() {
                     {entry.label}
                   </AccordionTrigger>
                   <AccordionContent className="px-0 pb-3">
-                    <ul className="flex flex-col gap-0.5 px-3">
-                      {entry.items.map((item) => (
-                        <li
-                          key={[
-                            item.to,
-                            item.label,
-                            item.hash ?? "",
-                            item.params?.systemId ?? "",
-                          ].join("|")}
-                        >
-                          {item.disabled ? (
-                            <DisabledNavRow
-                              item={item}
-                              className={cn(
-                                navLinkClass,
-                                "py-2 text-muted-foreground"
-                              )}
-                            />
-                          ) : (
-                            <Link
-                              to={item.to}
-                              {...(item.search != null
-                                ? { search: item.search }
-                                : {})}
-                              {...(item.hash != null
-                                ? { hash: item.hash }
-                                : {})}
-                              {...(item.params != null
-                                ? { params: item.params }
-                                : {})}
-                              onClick={close}
-                              className={cn(
-                                navLinkClass,
-                                "py-2 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                              )}
-                              activeProps={{
-                                className: cn(
-                                  navLinkClass,
-                                  navLinkActive,
-                                  "py-2"
-                                ),
-                                "aria-current": "page",
-                              }}
-                            >
-                              {item.label}
-                            </Link>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="px-3">
+                      <GroupItems
+                        group={entry}
+                        pathname={pathname}
+                        linkClass={navLinkClass}
+                        onNavigate={close}
+                      />
+                    </div>
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
@@ -248,6 +366,9 @@ export function AppHeader() {
   const isCompactNav = useIsCompactNav()
   const { setLeftMount, setRightMount, leftSlotOccupied, rightSlotOccupied } =
     useAppHeaderSlots()
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
 
   const navTriggerClass = cn(
     navigationMenuTriggerStyle(),
@@ -331,55 +452,71 @@ export function AppHeader() {
                         {entry.label}
                       </NavigationMenuTrigger>
                       <NavigationMenuContent className="font-heading">
-                        <ul className="grid w-[min(18rem,calc(100vw-2rem))] gap-0.5">
-                          {entry.items.map((item) => (
-                            <li
-                              key={
-                                item.to +
-                                (item.hash ?? "") +
-                                String(item.params?.systemId ?? "")
-                              }
-                            >
-                              {item.disabled ? (
-                                <DisabledNavRow
-                                  item={item}
-                                  className={cn(
-                                    navLinkClass,
-                                    "text-muted-foreground"
-                                  )}
-                                />
-                              ) : (
-                                <NavigationMenuLink asChild>
-                                  <Link
-                                    to={item.to}
-                                    {...(item.search != null
-                                      ? { search: item.search }
-                                      : {})}
-                                    {...(item.hash != null
-                                      ? { hash: item.hash }
-                                      : {})}
-                                    {...(item.params != null
-                                      ? { params: item.params }
-                                      : {})}
-                                    className={cn(
-                                      navLinkClass,
-                                      "text-muted-foreground hover:text-foreground"
-                                    )}
-                                    activeProps={{
-                                      className: cn(
+                        <div
+                          className={cn(
+                            "w-[min(20rem,calc(100vw-2rem))]",
+                            entry.sections &&
+                              "max-h-[min(32rem,calc(100svh-6rem))] overflow-y-auto"
+                          )}
+                        >
+                          {entry.sections ? (
+                            <LessonSectionList
+                              sections={entry.sections}
+                              pathname={pathname}
+                              linkClass={navLinkClass}
+                            />
+                          ) : (
+                            <ul className="grid gap-0.5">
+                              {entry.items.map((item) => (
+                                <li
+                                  key={
+                                    item.to +
+                                    (item.hash ?? "") +
+                                    String(item.params?.systemId ?? "")
+                                  }
+                                >
+                                  {item.disabled ? (
+                                    <DisabledNavRow
+                                      item={item}
+                                      className={cn(
                                         navLinkClass,
-                                        navLinkActive
-                                      ),
-                                      "aria-current": "page",
-                                    }}
-                                  >
-                                    {item.label}
-                                  </Link>
-                                </NavigationMenuLink>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
+                                        "text-muted-foreground"
+                                      )}
+                                    />
+                                  ) : (
+                                    <NavigationMenuLink asChild>
+                                      <Link
+                                        to={item.to}
+                                        {...(item.search != null
+                                          ? { search: item.search }
+                                          : {})}
+                                        {...(item.hash != null
+                                          ? { hash: item.hash }
+                                          : {})}
+                                        {...(item.params != null
+                                          ? { params: item.params }
+                                          : {})}
+                                        className={cn(
+                                          navLinkClass,
+                                          "text-muted-foreground hover:text-foreground"
+                                        )}
+                                        activeProps={{
+                                          className: cn(
+                                            navLinkClass,
+                                            navLinkActive
+                                          ),
+                                          "aria-current": "page",
+                                        }}
+                                      >
+                                        {item.label}
+                                      </Link>
+                                    </NavigationMenuLink>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
                       </NavigationMenuContent>
                     </NavigationMenuItem>
                   </NavigationMenuList>

@@ -18,6 +18,7 @@ import {
 
 export type DistanceLessonKeyword =
   | "semi-major axis"
+  | "astronomical unit"
   | "aphelion"
   | "perihelion"
   | "Aphelion"
@@ -87,10 +88,6 @@ function length(km: number): DistanceLessonPiece {
 
 function lightTime(km: number): DistanceLessonPiece {
   return { kind: "lightTime", km }
-}
-
-function emphasis(text: string): DistanceLessonPiece {
-  return { kind: "emphasis", text }
 }
 
 function bold(text: string): DistanceLessonPiece {
@@ -209,7 +206,7 @@ function sunLesson(): DistanceLesson {
   return {
     paragraphs: [
       pieces`The Sun is the starting point for every distance on this page. Its distance from itself is ${length(0)} (${bold("0 AU")}).`,
-      pieces`An ${emphasis("astronomical unit")} (AU) is Earth's average distance from the Sun: ${length(KM_PER_AU)}. Scientists call that average the ${keyword("semi-major axis")}.`,
+      pieces`An ${keyword("astronomical unit")} (AU) is Earth's average distance from the Sun: ${length(KM_PER_AU)}. Scientists call that average the ${keyword("semi-major axis")}.`,
       pieces`Light takes ${lightTime(KM_PER_AU)} to travel from the Sun to Earth at that average distance.`,
     ],
   }

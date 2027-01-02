@@ -1,5 +1,7 @@
+import { KeywordPopoverBody } from "@/components/reading/keyword-popover"
 import { ReadingKeyword } from "@/components/reading/reading-keyword"
 import { ReadingNumberButton } from "@/components/reading/reading-number-button"
+import { glossaryDiagram } from "@/lib/lessons/glossary-diagrams"
 import { useReadingUnitSystem } from "@/hooks/use-reading-unit-system"
 import {
   formatStudentLength,
@@ -62,9 +64,10 @@ function LessonPiece({ piece }: { piece: SystemLessonPiece }) {
       <ReadingKeyword
         variant="inline"
         popoverContent={
-          <p className="max-w-xs text-sm leading-snug">
-            {GLOSSARY[piece.word]}
-          </p>
+          <KeywordPopoverBody
+            definition={GLOSSARY[piece.word]}
+            diagram={glossaryDiagram(piece.word)}
+          />
         }
         popoverContentProps={{
           side: "bottom",

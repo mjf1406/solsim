@@ -65,6 +65,12 @@ import {
   tintForCompareIndex,
 } from "@/routes/_app/solar-system/systems/-components/planetary-system-canvas"
 import { TiltCompareCanvas } from "@/routes/_app/concepts/tilt/-components/tilt-compare-canvas"
+import {
+  AxialTiltEarthFigure,
+  AxialTiltSunSides,
+} from "@/components/lesson/axial-tilt-figure"
+import { DayNightFigure } from "@/components/lesson/day-night-figure"
+import { EARTH_CATALOG_ID } from "@/lib/solar-system/size/body-size-math"
 import { SeasonsEquinoxGlobe } from "@/routes/_app/lessons/seasons/-components/seasons-equinox-globe"
 
 import type {
@@ -752,6 +758,59 @@ export function ExportScene({
               : null
           }
         />
+      </div>
+    )
+  }
+
+  if (item.scene === "day-night" && state.scene === "day-night") {
+    const pinAngleDeg = capture
+      ? captureProgress(capture) * 360
+      : state.pinAngleDeg
+    return (
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="relative h-full w-full bg-[#07141f]"
+        style={stageStyle}
+      >
+        <DayNightFigure
+          rotationDeg={pinAngleDeg}
+          showPin={state.showPin}
+          spinning={capture == null && state.spinning}
+          fromAbove={state.fromAbove}
+          pair={state.pair}
+        />
+      </div>
+    )
+  }
+
+  if (item.scene === "tilt-earth-axis" && state.scene === "tilt-earth-axis") {
+    const earth =
+      data.tiltBodies.find((body) => body.catalogId === EARTH_CATALOG_ID) ??
+      data.tiltBodies[0]
+    return (
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="relative h-full w-full bg-[#07141f]"
+        style={stageStyle}
+      >
+        {earth ? (
+          state.sides ? (
+            <AxialTiltSunSides body={earth} />
+          ) : (
+            <AxialTiltEarthFigure
+              body={earth}
+              tiltDeg={state.tiltDeg}
+              showUpright={state.showUpright}
+              showLabels
+              spinning={capture == null && state.spinning}
+              rotationDeg={capture ? captureProgress(capture) * 360 : 0}
+            />
+          )
+        ) : null}
       </div>
     )
   }
