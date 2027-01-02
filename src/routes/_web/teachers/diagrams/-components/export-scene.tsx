@@ -43,6 +43,15 @@ import { isSystemSlug } from "@/lib/solar-system/systems/system-registry"
 import { initialSystemPxPerKm } from "@/lib/solar-system/systems/system-scale"
 import { BodyDisk } from "@/components/solar-system/body-disk"
 import { WorksheetSunFigure } from "@/components/solar-system/worksheet-sun-figure"
+import { SolarWalkStopsFigure } from "@/routes/_web/teachers/activities/-components/solar-walk-figure"
+import {
+  buildWalkModel,
+  DEFAULT_STEP_LENGTH_M,
+  DEFAULT_WALK_LAST_STOP,
+  DEFAULT_WALK_LENGTH_M,
+  walkBodiesFromScale,
+} from "@/routes/_web/teachers/activities/-walk-math"
+import { scaleBodiesFromModel } from "@/routes/_web/teachers/worksheets/-scale-math"
 import { bodyDiskSrc } from "@/lib/solar-system/placeholders"
 import {
   JUNE_SOLSTICE_DAY,
@@ -232,6 +241,35 @@ export function ExportScene({
               ? `${Math.round(sunDiameterMm)} mm`
               : `${sunDiameterMm.toFixed(2)} mm`
           }
+        />
+      </div>
+    )
+  }
+
+  if (item.scene === "solar-walk" && state.scene === "solar-walk") {
+    const model = buildWalkModel({
+      bodies: walkBodiesFromScale(scaleBodiesFromModel(data.sizeModel)),
+      spaceId: "soccer",
+      customLengthM: DEFAULT_WALK_LENGTH_M,
+      lastStop: DEFAULT_WALK_LAST_STOP,
+      sizeMode: "match",
+      separateSunMm: 100,
+      stepLengthM: DEFAULT_STEP_LENGTH_M,
+      system: "metric",
+    })
+    return (
+      <div
+        data-export-root
+        data-export-theme={theme}
+        data-export-transparent={transparentBackground ? "true" : undefined}
+        className="flex h-full w-full items-center justify-center bg-white"
+        style={stageStyle}
+      >
+        <SolarWalkStopsFigure
+          stops={model?.stops ?? []}
+          art={state.art}
+          widthMm={240}
+          heightMm={120}
         />
       </div>
     )

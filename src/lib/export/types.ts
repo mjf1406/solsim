@@ -78,6 +78,7 @@ export type SceneId =
   | "system"
   | "art"
   | "worksheet-sun"
+  | "solar-walk"
 
 export type ExportCatalogItem = {
   id: string

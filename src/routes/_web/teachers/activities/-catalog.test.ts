@@ -8,9 +8,13 @@ describe("ACTIVITIES", () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it("lists Scale prints", () => {
-    expect(ACTIVITIES.map((activity) => activity.id)).toEqual(["scale-prints"])
+  it("lists Scale prints and Walk the Solar System", () => {
+    expect(ACTIVITIES.map((activity) => activity.id)).toEqual([
+      "scale-prints",
+      "walk-the-solar-system",
+    ])
     expect(ACTIVITIES[0]?.title).toBe("Scale prints")
+    expect(ACTIVITIES[1]?.title).toBe("Walk the Solar System")
   })
 
   it("requires titles, topics, and summaries", () => {
@@ -23,6 +27,9 @@ describe("ACTIVITIES", () => {
 
   it("finds an activity by id", () => {
     expect(activityById("scale-prints")?.title).toBe("Scale prints")
+    expect(activityById("walk-the-solar-system")?.title).toBe(
+      "Walk the Solar System"
+    )
     expect(activityById("missing")).toBeUndefined()
   })
 })

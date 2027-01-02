@@ -68,7 +68,8 @@ export const Route = createFileRoute("/_web/teachers/diagrams/$itemId")({
       !item ||
       !item.customizable ||
       item.scene === "art" ||
-      item.scene === "worksheet-sun"
+      item.scene === "worksheet-sun" ||
+      item.scene === "solar-walk"
     ) {
       throw redirect({ to: "/teachers/diagrams" })
     }

@@ -42,7 +42,8 @@ export function defaultExportTheme(item?: ExportCatalogItem): ExportTheme {
   if (!item) return "dark"
   return isLightExportItem(item) ||
     item.scene === "art" ||
-    item.scene === "worksheet-sun"
+    item.scene === "worksheet-sun" ||
+    item.scene === "solar-walk"
     ? "light"
     : "dark"
 }

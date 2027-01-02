@@ -144,7 +144,8 @@ describe("EXPORT_CATALOG customization", () => {
     for (const catalogItem of EXPORT_CATALOG) {
       if (
         catalogItem.scene === "art" ||
-        catalogItem.scene === "worksheet-sun"
+        catalogItem.scene === "worksheet-sun" ||
+        catalogItem.scene === "solar-walk"
       ) {
         expect(catalogItem.customizable).toBe(false)
       } else {

@@ -1,26 +1,26 @@
 @media print {
-  html,
-  body {
+  html:has(.worksheet-print-area),
+  body:has(.worksheet-print-area) {
     margin: 0 !important;
     padding: 0 !important;
     background: white !important;
   }
 
   /* Scale prints hide every body child except their own print root. */
-  body > #root {
+  body:has(.worksheet-print-area) > #root {
     display: block !important;
   }
 
-  body * {
+  body:has(.worksheet-print-area) * {
     visibility: hidden !important;
   }
 
-  .worksheet-print-area,
-  .worksheet-print-area * {
+  body:has(.worksheet-print-area) .worksheet-print-area,
+  body:has(.worksheet-print-area) .worksheet-print-area * {
     visibility: visible !important;
   }
 
-  .worksheet-print-area {
+  body:has(.worksheet-print-area) .worksheet-print-area {
     position: absolute;
     left: 0;
     top: 0;
@@ -30,7 +30,7 @@
     overflow: visible;
   }
 
-  .worksheet-print-page {
+  body:has(.worksheet-print-area) .worksheet-print-page {
     position: relative;
     overflow: hidden;
     box-sizing: border-box;
@@ -43,13 +43,15 @@
     box-shadow: none !important;
   }
 
-  .worksheet-print-page + .worksheet-print-page,
-  .worksheet-preview-frame + .worksheet-preview-frame {
+  body:has(.worksheet-print-area) .worksheet-print-page + .worksheet-print-page,
+  body:has(.worksheet-print-area)
+    .worksheet-preview-frame
+    + .worksheet-preview-frame {
     break-before: page;
     page-break-before: always;
   }
 
-  .worksheet-preview-frame {
+  body:has(.worksheet-print-area) .worksheet-preview-frame {
     width: auto !important;
     height: auto !important;
     overflow: visible !important;
@@ -57,7 +59,7 @@
     page-break-inside: avoid;
   }
 
-  .worksheet-preview-scale {
+  body:has(.worksheet-print-area) .worksheet-preview-scale {
     position: static !important;
     transform: none !important;
   }

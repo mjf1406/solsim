@@ -8,7 +8,19 @@ import {
 } from "@/components/ui/card"
 
 import { FooterSection } from "../../-home-components/footer"
-import { ACTIVITIES } from "./-catalog"
+import { ACTIVITIES, type Activity } from "./-catalog"
+
+function ActivityCardBody({ activity }: { activity: Activity }) {
+  return (
+    <CardHeader>
+      <p className="text-xs font-medium tracking-wide text-muted-foreground">
+        {activity.topic}
+      </p>
+      <CardTitle>{activity.title}</CardTitle>
+      <CardDescription>{activity.summary}</CardDescription>
+    </CardHeader>
+  )
+}
 
 export const Route = createFileRoute("/_web/teachers/activities/")({
   component: ActivitiesIndexPage,
@@ -39,18 +51,18 @@ function ActivitiesIndexPage() {
               asChild
               className="h-full bg-muted/60 transition-shadow hover:shadow-lg dark:bg-card"
             >
-              <Link
-                to="/teachers/activities/$activityId"
-                params={{ activityId: activity.id }}
-              >
-                <CardHeader>
-                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
-                    {activity.topic}
-                  </p>
-                  <CardTitle>{activity.title}</CardTitle>
-                  <CardDescription>{activity.summary}</CardDescription>
-                </CardHeader>
-              </Link>
+              {activity.id === "walk-the-solar-system" ? (
+                <Link to="/teachers/activities/walk-the-solar-system">
+                  <ActivityCardBody activity={activity} />
+                </Link>
+              ) : (
+                <Link
+                  to="/teachers/activities/$activityId"
+                  params={{ activityId: activity.id }}
+                >
+                  <ActivityCardBody activity={activity} />
+                </Link>
+              )}
             </Card>
           ))}
         </div>

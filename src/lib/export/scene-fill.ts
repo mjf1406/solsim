@@ -9,7 +9,8 @@ export function sceneFillForItem(item: ExportCatalogItem): string | undefined {
     item.scene === "sunlight-angle" ||
     item.scene === "seasons-day-length" ||
     item.scene === "art" ||
-    item.scene === "worksheet-sun"
+    item.scene === "worksheet-sun" ||
+    item.scene === "solar-walk"
   ) {
     return LIGHT_EXPORT_BACKGROUND
   }

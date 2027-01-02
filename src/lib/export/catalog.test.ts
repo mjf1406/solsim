@@ -80,6 +80,8 @@ describe("EXPORT_CATALOG", () => {
       "worksheet-sun-size-art",
       "worksheet-sun-distance-outline",
       "worksheet-sun-distance-art",
+      "solar-walk-stops-outline",
+      "solar-walk-stops-art",
       "system-jupiter-motion",
     ]) {
       expect(ids.has(id)).toBe(true)

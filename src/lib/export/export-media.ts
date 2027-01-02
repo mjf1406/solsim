@@ -68,7 +68,9 @@ export function exportMediaCapabilities(
     item.scene === "art" ||
     state.scene === "art" ||
     item.scene === "worksheet-sun" ||
-    state.scene === "worksheet-sun"
+    state.scene === "worksheet-sun" ||
+    item.scene === "solar-walk" ||
+    state.scene === "solar-walk"
   ) {
     return { image: true, video: false }
   }

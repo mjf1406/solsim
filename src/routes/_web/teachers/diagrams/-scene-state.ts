@@ -220,6 +220,11 @@ export type WorksheetSunSceneState = {
   art: "outline" | "full"
 }
 
+export type SolarWalkSceneState = {
+  scene: "solar-walk"
+  art: "outline" | "full"
+}
+
 export type DayNightSceneState = {
   scene: "day-night"
   pinAngleDeg: number
@@ -255,6 +260,7 @@ export type SceneState =
   | SystemSceneState
   | ArtSceneState
   | WorksheetSunSceneState
+  | SolarWalkSceneState
 
 export type DiagramEditorSearch = {
   layout?: SizeLayoutMode
@@ -614,6 +620,14 @@ export function sceneStateFromItem(item: ExportCatalogItem): SceneState {
           presetString(preset, "variant", "size-edge") === "distance-dot"
             ? "distance-dot"
             : "size-edge",
+        art:
+          presetString(preset, "art", "outline") === "full"
+            ? "full"
+            : "outline",
+      }
+    case "solar-walk":
+      return {
+        scene: "solar-walk",
         art:
           presetString(preset, "art", "outline") === "full"
             ? "full"
@@ -1032,6 +1046,8 @@ export function sceneStateFromSearch(
       return defaults
     case "worksheet-sun":
       return defaults
+    case "solar-walk":
+      return defaults
   }
 }
 
@@ -1323,6 +1339,8 @@ export function serializeDiagramEditorSearch(
     case "art":
       return out
     case "worksheet-sun":
+      return out
+    case "solar-walk":
       return out
   }
 }
